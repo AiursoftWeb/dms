@@ -18,7 +18,10 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-      <data name="All {0} requests" xml:space="preserve">
+      <data name="All users" xml:space="preserve">
+    <value>Όλοι οι χρήστες</value>
+  </data>
+  <data name="All {0} requests" xml:space="preserve">
     <value>Όλα τα αιτήματα {0}</value>
   </data>
   <data name="Apply filters" xml:space="preserve">
@@ -72,6 +75,9 @@
   <data name="Ready for my review" xml:space="preserve">
     <value>Έτοιμα για τη δική μου ανασκόπηση</value>
   </data>
+  <data name="Requester" xml:space="preserve">
+    <value>Αιτητής</value>
+  </data>
   <data name="Review" xml:space="preserve">
     <value>Εξέταση</value>
   </data>
@@ -86,6 +92,9 @@
   </data>
   <data name="Show" xml:space="preserve">
     <value>Εμφάνιση</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>Μόνο σήμερα</value>
   </data>
   <data name="Very high risk" xml:space="preserve">
     <value>Πολύ υψηλός κίνδυνος</value>

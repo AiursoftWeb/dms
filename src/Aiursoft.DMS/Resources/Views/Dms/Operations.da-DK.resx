@@ -30,6 +30,9 @@
   <data name="All states" xml:space="preserve">
     <value>Alle tilstande</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>Alle brugere</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>Anvend filtre</value>
   </data>
@@ -110,6 +113,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>Lykkedes</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>Kun i dag</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>Udløst af</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>Vis eksekvering</value>

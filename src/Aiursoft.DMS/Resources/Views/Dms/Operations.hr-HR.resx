@@ -27,6 +27,9 @@
   <data name="All states" xml:space="preserve">
     <value>Sva stanja</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>Svi korisnici</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>Primijeni filtere</value>
   </data>
@@ -95,6 +98,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>Uspjelo</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>Samo danas</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>Pokrenuto od</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>Pogledaj izvršenje</value>

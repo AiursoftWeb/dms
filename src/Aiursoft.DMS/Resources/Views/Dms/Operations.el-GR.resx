@@ -27,6 +27,9 @@
   <data name="All states" xml:space="preserve">
     <value>Όλες οι καταστάσεις</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>Όλοι οι χρήστες</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>Εφαρμογή φίλτρων</value>
   </data>
@@ -104,6 +107,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>Επιτυχία</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>Μόνο σήμερα</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>Εκκίνηθηκε από</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>Προβολή εκτέλεσης</value>

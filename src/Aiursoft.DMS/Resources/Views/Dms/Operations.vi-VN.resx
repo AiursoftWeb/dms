@@ -30,6 +30,9 @@
   <data name="All states" xml:space="preserve">
     <value>Tất cả trạng thái</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>Tất cả người dùng</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>Áp dụng bộ lọc</value>
   </data>
@@ -110,6 +113,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>Thành công</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>Chỉ hôm nay</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>Được kích hoạt bởi</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>Xem thực thi</value>

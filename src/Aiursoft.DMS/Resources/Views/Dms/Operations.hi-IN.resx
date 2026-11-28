@@ -27,6 +27,9 @@
   <data name="All states" xml:space="preserve">
     <value>सभी स्थितियाँ</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>सभी उपयोगकर्ता</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>फ़िल्टर लागू करें</value>
   </data>
@@ -104,6 +107,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>सफल</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>केवल आज</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>द्वारा प्रेरित</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>एक्ज़िक्यूशन देखें</value>
