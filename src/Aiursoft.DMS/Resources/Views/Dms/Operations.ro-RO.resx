@@ -30,6 +30,9 @@
   <data name="All states" xml:space="preserve">
     <value>Toate stările</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>Toți utilizatorii</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>Aplică filtrele</value>
   </data>
@@ -110,6 +113,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>Reușit</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>Doar azi</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>Declanșat de</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>Vizualizare execuție</value>

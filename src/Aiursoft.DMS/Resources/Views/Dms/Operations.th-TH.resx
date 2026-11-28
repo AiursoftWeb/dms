@@ -30,6 +30,9 @@
   <data name="All states" xml:space="preserve">
     <value>สถานะทั้งหมด</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>ผู้ใช้ทั้งหมด</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>ใช้ตัวกรอง</value>
   </data>
@@ -110,6 +113,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>สำเร็จ</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>เฉพาะวันนี้เท่านั้น</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>ถูกเรียกโดย</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>ดูการดำเนินการ</value>

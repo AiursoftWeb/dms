@@ -30,6 +30,9 @@
   <data name="All states" xml:space="preserve">
     <value>Tüm durumlar</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>Tüm kullanıcılar</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>Filtreleri Uygula</value>
   </data>
@@ -110,6 +113,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>Başarılı</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>Sadece bugün</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>Tetikleyen</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>Çalıştırmayı Görüntüle</value>

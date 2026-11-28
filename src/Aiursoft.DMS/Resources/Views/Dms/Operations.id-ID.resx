@@ -27,6 +27,9 @@
   <data name="All states" xml:space="preserve">
     <value>Semua status</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>Semua pengguna</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>Terapkan filter</value>
   </data>
@@ -104,6 +107,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>Berhasil</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>Hanya hari ini</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>Dipicu oleh</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>Lihat eksekusi</value>

@@ -30,6 +30,9 @@
   <data name="All states" xml:space="preserve">
     <value>Alle staten</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>Alle gebruikers</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>Filters toepassen</value>
   </data>
@@ -110,6 +113,12 @@
   </data>
   <data name="Succeeded" xml:space="preserve">
     <value>Geslaagd</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>Alleen vandaag</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>Uitgelost door</value>
   </data>
   <data name="View execution" xml:space="preserve">
     <value>Uitvoering weergeven</value>

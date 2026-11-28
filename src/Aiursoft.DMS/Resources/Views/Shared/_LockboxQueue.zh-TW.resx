@@ -18,7 +18,10 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-      <data name="All {0} requests" xml:space="preserve">
+      <data name="All users" xml:space="preserve">
+    <value>所有使用者</value>
+  </data>
+  <data name="All {0} requests" xml:space="preserve">
     <value>所有 {0} 請求</value>
   </data>
   <data name="Apply filters" xml:space="preserve">
@@ -72,6 +75,9 @@
   <data name="Ready for my review" xml:space="preserve">
     <value>等待我審核</value>
   </data>
+  <data name="Requester" xml:space="preserve">
+    <value>申請人</value>
+  </data>
   <data name="Review" xml:space="preserve">
     <value>檢視</value>
   </data>
@@ -86,6 +92,9 @@
   </data>
   <data name="Show" xml:space="preserve">
     <value>顯示</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>僅今天</value>
   </data>
   <data name="Very high risk" xml:space="preserve">
     <value>極高風險</value>
@@ -106,13 +115,4 @@
     <value>{0} 個請求頁面</value>
   </data>
 
-  <data name="Requester" xml:space="preserve">
-    <value>申請人</value>
-  </data>
-  <data name="All users" xml:space="preserve">
-    <value>所有使用者</value>
-  </data>
-  <data name="Today only" xml:space="preserve">
-    <value>僅今天</value>
-  </data>
 </root>

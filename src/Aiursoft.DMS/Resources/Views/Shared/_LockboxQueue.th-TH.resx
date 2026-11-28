@@ -18,7 +18,10 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-      <data name="All {0} requests" xml:space="preserve">
+      <data name="All users" xml:space="preserve">
+    <value>ผู้ใช้ทั้งหมด</value>
+  </data>
+  <data name="All {0} requests" xml:space="preserve">
     <value>คำขอ {0} ทั้งหมด</value>
   </data>
   <data name="Apply filters" xml:space="preserve">
@@ -72,6 +75,9 @@
   <data name="Ready for my review" xml:space="preserve">
     <value>พร้อมให้ฉันตรวจสอบ</value>
   </data>
+  <data name="Requester" xml:space="preserve">
+    <value>ผู้ร้องขอ</value>
+  </data>
   <data name="Review" xml:space="preserve">
     <value>ตรวจสอบ</value>
   </data>
@@ -86,6 +92,9 @@
   </data>
   <data name="Show" xml:space="preserve">
     <value>แสดง</value>
+  </data>
+  <data name="Today only" xml:space="preserve">
+    <value>เฉพาะวันนี้เท่านั้น</value>
   </data>
   <data name="Very high risk" xml:space="preserve">
     <value>ความเสี่ยงสูงมาก</value>

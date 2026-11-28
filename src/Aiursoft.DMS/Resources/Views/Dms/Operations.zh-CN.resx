@@ -27,6 +27,9 @@
   <data name="All states" xml:space="preserve">
     <value>所有状态</value>
   </data>
+  <data name="All users" xml:space="preserve">
+    <value>所有用户</value>
+  </data>
   <data name="Apply filters" xml:space="preserve">
     <value>应用筛选</value>
   </data>
@@ -96,6 +99,12 @@
   <data name="Succeeded" xml:space="preserve">
     <value>成功</value>
   </data>
+  <data name="Today only" xml:space="preserve">
+    <value>仅今天</value>
+  </data>
+  <data name="Triggered by" xml:space="preserve">
+    <value>触发人</value>
+  </data>
   <data name="View execution" xml:space="preserve">
     <value>查看执行</value>
   </data>
@@ -106,13 +115,4 @@
     <value>工作流类型</value>
   </data>
 
-  <data name="Triggered by" xml:space="preserve">
-    <value>触发人</value>
-  </data>
-  <data name="All users" xml:space="preserve">
-    <value>所有用户</value>
-  </data>
-  <data name="Today only" xml:space="preserve">
-    <value>仅今天</value>
-  </data>
 </root>
