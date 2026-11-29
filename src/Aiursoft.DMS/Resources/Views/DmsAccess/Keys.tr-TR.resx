@@ -21,29 +21,146 @@
       <data name="API Keys" xml:space="preserve">
     <value>API Anahtarları</value>
   </data>
+  <data name="API key revoked." xml:space="preserve">
+    <value>API anahtarı iptal edildi.</value>
+  </data>
+  <data name="API key updated." xml:space="preserve">
+    <value>API anahtarı güncellendi.</value>
+  </data>
+  <data name="API keys pagination" xml:space="preserve">
+    <value>API anahtarları sayfalama</value>
+  </data>
   <data name="Action" xml:space="preserve">
     <value>İşlem</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>İşlemler</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>Aktif</value>
+  </data>
+  <data name="Active Keys" xml:space="preserve">
+    <value>Aktif Anahtarlar</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>Tümü</value>
+  </data>
+  <data name="An API key inherits your current DMS account permissions. Send it using Authorization: Bearer. You can adjust any key&apos;s expiration time (up to 100 years) without changing the secret." xml:space="preserve">
+    <value>Bir API anahtarı, mevcut DMS hesabınızın izinlerini devralır. Bunu Authorization: Bearer kullanarak gönderin. Gizli anahtarı değiştirmeden herhangi bir anahtarın son kullanma süresini (100 yıla kadar) ayarlayabilirsiniz.</value>
+  </data>
+  <data name="Clear Filters" xml:space="preserve">
+    <value>Filtreleri Temizle</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
+  <data name="Column Sort" xml:space="preserve">
+    <value>Sütun Sıralaması</value>
+  </data>
+  <data name="Connect the DMS CLI with personal API keys" xml:space="preserve">
+    <value>DMS CLI&apos;yi kişisel API anahtarlarıyla bağlayın</value>
   </data>
   <data name="Copy this key now. It will not be shown again." xml:space="preserve">
     <value>Bu anahtarı şimdi kopyalayın. Bir daha gösterilmeyecek.</value>
   </data>
+  <data name="Create New Key" xml:space="preserve">
+    <value>Yeni Anahtar Oluştur</value>
+  </data>
+  <data name="Create Your First Key" xml:space="preserve">
+    <value>İlk Anahtarınızı Oluşturun</value>
+  </data>
+  <data name="Create a personal API key to authenticate the DMS CLI, automation scripts, or Lockbox clients using your current permissions." xml:space="preserve">
+    <value>Mevcut yetkilerinizi kullanarak DMS CLI, otomasyon betikleri veya Lockbox istemcilerini kimlik doğrulamak için kişisel bir API anahtarı oluşturun.</value>
+  </data>
   <data name="Create key" xml:space="preserve">
     <value>Anahtar oluştur</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Oluşturuldu</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Düzenle</value>
+  </data>
+  <data name="Expired" xml:space="preserve">
+    <value>Süresi Dolmuş</value>
+  </data>
+  <data name="Expired Keys" xml:space="preserve">
+    <value>Süresi Dolan Anahtarlar</value>
   </data>
   <data name="Expires" xml:space="preserve">
     <value>Son kullanma tarihi</value>
   </data>
+  <data name="Expiring Soon" xml:space="preserve">
+    <value>Yakında Süresi Dolacak</value>
+  </data>
+  <data name="Expiring Soonest" xml:space="preserve">
+    <value>En Yakın Süresi Dolacak</value>
+  </data>
+  <data name="Filter by status" xml:space="preserve">
+    <value>Duruma göre filtrele</value>
+  </data>
+  <data name="Last Used" xml:space="preserve">
+    <value>Son Kullanım</value>
+  </data>
+  <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
+    <value>DMS CLI, Lockbox mobil istemcisi ve HTTP API için kişisel kimlik bilgilerini yönetin.</value>
+  </data>
+  <data name="Most Calls" xml:space="preserve">
+    <value>En Çok Çağrı</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>Adı</value>
+  </data>
+  <data name="Name / Key" xml:space="preserve">
+    <value>Ad / Anahtar</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Asla</value>
+  </data>
+  <data name="Newest First" xml:space="preserve">
+    <value>En Yeniler Önce</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Sonraki</value>
+  </data>
+  <data name="No API keys match your current filter." xml:space="preserve">
+    <value>API anahtarlarınız mevcut filtrenizle eşleşmiyor.</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Önceki</value>
+  </data>
+  <data name="Recently Used" xml:space="preserve">
+    <value>Son Kullanılan</value>
   </data>
   <data name="Revoke" xml:space="preserve">
     <value>İptal et</value>
   </data>
+  <data name="Search API keys" xml:space="preserve">
+    <value>API anahtarlarını ara</value>
+  </data>
+  <data name="Search name or prefix..." xml:space="preserve">
+    <value>Ad veya önek ara...</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>DMS CLI&apos;yi yapılandır</value>
   </data>
+  <data name="Sort API keys" xml:space="preserve">
+    <value>API anahtarlarını sırala</value>
+  </data>
+  <data name="Status / Expires" xml:space="preserve">
+    <value>Durum / Son Kullanma</value>
+  </data>
+  <data name="Total Calls" xml:space="preserve">
+    <value>Toplam Çağrılar</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Kullanım</value>
+  </data>
   <data name="Valid days" xml:space="preserve">
     <value>Geçerlilik süresi (gün)</value>
+  </data>
+  <data name="Your API Keys" xml:space="preserve">
+    <value>API Anahtarlarınız</value>
   </data>
 
 </root>

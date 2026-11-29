@@ -21,29 +21,146 @@
       <data name="API Keys" xml:space="preserve">
     <value>คีย์ API</value>
   </data>
+  <data name="API key revoked." xml:space="preserve">
+    <value>เพื่อยกเลิก API key แล้ว</value>
+  </data>
+  <data name="API key updated." xml:space="preserve">
+    <value>อัปเดต API key แล้ว</value>
+  </data>
+  <data name="API keys pagination" xml:space="preserve">
+    <value>การแบ่งหน้าของคีย์ API</value>
+  </data>
   <data name="Action" xml:space="preserve">
     <value>การดำเนินการ</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>การดำเนินการ</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>ใช้งานอยู่</value>
+  </data>
+  <data name="Active Keys" xml:space="preserve">
+    <value>คีย์ที่ใช้งานอยู่</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>ทั้งหมด</value>
+  </data>
+  <data name="An API key inherits your current DMS account permissions. Send it using Authorization: Bearer. You can adjust any key&apos;s expiration time (up to 100 years) without changing the secret." xml:space="preserve">
+    <value>คีย์ API จะสืบทอดสิทธิ์ของบัญชี DMS ปัจจุบันของคุณ ส่งคีย์นี้โดยใช้ Authorization: Bearer คุณสามารถปรับเวลาหมดอายุของคีย์ใดๆ ได้ (สูงสุด 100 ปี) โดยไม่ต้องเปลี่ยนค่าลับ</value>
+  </data>
+  <data name="Clear Filters" xml:space="preserve">
+    <value>ล้างตัวกรอง</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>ปิด</value>
+  </data>
+  <data name="Column Sort" xml:space="preserve">
+    <value>การเรียงลำดับคอลัมน์</value>
+  </data>
+  <data name="Connect the DMS CLI with personal API keys" xml:space="preserve">
+    <value>เชื่อมต่อ DMS CLI ด้วยคีย์ API ส่วนตัว</value>
   </data>
   <data name="Copy this key now. It will not be shown again." xml:space="preserve">
     <value>คัดลอกคีย์นี้ตอนนี้ มันจะไม่แสดงอีกต่อไป</value>
   </data>
+  <data name="Create New Key" xml:space="preserve">
+    <value>สร้างคีย์ใหม่</value>
+  </data>
+  <data name="Create Your First Key" xml:space="preserve">
+    <value>สร้างคีย์แรกของคุณ</value>
+  </data>
+  <data name="Create a personal API key to authenticate the DMS CLI, automation scripts, or Lockbox clients using your current permissions." xml:space="preserve">
+    <value>สร้างคีย์ API ส่วนตัวเพื่อตรวจสอบสิทธิ์สำหรับ DMS CLI สคริปต์อัตโนมัติ หรือไคลเอนต์ Lockbox โดยใช้สิทธิ์ปัจจุบันของคุณ</value>
+  </data>
   <data name="Create key" xml:space="preserve">
     <value>สร้างคีย์</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>สร้างเมื่อ</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>แก้ไข</value>
+  </data>
+  <data name="Expired" xml:space="preserve">
+    <value>หมดอายุ</value>
+  </data>
+  <data name="Expired Keys" xml:space="preserve">
+    <value>คีย์ที่หมดอายุ</value>
   </data>
   <data name="Expires" xml:space="preserve">
     <value>หมดอายุ</value>
   </data>
+  <data name="Expiring Soon" xml:space="preserve">
+    <value>กำลังจะหมดอายุ</value>
+  </data>
+  <data name="Expiring Soonest" xml:space="preserve">
+    <value>ใกล้หมดอายุที่สุด</value>
+  </data>
+  <data name="Filter by status" xml:space="preserve">
+    <value>กรองตามสถานะ</value>
+  </data>
+  <data name="Last Used" xml:space="preserve">
+    <value>ใช้งานล่าสุด</value>
+  </data>
+  <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
+    <value>จัดการข้อมูลรับรองส่วนบุคคลสำหรับ DMS CLI, แอปมือถือ Lockbox และ HTTP API</value>
+  </data>
+  <data name="Most Calls" xml:space="preserve">
+    <value>เรียกใช้มากที่สุด</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>ชื่อ</value>
+  </data>
+  <data name="Name / Key" xml:space="preserve">
+    <value>ชื่อ / คีย์</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>ไม่เคย</value>
+  </data>
+  <data name="Newest First" xml:space="preserve">
+    <value>ใหม่ล่าสุดก่อน</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>ถัดไป</value>
+  </data>
+  <data name="No API keys match your current filter." xml:space="preserve">
+    <value>ไม่มีคีย์ API ที่ตรงกับตัวกรองปัจจุบันของคุณ</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>ก่อนหน้า</value>
+  </data>
+  <data name="Recently Used" xml:space="preserve">
+    <value>ใช้งานล่าสุด</value>
   </data>
   <data name="Revoke" xml:space="preserve">
     <value>เพิกถอน</value>
   </data>
+  <data name="Search API keys" xml:space="preserve">
+    <value>ค้นหา API keys</value>
+  </data>
+  <data name="Search name or prefix..." xml:space="preserve">
+    <value>ค้นหาชื่อหรือคำนำหน้า...</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>ตั้งค่า DMS CLI</value>
   </data>
+  <data name="Sort API keys" xml:space="preserve">
+    <value>เรียงลำดับคีย์ API</value>
+  </data>
+  <data name="Status / Expires" xml:space="preserve">
+    <value>สถานะ / วันหมดอายุ</value>
+  </data>
+  <data name="Total Calls" xml:space="preserve">
+    <value>จำนวนการเรียกใช้ทั้งหมด</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>ใช้</value>
+  </data>
   <data name="Valid days" xml:space="preserve">
     <value>จำนวนวันที่ยังมีผล</value>
+  </data>
+  <data name="Your API Keys" xml:space="preserve">
+    <value>คีย์ API ของคุณ</value>
   </data>
 
 </root>

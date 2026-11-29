@@ -21,29 +21,146 @@
       <data name="API Keys" xml:space="preserve">
     <value>مفاتيح واجهة برمجة التطبيقات</value>
   </data>
+  <data name="API key revoked." xml:space="preserve">
+    <value>تم إلغاء مفتاح API.</value>
+  </data>
+  <data name="API key updated." xml:space="preserve">
+    <value>تم تحديث مفتاح API.</value>
+  </data>
+  <data name="API keys pagination" xml:space="preserve">
+    <value>ترقيم صفحات مفاتيح API</value>
+  </data>
   <data name="Action" xml:space="preserve">
     <value>الإجراء</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>الإجراءات</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>نشط</value>
+  </data>
+  <data name="Active Keys" xml:space="preserve">
+    <value>المفاتيح النشطة</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="An API key inherits your current DMS account permissions. Send it using Authorization: Bearer. You can adjust any key&apos;s expiration time (up to 100 years) without changing the secret." xml:space="preserve">
+    <value>يرث مفتاح API صلاحيات حساب DMS الحالي الخاص بك. أرسله باستخدام Authorization: Bearer. يمكنك تعديل وقت انتهاء صلاحية أي مفتاح (حتى 100 عام) دون تغيير السرية.</value>
+  </data>
+  <data name="Clear Filters" xml:space="preserve">
+    <value>مسح عوامل التصفية</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="Column Sort" xml:space="preserve">
+    <value>فرز العمود</value>
+  </data>
+  <data name="Connect the DMS CLI with personal API keys" xml:space="preserve">
+    <value>اربط DMS CLI بمفاتيح API الشخصية</value>
   </data>
   <data name="Copy this key now. It will not be shown again." xml:space="preserve">
     <value>انسخ هذا المفتاح الآن. لن يظهر مرة أخرى.</value>
   </data>
+  <data name="Create New Key" xml:space="preserve">
+    <value>إنشاء مفتاح جديد</value>
+  </data>
+  <data name="Create Your First Key" xml:space="preserve">
+    <value>أنشئ مفتاحك الأول</value>
+  </data>
+  <data name="Create a personal API key to authenticate the DMS CLI, automation scripts, or Lockbox clients using your current permissions." xml:space="preserve">
+    <value>أنشئ مفتاح API شخصيًا للمصادقة على DMS CLI أو سكريبتات الأتمتة أو عملاء Lockbox باستخدام صلاحياتك الحالية.</value>
+  </data>
   <data name="Create key" xml:space="preserve">
     <value>إنشاء مفتاح</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>تم الإنشاء</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="Expired" xml:space="preserve">
+    <value>منتهية الصلاحية</value>
+  </data>
+  <data name="Expired Keys" xml:space="preserve">
+    <value>المفاتيح المنتهية</value>
   </data>
   <data name="Expires" xml:space="preserve">
     <value>تاريخ الانتهاء</value>
   </data>
+  <data name="Expiring Soon" xml:space="preserve">
+    <value>قريبة الانتهاء</value>
+  </data>
+  <data name="Expiring Soonest" xml:space="preserve">
+    <value>تنتهي صلاحيتها قريباً</value>
+  </data>
+  <data name="Filter by status" xml:space="preserve">
+    <value>تصفية حسب الحالة</value>
+  </data>
+  <data name="Last Used" xml:space="preserve">
+    <value>آخر استخدام</value>
+  </data>
+  <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
+    <value>إدارة بيانات الاعتماد الشخصية لـ DMS CLI وعميل Lockbox المحمول وواجهة HTTP API.</value>
+  </data>
+  <data name="Most Calls" xml:space="preserve">
+    <value>أعلى عدد من المكالمات</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>الاسم</value>
+  </data>
+  <data name="Name / Key" xml:space="preserve">
+    <value>الاسم / المفتاح</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>أبدًا</value>
+  </data>
+  <data name="Newest First" xml:space="preserve">
+    <value>الأحدث أولاً</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>التالي</value>
+  </data>
+  <data name="No API keys match your current filter." xml:space="preserve">
+    <value>لا تتطابق أي مفاتيح API مع مرشحك الحالي.</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>السابق</value>
+  </data>
+  <data name="Recently Used" xml:space="preserve">
+    <value>المستخدم مؤخرًا</value>
   </data>
   <data name="Revoke" xml:space="preserve">
     <value>إلغاء</value>
   </data>
+  <data name="Search API keys" xml:space="preserve">
+    <value>البحث في مفاتيح API</value>
+  </data>
+  <data name="Search name or prefix..." xml:space="preserve">
+    <value>ابحث عن الاسم أو البادئة...</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>إعداد DMS CLI</value>
   </data>
+  <data name="Sort API keys" xml:space="preserve">
+    <value>فرز مفاتيح API</value>
+  </data>
+  <data name="Status / Expires" xml:space="preserve">
+    <value>الحالة / تاريخ الانتهاء</value>
+  </data>
+  <data name="Total Calls" xml:space="preserve">
+    <value>إجمالي المكالمات</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>استخدام</value>
+  </data>
   <data name="Valid days" xml:space="preserve">
     <value>عدد الأيام الصالحة</value>
+  </data>
+  <data name="Your API Keys" xml:space="preserve">
+    <value>مفاتيح API الخاصة بك</value>
   </data>
 
 </root>
