@@ -34,10 +34,11 @@ public sealed class DmsKeyAuthenticationHandler(
         var raw = header[7..].Trim();
         if (!IsDmsKeyPrefix(raw)) return AuthenticateResult.NoResult();
         if (raw.Length != 69 || !raw[5..].All(char.IsAsciiHexDigit)) return AuthenticateResult.Fail("Invalid API Key.");
+        var now = DateTime.UtcNow;
         var hash = Hash(raw);
         if (raw.StartsWith("dmsj_", StringComparison.Ordinal))
         {
-            var join = await db.JoinKeys.AsNoTracking().NotCacheable().SingleOrDefaultAsync(k => k.KeyHash == hash && !k.Revoked && k.ExpiresAt > DateTime.UtcNow);
+            var join = await db.JoinKeys.AsNoTracking().NotCacheable().SingleOrDefaultAsync(k => k.KeyHash == hash && !k.Revoked && k.ExpiresAt > now);
             if (join == null) return AuthenticateResult.Fail("Invalid or expired join key.");
             return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([new Claim("DmsJoinKey", join.Id.ToString())], SchemeName)), SchemeName));
         }
@@ -54,13 +55,35 @@ public sealed class DmsKeyAuthenticationHandler(
             var identity = new ClaimsIdentity([new Claim("DmsMachine", machine.Id.ToString())], SchemeName);
             return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
         }
-        var key = await db.PersonalApiKeys.AsNoTracking().NotCacheable().SingleOrDefaultAsync(k => k.KeyHash == hash && k.ExpiresAt > DateTime.UtcNow);
+        var key = await db.PersonalApiKeys.AsNoTracking().NotCacheable().SingleOrDefaultAsync(k => k.KeyHash == hash && k.ExpiresAt > now, Context.RequestAborted);
         if (key == null) return AuthenticateResult.Fail("Invalid or expired API Key.");
         var user = await users.FindByIdAsync(key.UserId);
         if (user == null || await users.IsLockedOutAsync(user)) return AuthenticateResult.Fail("Key owner unavailable.");
         var principal = await principalFactory.CreateAsync(user);
+        await RecordPersonalKeyUsageAsync(key.Id, now, Context.RequestAborted);
         var properties = new AuthenticationProperties();
         properties.Items[PersonalKeyIdProperty] = key.Id.ToString("D");
         return AuthenticateResult.Success(new AuthenticationTicket(principal, properties, SchemeName));
+    }
+
+    private async Task RecordPersonalKeyUsageAsync(Guid keyId, DateTime now, CancellationToken cancellationToken)
+    {
+        if (db.Database.IsRelational())
+        {
+            await db.PersonalApiKeys
+                .Where(k => k.Id == keyId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(k => k.LastUsedAt, now)
+                    .SetProperty(k => k.TotalUses, k => k.TotalUses + 1), cancellationToken);
+            return;
+        }
+
+        var tracked = await db.PersonalApiKeys.SingleOrDefaultAsync(k => k.Id == keyId, cancellationToken);
+        if (tracked != null)
+        {
+            tracked.LastUsedAt = now;
+            tracked.TotalUses += 1;
+            await db.SaveChangesAsync(cancellationToken);
+        }
     }
 }

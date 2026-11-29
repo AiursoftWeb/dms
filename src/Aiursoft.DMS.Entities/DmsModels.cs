@@ -21,7 +21,11 @@ public class PersonalApiKey
     [MaxLength(450)] public string UserId { get; set; } = string.Empty;
     [MaxLength(100)] public string Name { get; set; } = string.Empty;
     [MaxLength(64)] public string KeyHash { get; set; } = string.Empty;
+    [MaxLength(15)] public string Prefix { get; set; } = string.Empty;
+    public DateTime? CreatedAt { get; set; }
     public DateTime ExpiresAt { get; set; }
+    public DateTime? LastUsedAt { get; set; }
+    public long TotalUses { get; set; }
 }
 
 public class LockboxRequest

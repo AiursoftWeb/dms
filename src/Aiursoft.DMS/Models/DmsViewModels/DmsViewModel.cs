@@ -9,14 +9,12 @@ public class DmsViewModel : UiStackLayoutViewModel
 {
     public DmsViewModel() { PageTitle = "DMS"; }
     public List<WorkflowRun> Runs { get; set; } = [];
-    public List<PersonalApiKey> Keys { get; set; } = [];
     public StoredDmsArtifact? Artifact { get; set; }
     public string? ArtifactText { get; set; }
     public WorkflowAuditQuery AuditQuery { get; set; } = new();
     public WorkflowAuditPage? AuditPage { get; set; }
     public int AuditError { get; set; }
     public string? Notice { get; set; }
-    public string? NewKey { get; set; }
     public int Page { get; set; }
     public bool HasNextPage { get; set; }
     public WorkflowOrigin? Origin { get; set; }

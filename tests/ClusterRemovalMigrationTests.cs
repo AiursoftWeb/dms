@@ -32,8 +32,9 @@ public class ClusterRemovalMigrationTests
         await migrator.MigrateAsync(previous);
         var user = new User { UserName = "preserved-operator", Email = "operator@example.test", DisplayName = "Preserved operator" };
         db.Users.Add(user);
-        var personal = new PersonalApiKey { UserId = user.Id, Name = "Preserved personal key", KeyHash = new string('a', 64), ExpiresAt = DateTime.UtcNow.AddDays(1) };
-        db.PersonalApiKeys.Add(personal);
+        var personalId = Guid.NewGuid();
+        var personalHash = new string('a', 64);
+        var personalExpires = DateTime.UtcNow.AddDays(1);
         var role = new IdentityRole("preserved-role");
         db.Roles.Add(role);
         db.UserRoles.Add(new IdentityUserRole<string> { UserId = user.Id, RoleId = role.Id });
@@ -60,6 +61,7 @@ public class ClusterRemovalMigrationTests
         metadata["ClusterId"] = group;
         var parametersText = parameters.ToJsonString(); var metadataText = metadata.ToJsonString();
         var agentHash = new string('b', 64); var joinHash = new string('c', 64); var receiptHash = new string('d', 64);
+        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO PersonalApiKeys (Id, UserId, Name, KeyHash, ExpiresAt) VALUES ({personalId}, {user.Id}, {"Preserved personal key"}, {personalHash}, {personalExpires})");
         await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO Clusters (Id, Name) VALUES ({group}, {"Former resource"})");
         await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO Machines (Id, ClusterId, Name, KeyHash, AgentVersion, InstallationId, Disabled) VALUES ({machine}, {group}, {"Preserved machine"}, {agentHash}, {"1.0.21"}, {installation}, {false})");
         await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO JoinKeys (Id, ClusterId, IssuerId, Name, KeyHash, CreatedAt, ExpiresAt, Revoked) VALUES ({key}, {group}, {user.Id}, {"Preserved join key"}, {joinHash}, {at}, {expires}, {false})");
@@ -82,7 +84,12 @@ public class ClusterRemovalMigrationTests
         var persisted = await db.Machines.SingleAsync();
         Assert.AreEqual(machine, persisted.Id); Assert.AreEqual(installation, persisted.InstallationId);
         Assert.AreEqual(agentHash, persisted.KeyHash); Assert.AreEqual("1.0.21", persisted.AgentVersion);
-        Assert.AreEqual(personal.KeyHash, (await db.PersonalApiKeys.SingleAsync()).KeyHash);
+        var persistedPersonal = await db.PersonalApiKeys.SingleAsync();
+        Assert.AreEqual(personalHash, persistedPersonal.KeyHash);
+        Assert.AreEqual(string.Empty, persistedPersonal.Prefix);
+        Assert.IsNull(persistedPersonal.CreatedAt);
+        Assert.IsNull(persistedPersonal.LastUsedAt);
+        Assert.AreEqual(0L, persistedPersonal.TotalUses);
         Assert.AreEqual(user.Id, (await db.Users.SingleAsync()).Id);
         Assert.AreEqual(role.Id, (await db.Roles.SingleAsync()).Id);
         Assert.AreEqual(role.Id, (await db.UserRoles.SingleAsync()).RoleId);
