@@ -1,28 +1,202 @@
 using System.Security.Claims;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Entities;
-using Aiursoft.DMS.Models.DmsViewModels;
+using Aiursoft.DMS.Models.DmsAccessViewModels;
+using Aiursoft.DMS.Services;
 using Aiursoft.DMS.Services.Authentication;
 using Aiursoft.DMS.Services.Dms;
-using Aiursoft.DMS.Services;
 using Aiursoft.UiStack.Navigation;
+using EFCoreSecondLevelCacheInterceptor;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace Aiursoft.DMS.Controllers;
 
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class DmsAccessController(TemplateDbContext db, AccessService access, LockboxPages lockboxPages) : Controller
+public class DmsAccessController(
+    TemplateDbContext db,
+    AccessService access,
+    LockboxPages lockboxPages,
+    IStringLocalizer<DmsAccessController> localizer) : Controller
 {
     private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [RenderInNavBar(NavGroupName = "Settings", NavGroupOrder = 9998, CascadedLinksGroupName = "Personal", CascadedLinksIcon = "user", LinkText = "API Keys", LinkOrder = 2)]
-    public async Task<IActionResult> Keys() => this.StackView(new DmsViewModel
+    [HttpGet]
+    public async Task<IActionResult> Keys()
     {
-        Keys = await db.PersonalApiKeys.Where(k => k.UserId == Actor).ToListAsync(), NewKey = TempData["DmsNewKey"] as string
-    });
+        var keys = await db.PersonalApiKeys
+            .AsNoTracking()
+            .NotCacheable()
+            .Where(k => k.UserId == Actor)
+            .OrderByDescending(k => k.CreatedAt ?? k.ExpiresAt)
+            .ToListAsync();
+
+        return this.StackView(new KeysViewModel
+        {
+            ApiKeys = keys
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> KeyUsage(Guid id)
+    {
+        var key = await FindKeyAsync(id);
+        if (key == null)
+        {
+            return NotFound();
+        }
+
+        return this.StackView(new KeyUsageViewModel
+        {
+            Key = key,
+            RawKey = TempData[$"DmsNewApiKey:{id:D}"] as string,
+            BaseUrl = $"{Request.Scheme}://{Request.Host}"
+        });
+    }
+
+    [HttpGet]
+    public IActionResult CreateKey() => this.StackView(new CreateKeyViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateKey(CreateKeyViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return this.StackView(model);
+        }
+
+        var now = DateTime.UtcNow;
+        var rawKey = DmsKeyAuthenticationHandler.CreateKey(false);
+        var apiKey = new PersonalApiKey
+        {
+            UserId = Actor,
+            Name = model.Name.Trim(),
+            KeyHash = DmsKeyAuthenticationHandler.Hash(rawKey),
+            Prefix = rawKey[..15],
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(model.ExpirationDays)
+        };
+        db.PersonalApiKeys.Add(apiKey);
+        access.Audit(Actor, "key.personal.create", apiKey.Id);
+        await db.SaveChangesAsync();
+
+        TempData[$"DmsNewApiKey:{apiKey.Id:D}"] = rawKey;
+        return RedirectToAction(nameof(KeyUsage), new { id = apiKey.Id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditKey(Guid id)
+    {
+        var key = await FindKeyAsync(id);
+        if (key == null)
+        {
+            return NotFound();
+        }
+
+        return this.StackView(new EditKeyViewModel
+        {
+            Id = key.Id,
+            Prefix = key.Prefix,
+            CreatedAt = key.CreatedAt,
+            LastUsedAt = key.LastUsedAt,
+            TotalUses = key.TotalUses,
+            Name = key.Name,
+            ExpirationTime = key.ExpiresAt
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditKey(Guid id, EditKeyViewModel model)
+    {
+        var key = await FindKeyAsync(id);
+        if (key == null)
+        {
+            return NotFound();
+        }
+
+        DateTime utcExpiration = default;
+        if (model.ExpirationTime.HasValue)
+        {
+            utcExpiration = model.ExpirationTime.Value.Kind switch
+            {
+                DateTimeKind.Utc => model.ExpirationTime.Value,
+                DateTimeKind.Local => model.ExpirationTime.Value.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(model.ExpirationTime.Value, DateTimeKind.Utc)
+            };
+
+            if (utcExpiration > DateTime.UtcNow.AddDays(CreateKeyViewModel.MaxExpirationDays).AddMinutes(5))
+            {
+                ModelState.AddModelError(nameof(model.ExpirationTime),
+                    localizer["Expiration cannot be more than 100 years from now."]);
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            model.Id = key.Id;
+            model.Prefix = key.Prefix;
+            model.CreatedAt = key.CreatedAt;
+            model.LastUsedAt = key.LastUsedAt;
+            model.TotalUses = key.TotalUses;
+            return this.StackView(model);
+        }
+
+        key.Name = model.Name.Trim();
+        key.ExpiresAt = utcExpiration;
+        access.Audit(Actor, "key.personal.update", key.Id);
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return NotFound();
+        }
+
+        TempData["SuccessMessage"] = "API key updated.";
+        return RedirectToAction(nameof(Keys));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DeleteKey(Guid id)
+    {
+        var key = await FindKeyAsync(id);
+        if (key == null)
+        {
+            return NotFound();
+        }
+
+        return this.StackView(new DeleteKeyViewModel
+        {
+            Key = key
+        });
+    }
+
+    [HttpPost, ActionName(nameof(DeleteKey))]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteKeyConfirmed(Guid id)
+    {
+        var key = await FindKeyAsync(id);
+        if (key == null)
+        {
+            return NotFound();
+        }
+
+        db.PersonalApiKeys.Remove(key);
+        access.Audit(Actor, "key.personal.revoke", key.Id);
+        await db.SaveChangesAsync();
+        TempData["SuccessMessage"] = "API key revoked.";
+        return RedirectToAction(nameof(Keys));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> RevokeKey(Guid id) => DeleteKeyConfirmed(id);
 
     [RenderInNavBar(NavGroupName = LockboxText.Name, NavGroupOrder = 1, CascadedLinksGroupName = LockboxText.Name, CascadedLinksIcon = "lock", LinkText = "My requests", LinkOrder = 1)]
     public async Task<IActionResult> MyLockboxes(int page = 0, string? scope = null, string? q = null, bool todayOnly = false)
@@ -80,22 +254,6 @@ public class DmsAccessController(TemplateDbContext db, AccessService access, Loc
         return fromDetail ? RedirectToAction(nameof(MyLockbox), new { id }) : RedirectToAction(nameof(MyLockboxes));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateKey(string name, int days = 30)
-    {
-        if (string.IsNullOrWhiteSpace(name) || name.Length > 100 || days is < 1 or > 366) return BadRequest();
-        var key = DmsKeyAuthenticationHandler.CreateKey(false);
-        db.PersonalApiKeys.Add(new PersonalApiKey { UserId = Actor, Name = name.Trim(), KeyHash = DmsKeyAuthenticationHandler.Hash(key), ExpiresAt = DateTime.UtcNow.AddDays(days) });
-        access.Audit(Actor, "key.personal.create"); await db.SaveChangesAsync();
-        TempData["DmsNewKey"] = key; return RedirectToAction(nameof(Keys));
-    }
-
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevokeKey(Guid id)
-    {
-        var key = await db.PersonalApiKeys.SingleOrDefaultAsync(k => k.Id == id && k.UserId == Actor);
-        if (key == null) return NotFound();
-        db.PersonalApiKeys.Remove(key); access.Audit(Actor, "key.personal.revoke", id); await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Keys));
-    }
+    private Task<PersonalApiKey?> FindKeyAsync(Guid id) =>
+        db.PersonalApiKeys.NotCacheable().SingleOrDefaultAsync(k => k.Id == id && k.UserId == Actor);
 }

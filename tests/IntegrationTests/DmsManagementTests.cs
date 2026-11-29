@@ -103,7 +103,7 @@ public class DmsManagementTests : TestBase
         foreach (var removed in new[] { "/DmsAccess/AgentKey", replacement })
         {
             var form = new Dictionary<string, string> { ["machineId"] = machine.Id.ToString(), ["confirmationName"] = machine.Name };
-            Assert.AreEqual(HttpStatusCode.NotFound, (await PostForm(removed, form, "/DmsAccess/Keys")).StatusCode, removed);
+            Assert.AreEqual(HttpStatusCode.NotFound, (await PostForm(removed, form, "/DmsAccess/CreateKey")).StatusCode, removed);
         }
 
         var saved = await db.Machines.AsNoTracking().SingleAsync(m => m.Id == machine.Id);
