@@ -108,6 +108,9 @@
   <data name="Workflow, requester, reason, or {0} ID" xml:space="preserve">
     <value>Quy trình, người yêu cầu, lý do hoặc ID {0}</value>
   </data>
+  <data name="{0} of {1} machines completed successfully" xml:space="preserve">
+    <value>{0}/{1} máy đã hoàn thành thành công</value>
+  </data>
   <data name="{0} request pages" xml:space="preserve">
     <value>{0} trang yêu cầu</value>
   </data>

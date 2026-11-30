@@ -108,6 +108,9 @@
   <data name="Workflow, requester, reason, or {0} ID" xml:space="preserve">
     <value>워크플로, 요청자, 사유 또는 {0} ID</value>
   </data>
+  <data name="{0} of {1} machines completed successfully" xml:space="preserve">
+    <value>{1}개 중 {0}개 기계가 성공적으로 완료됨</value>
+  </data>
   <data name="{0} request pages" xml:space="preserve">
     <value>{0} 요청 페이지</value>
   </data>

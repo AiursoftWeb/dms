@@ -27,6 +27,9 @@
   <data name="Agent version" xml:space="preserve">
     <value>Agent version</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>Back to machines</value>
   </data>
@@ -65,6 +68,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>Machines</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Manual</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>No heartbeat received</value>

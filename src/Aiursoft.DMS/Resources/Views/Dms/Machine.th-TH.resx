@@ -27,6 +27,9 @@
   <data name="Agent version" xml:space="preserve">
     <value>เวอร์ชันของเอเจนต์</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>อัตโนมัติ</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>กลับไปที่เครื่อง</value>
   </data>
@@ -59,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>เครื่องจักร</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>แบบมือ</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>ไม่พบสัญญาณชีพ</value>

@@ -30,5 +30,8 @@
   <data name="The request was approved, and execution stopped before creating a lease." xml:space="preserve">
     <value>La demande a été approuvée et l&apos;exécution s&apos;est arrêtée avant la création d&apos;un bail.</value>
   </data>
+  <data name="{0} is not ready for temporary SSH" xml:space="preserve">
+    <value>{0} n&apos;est pas prêt pour SSH temporaire</value>
+  </data>
 
 </root>

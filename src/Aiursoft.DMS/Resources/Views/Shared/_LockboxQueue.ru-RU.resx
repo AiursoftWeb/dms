@@ -108,6 +108,9 @@
   <data name="Workflow, requester, reason, or {0} ID" xml:space="preserve">
     <value>Процесс, заявитель, причина или ID {0}</value>
   </data>
+  <data name="{0} of {1} machines completed successfully" xml:space="preserve">
+    <value>Успешно завершено {0} из {1} машин</value>
+  </data>
   <data name="{0} request pages" xml:space="preserve">
     <value>Страницы запросов: {0}</value>
   </data>

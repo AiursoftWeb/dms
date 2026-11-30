@@ -18,7 +18,10 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-      <data name="Approval context" xml:space="preserve">
+      <data name="Already current ({0})" xml:space="preserve">
+    <value>最新バージョンです（{0}）</value>
+  </data>
+  <data name="Approval context" xml:space="preserve">
     <value>承認コンテキスト</value>
   </data>
   <data name="Automatic" xml:space="preserve">
@@ -84,6 +87,9 @@
   <data name="Raw execution result" xml:space="preserve">
     <value>生の実行結果</value>
   </data>
+  <data name="Reconnected on {0}" xml:space="preserve">
+    <value>{0}で再接続しました</value>
+  </data>
   <data name="Remaining connection details" xml:space="preserve">
     <value>残りの接続詳細</value>
   </data>
@@ -134,6 +140,9 @@
   </data>
   <data name="Trigger" xml:space="preserve">
     <value>トリガー</value>
+  </data>
+  <data name="Upgraded from {0} to {1}" xml:space="preserve">
+    <value>{0} から {1} にアップグレードされました</value>
   </data>
   <data name="View the SSH verification log" xml:space="preserve">
     <value>SSH検証ログを表示</value>

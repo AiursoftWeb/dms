@@ -123,6 +123,9 @@
   <data name="Image scope" xml:space="preserve">
     <value>Область действия образа</value>
   </data>
+  <data name="Install" xml:space="preserve">
+    <value>Установка</value>
+  </data>
   <data name="Low risk" xml:space="preserve">
     <value>Низкий риск</value>
   </data>
@@ -161,6 +164,12 @@
   </data>
   <data name="Reconstructed from the saved input and target machines." xml:space="preserve">
     <value>Восстановлено из сохранённого ввода и целевых машин.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Remove package and configuration" xml:space="preserve">
+    <value>Удалить пакет и конфигурацию</value>
   </data>
   <data name="Requested Agent package" xml:space="preserve">
     <value>Запрошенный пакет агента</value>
@@ -221,6 +230,9 @@
   </data>
   <data name="Unverified applicant claim" xml:space="preserve">
     <value>Неподтверждённое заявление заявителя</value>
+  </data>
+  <data name="Upgrade" xml:space="preserve">
+    <value>Обновление</value>
   </data>
   <data name="Upgrade the DMS Agent on {0}" xml:space="preserve">
     <value>Обновление агента DMS на {0}</value>

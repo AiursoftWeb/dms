@@ -108,6 +108,9 @@
   <data name="Workflow, requester, reason, or {0} ID" xml:space="preserve">
     <value>Workflow, Antragsteller, Grund oder {0}-ID</value>
   </data>
+  <data name="{0} of {1} machines completed successfully" xml:space="preserve">
+    <value>{0} von {1} Maschinen erfolgreich abgeschlossen</value>
+  </data>
   <data name="{0} request pages" xml:space="preserve">
     <value>{0} Anforderungsseiten</value>
   </data>

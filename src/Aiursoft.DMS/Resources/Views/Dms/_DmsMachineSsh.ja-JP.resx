@@ -27,6 +27,9 @@
   <data name="Ordinary SSH open" xml:space="preserve">
     <value>通常SSHがオープン</value>
   </data>
+  <data name="Requested by {0}" xml:space="preserve">
+    <value>{0} によるリクエスト</value>
+  </data>
   <data name="SSH closed" xml:space="preserve">
     <value>SSH が閉じられています</value>
   </data>
@@ -38,6 +41,9 @@
   </data>
   <data name="Temporary SSH open" xml:space="preserve">
     <value>一時的な SSH 接続中</value>
+  </data>
+  <data name="Unknown requester" xml:space="preserve">
+    <value>不明なリクエスター</value>
   </data>
   <data name="View Lockbox request" xml:space="preserve">
     <value>ロックボックスのリクエストを表示</value>
