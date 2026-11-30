@@ -18,7 +18,10 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-      <data name="API Keys" xml:space="preserve">
+      <data name="API Key Usage" xml:space="preserve">
+    <value>API Anahtarı Kullanımı</value>
+  </data>
+  <data name="API Keys" xml:space="preserve">
     <value>API Anahtarları</value>
   </data>
   <data name="Access Denied" xml:space="preserve">
@@ -66,6 +69,9 @@
   <data name="Cluster access" xml:space="preserve">
     <value>Küme erişimi</value>
   </data>
+  <data name="Create API Key" xml:space="preserve">
+    <value>API Anahtarı Oluştur</value>
+  </data>
   <data name="Create Role" xml:space="preserve">
     <value>Rol Oluştur</value>
   </data>
@@ -92,6 +98,9 @@
   </data>
   <data name="Directory" xml:space="preserve">
     <value>Dizin</value>
+  </data>
+  <data name="Edit API Key" xml:space="preserve">
+    <value>API Anahtarını Düzenle</value>
   </data>
   <data name="Edit Role" xml:space="preserve">
     <value>Rolü Düzenle</value>
@@ -170,6 +179,9 @@
   </data>
   <data name="Register" xml:space="preserve">
     <value>Kayıt Ol</value>
+  </data>
+  <data name="Revoke API Key" xml:space="preserve">
+    <value>API Anahtarını Devre Dışı Bırak</value>
   </data>
   <data name="Role Details" xml:space="preserve">
     <value>Rol Detayları</value>

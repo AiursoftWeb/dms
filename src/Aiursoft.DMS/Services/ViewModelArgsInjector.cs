@@ -106,6 +106,10 @@ public class ViewModelArgsInjector(
         _ = localizer["Add an SSH public key"];
         _ = localizer["SSH public key added"];
         _ = localizer["Verify your SSH public key"];
+        _ = localizer["API Key Usage"];
+        _ = localizer["Create API Key"];
+        _ = localizer["Edit API Key"];
+        _ = localizer["Revoke API Key"];
     }
 
     public void InjectSimple(

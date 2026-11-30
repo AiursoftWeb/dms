@@ -18,7 +18,10 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-      <data name="API Keys" xml:space="preserve">
+      <data name="API Key Usage" xml:space="preserve">
+    <value>Використання ключа API</value>
+  </data>
+  <data name="API Keys" xml:space="preserve">
     <value>API-ключі</value>
   </data>
   <data name="Access Denied" xml:space="preserve">
@@ -66,6 +69,9 @@
   <data name="Cluster access" xml:space="preserve">
     <value>Доступ до кластера</value>
   </data>
+  <data name="Create API Key" xml:space="preserve">
+    <value>Створити API-ключ</value>
+  </data>
   <data name="Create Role" xml:space="preserve">
     <value>Створити роль</value>
   </data>
@@ -92,6 +98,9 @@
   </data>
   <data name="Directory" xml:space="preserve">
     <value>Каталог</value>
+  </data>
+  <data name="Edit API Key" xml:space="preserve">
+    <value>Редагувати API-ключ</value>
   </data>
   <data name="Edit Role" xml:space="preserve">
     <value>Редагувати роль</value>
@@ -170,6 +179,9 @@
   </data>
   <data name="Register" xml:space="preserve">
     <value>Реєстрація</value>
+  </data>
+  <data name="Revoke API Key" xml:space="preserve">
+    <value>Відкликати ключ API</value>
   </data>
   <data name="Role Details" xml:space="preserve">
     <value>Деталі ролі</value>

@@ -21,29 +21,146 @@
       <data name="API Keys" xml:space="preserve">
     <value>API-nycklar</value>
   </data>
+  <data name="API key revoked." xml:space="preserve">
+    <value>API-nyckel återskåpades.</value>
+  </data>
+  <data name="API key updated." xml:space="preserve">
+    <value>API-nyckel uppdaterad.</value>
+  </data>
+  <data name="API keys pagination" xml:space="preserve">
+    <value>API-nycklar paginering</value>
+  </data>
   <data name="Action" xml:space="preserve">
     <value>Åtgärd</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>Åtgärder</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>Aktiv</value>
+  </data>
+  <data name="Active Keys" xml:space="preserve">
+    <value>Aktiva nycklar</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>Alla</value>
+  </data>
+  <data name="An API key inherits your current DMS account permissions. Send it using Authorization: Bearer. You can adjust any key&apos;s expiration time (up to 100 years) without changing the secret." xml:space="preserve">
+    <value>En API-nyckel ärver behörigheterna för ditt aktuella DMS-konto. Skicka den med Authorization: Bearer. Du kan justera utgångstiden för valfri nyckel (upp till 100 år) utan att ändra hemligheten.</value>
+  </data>
+  <data name="Clear Filters" xml:space="preserve">
+    <value>Rensa filter</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Stäng</value>
+  </data>
+  <data name="Column Sort" xml:space="preserve">
+    <value>Kolumnsortering</value>
+  </data>
+  <data name="Connect the DMS CLI with personal API keys" xml:space="preserve">
+    <value>Anslut DMS CLI med personliga API-nycklar</value>
   </data>
   <data name="Copy this key now. It will not be shown again." xml:space="preserve">
     <value>Kopiera den här nyckeln nu. Den visas inte igen.</value>
   </data>
+  <data name="Create New Key" xml:space="preserve">
+    <value>Skapa ny nyckel</value>
+  </data>
+  <data name="Create Your First Key" xml:space="preserve">
+    <value>Skapa din första nyckel</value>
+  </data>
+  <data name="Create a personal API key to authenticate the DMS CLI, automation scripts, or Lockbox clients using your current permissions." xml:space="preserve">
+    <value>Skapa en personlig API-nyckel för att autentisera DMS CLI, automatiseringsskript eller Lockbox-klienter med dina aktuella behörigheter.</value>
+  </data>
   <data name="Create key" xml:space="preserve">
     <value>Skapa nyckel</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Skapad</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Redigera</value>
+  </data>
+  <data name="Expired" xml:space="preserve">
+    <value>Utgångna</value>
+  </data>
+  <data name="Expired Keys" xml:space="preserve">
+    <value>Utgångna nycklar</value>
   </data>
   <data name="Expires" xml:space="preserve">
     <value>Förfaller</value>
   </data>
+  <data name="Expiring Soon" xml:space="preserve">
+    <value>Går ut snart</value>
+  </data>
+  <data name="Expiring Soonest" xml:space="preserve">
+    <value>Snart utgående</value>
+  </data>
+  <data name="Filter by status" xml:space="preserve">
+    <value>Filtrera efter status</value>
+  </data>
+  <data name="Last Used" xml:space="preserve">
+    <value>Senast använd</value>
+  </data>
+  <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
+    <value>Hantera personliga inloggningsuppgifter för DMS CLI, Lockbox-mobilklienten och HTTP API:et.</value>
+  </data>
+  <data name="Most Calls" xml:space="preserve">
+    <value>Flest anrop</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>Namn</value>
+  </data>
+  <data name="Name / Key" xml:space="preserve">
+    <value>Namn / Nyckel</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Aldrig</value>
+  </data>
+  <data name="Newest First" xml:space="preserve">
+    <value>Nyast först</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Nästa</value>
+  </data>
+  <data name="No API keys match your current filter." xml:space="preserve">
+    <value>Inga API-nycklar matchar din aktuella filtrering.</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Föregående</value>
+  </data>
+  <data name="Recently Used" xml:space="preserve">
+    <value>Senast använda</value>
   </data>
   <data name="Revoke" xml:space="preserve">
     <value>Återkalla</value>
   </data>
+  <data name="Search API keys" xml:space="preserve">
+    <value>Sök API-nycklar</value>
+  </data>
+  <data name="Search name or prefix..." xml:space="preserve">
+    <value>Sök namn eller prefix...</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Ställ in DMS CLI</value>
   </data>
+  <data name="Sort API keys" xml:space="preserve">
+    <value>Sortera API-nycklar</value>
+  </data>
+  <data name="Status / Expires" xml:space="preserve">
+    <value>Status / Utgår</value>
+  </data>
+  <data name="Total Calls" xml:space="preserve">
+    <value>Totalt antal anrop</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Användning</value>
+  </data>
   <data name="Valid days" xml:space="preserve">
     <value>Giltighetsdagar</value>
+  </data>
+  <data name="Your API Keys" xml:space="preserve">
+    <value>Dina API-nycklar</value>
   </data>
 
 </root>
