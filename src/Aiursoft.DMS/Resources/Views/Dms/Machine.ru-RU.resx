@@ -27,6 +27,9 @@
   <data name="Agent version" xml:space="preserve">
     <value>Версия агента</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Автоматический</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>Назад к машинам</value>
   </data>
@@ -59,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>Машины</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Ручной</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>Сигнал активности не получен</value>

@@ -27,6 +27,9 @@
   <data name="Agent version" xml:space="preserve">
     <value>エージェントバージョン</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>自動</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>マシン一覧に戻る</value>
   </data>
@@ -59,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>マシン</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>手動</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>ハートビートを受信していません</value>

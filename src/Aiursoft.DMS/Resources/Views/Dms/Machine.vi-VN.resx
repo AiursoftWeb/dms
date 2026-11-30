@@ -27,6 +27,9 @@
   <data name="Agent version" xml:space="preserve">
     <value>Phiên bản Agent</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Tự động</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>Quay lại các máy</value>
   </data>
@@ -59,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>Máy chủ</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Thủ công</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>Chưa nhận được tín hiệu hoạt động</value>

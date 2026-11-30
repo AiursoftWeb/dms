@@ -123,6 +123,9 @@
   <data name="Image scope" xml:space="preserve">
     <value>イメージスコープ</value>
   </data>
+  <data name="Install" xml:space="preserve">
+    <value>インストール</value>
+  </data>
   <data name="Low risk" xml:space="preserve">
     <value>低リスク</value>
   </data>
@@ -161,6 +164,12 @@
   </data>
   <data name="Reconstructed from the saved input and target machines." xml:space="preserve">
     <value>保存された入力とターゲットマシンから再構築されました。</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Remove package and configuration" xml:space="preserve">
+    <value>パッケージと設定を削除</value>
   </data>
   <data name="Requested Agent package" xml:space="preserve">
     <value>リクエストされた Agent パッケージ</value>
@@ -224,6 +233,9 @@
   </data>
   <data name="Unverified applicant claim" xml:space="preserve">
     <value>未検証の申請者主張</value>
+  </data>
+  <data name="Upgrade" xml:space="preserve">
+    <value>アップグレード</value>
   </data>
   <data name="Upgrade the DMS Agent on {0}" xml:space="preserve">
     <value>{0} の DMS Agent をアップグレード</value>

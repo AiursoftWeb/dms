@@ -30,5 +30,8 @@
   <data name="The request was approved, and execution stopped before creating a lease." xml:space="preserve">
     <value>요청이 승인되었으나, 리스 생성 전에 실행이 중단되었습니다.</value>
   </data>
+  <data name="{0} is not ready for temporary SSH" xml:space="preserve">
+    <value>{0}은(는) 임시 SSH를 사용할 수 없습니다</value>
+  </data>
 
 </root>

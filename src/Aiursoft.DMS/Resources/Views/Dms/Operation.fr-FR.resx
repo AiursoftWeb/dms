@@ -18,7 +18,10 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-      <data name="Approval context" xml:space="preserve">
+      <data name="Already current ({0})" xml:space="preserve">
+    <value>Déjà à jour ({0})</value>
+  </data>
+  <data name="Approval context" xml:space="preserve">
     <value>Contexte d&apos;approbation</value>
   </data>
   <data name="Automatic" xml:space="preserve">
@@ -84,6 +87,9 @@
   <data name="Raw execution result" xml:space="preserve">
     <value>Résultat d&apos;exécution brut</value>
   </data>
+  <data name="Reconnected on {0}" xml:space="preserve">
+    <value>Reconnecté sur {0}</value>
+  </data>
   <data name="Remaining connection details" xml:space="preserve">
     <value>Détails des connexions restantes</value>
   </data>
@@ -134,6 +140,9 @@
   </data>
   <data name="Trigger" xml:space="preserve">
     <value>Déclencheur</value>
+  </data>
+  <data name="Upgraded from {0} to {1}" xml:space="preserve">
+    <value>Mise à niveau de {0} vers {1}</value>
   </data>
   <data name="View the SSH verification log" xml:space="preserve">
     <value>Afficher le journal de vérification SSH</value>

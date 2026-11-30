@@ -108,6 +108,9 @@
   <data name="Workflow, requester, reason, or {0} ID" xml:space="preserve">
     <value>ワークフロー、申請者、理由、または {0} ID</value>
   </data>
+  <data name="{0} of {1} machines completed successfully" xml:space="preserve">
+    <value>{0}/{1} 台のマシンが正常に完了しました</value>
+  </data>
   <data name="{0} request pages" xml:space="preserve">
     <value>{0} 件のリクエストページ</value>
   </data>

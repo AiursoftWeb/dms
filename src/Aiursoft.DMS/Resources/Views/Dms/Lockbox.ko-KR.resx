@@ -123,6 +123,9 @@
   <data name="Image scope" xml:space="preserve">
     <value>이미지 범위</value>
   </data>
+  <data name="Install" xml:space="preserve">
+    <value>설치</value>
+  </data>
   <data name="Low risk" xml:space="preserve">
     <value>낮은 위험</value>
   </data>
@@ -161,6 +164,12 @@
   </data>
   <data name="Reconstructed from the saved input and target machines." xml:space="preserve">
     <value>저장된 입력 및 대상 머신에서 재구성되었습니다.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>제거</value>
+  </data>
+  <data name="Remove package and configuration" xml:space="preserve">
+    <value>패키지 및 구성 제거</value>
   </data>
   <data name="Requested Agent package" xml:space="preserve">
     <value>요청된 에이전트 패키지</value>
@@ -224,6 +233,9 @@
   </data>
   <data name="Unverified applicant claim" xml:space="preserve">
     <value>미확인 신청자 주장</value>
+  </data>
+  <data name="Upgrade" xml:space="preserve">
+    <value>업그레이드</value>
   </data>
   <data name="Upgrade the DMS Agent on {0}" xml:space="preserve">
     <value>{0}의 DMS 에이전트 업그레이드</value>

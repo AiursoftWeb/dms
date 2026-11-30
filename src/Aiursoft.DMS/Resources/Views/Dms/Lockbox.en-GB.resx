@@ -123,6 +123,9 @@
   <data name="Image scope" xml:space="preserve">
     <value>Image scope</value>
   </data>
+  <data name="Install" xml:space="preserve">
+    <value>Install</value>
+  </data>
   <data name="Low risk" xml:space="preserve">
     <value>Low risk</value>
   </data>
@@ -161,6 +164,12 @@
   </data>
   <data name="Reconstructed from the saved input and target machines." xml:space="preserve">
     <value>Reconstructed from the saved input and target machines.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Remove package and configuration" xml:space="preserve">
+    <value>Remove package and configuration</value>
   </data>
   <data name="Requested Agent package" xml:space="preserve">
     <value>Requested Agent package</value>
@@ -224,6 +233,9 @@
   </data>
   <data name="Unverified applicant claim" xml:space="preserve">
     <value>Unverified applicant claim</value>
+  </data>
+  <data name="Upgrade" xml:space="preserve">
+    <value>Upgrade</value>
   </data>
   <data name="Upgrade the DMS Agent on {0}" xml:space="preserve">
     <value>Upgrade the DMS Agent on {0}</value>

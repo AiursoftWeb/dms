@@ -30,5 +30,8 @@
   <data name="The request was approved, and execution stopped before creating a lease." xml:space="preserve">
     <value>คำขอได้รับการอนุมัติแล้ว และกระบวนการทำงานหยุดลงก่อนสร้างการเช่า</value>
   </data>
+  <data name="{0} is not ready for temporary SSH" xml:space="preserve">
+    <value>{0} ยังไม่พร้อมสำหรับ SSH ชั่วคราว</value>
+  </data>
 
 </root>
