@@ -27,17 +27,26 @@
   <data name="Agent version" xml:space="preserve">
     <value>एजेंट संस्करण</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>स्वतः</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>मशीनों पर वापस जाएँ</value>
   </data>
   <data name="Baseline history" xml:space="preserve">
     <value>बेसलाइन इतिहास</value>
   </data>
+  <data name="Created" xml:space="preserve">
+    <value>सृष्ट</value>
+  </data>
   <data name="Disable SSH can disconnect sessions and revoke any lease present when it runs." xml:space="preserve">
     <value>SSH को निष्क्रिय करने से सत्र विच्छेदित हो सकते हैं और चालू होने पर कोई भी मौजूदा लीज़ रद्द हो सकती है।</value>
   </data>
   <data name="Disable SSH history" xml:space="preserve">
     <value>SSH इतिहास अक्षम करें</value>
+  </data>
+  <data name="Finished" xml:space="preserve">
+    <value>पूर्ण हुआ</value>
   </data>
   <data name="Investigate machine" xml:space="preserve">
     <value>मशीन का निरीक्षण करें</value>
@@ -53,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>मशीनें</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>मैनुअल</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>कोई हार्टबीट प्राप्त नहीं हुआ</value>
@@ -89,6 +101,9 @@
   </data>
   <data name="Scheduled security baseline" xml:space="preserve">
     <value>निर्धारित सुरक्षा आधाररेखा</value>
+  </data>
+  <data name="Started" xml:space="preserve">
+    <value>शुरू हुआ</value>
   </data>
   <data name="Submit {0} request" xml:space="preserve">
     <value>{0} अनुरोध जमा करें</value>

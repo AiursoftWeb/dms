@@ -27,17 +27,26 @@
   <data name="Agent version" xml:space="preserve">
     <value>Версія агента</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Автоматично</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>Повернутися до машин</value>
   </data>
   <data name="Baseline history" xml:space="preserve">
     <value>Історія базових налаштувань</value>
   </data>
+  <data name="Created" xml:space="preserve">
+    <value>Створено</value>
+  </data>
   <data name="Disable SSH can disconnect sessions and revoke any lease present when it runs." xml:space="preserve">
     <value>Вимкнення SSH може розірвати сесії та анулювати будь-яку наявну ліцензію під час виконання.</value>
   </data>
   <data name="Disable SSH history" xml:space="preserve">
     <value>Історія вимкнення SSH</value>
+  </data>
+  <data name="Finished" xml:space="preserve">
+    <value>Завершено</value>
   </data>
   <data name="Investigate machine" xml:space="preserve">
     <value>Діагностика машини</value>
@@ -53,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>Машини</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Ручний</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>Серцебиття не отримано</value>
@@ -89,6 +101,9 @@
   </data>
   <data name="Scheduled security baseline" xml:space="preserve">
     <value>Запланована базова безпека</value>
+  </data>
+  <data name="Started" xml:space="preserve">
+    <value>Запущено</value>
   </data>
   <data name="Submit {0} request" xml:space="preserve">
     <value>Надіслати запит {0}</value>

@@ -27,5 +27,8 @@
   <data name="The request was approved, and execution stopped before creating a lease." xml:space="preserve">
     <value>Permintaan disetujui, dan eksekusi berhenti sebelum membuat sewa.</value>
   </data>
+  <data name="{0} is not ready for temporary SSH" xml:space="preserve">
+    <value>{0} belum siap untuk SSH sementara</value>
+  </data>
 
 </root>

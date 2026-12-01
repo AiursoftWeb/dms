@@ -27,6 +27,9 @@
   <data name="Ordinary SSH open" xml:space="preserve">
     <value>Običan SSH otvoren</value>
   </data>
+  <data name="Requested by {0}" xml:space="preserve">
+    <value>Zatražio/la {0}</value>
+  </data>
   <data name="SSH closed" xml:space="preserve">
     <value>SSH zatvoren</value>
   </data>
@@ -38,6 +41,9 @@
   </data>
   <data name="Temporary SSH open" xml:space="preserve">
     <value>Privremeno otvoren SSH</value>
+  </data>
+  <data name="Unknown requester" xml:space="preserve">
+    <value>Nepoznat zahtijevatelj</value>
   </data>
   <data name="View Lockbox request" xml:space="preserve">
     <value>Pogledaj zahtjev Lockboxa</value>
