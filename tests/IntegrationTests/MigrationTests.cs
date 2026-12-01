@@ -1,5 +1,6 @@
 using Aiursoft.DMS.MySql;
 using Aiursoft.DMS.Sqlite;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Aiursoft.DMS.Tests.IntegrationTests;
@@ -20,6 +21,28 @@ public class MigrationTests
         using var context = new SqliteContext(options);
         var hasPendingChanges = context.Database.HasPendingModelChanges();
         Assert.IsFalse(hasPendingChanges, "There are pending model changes for Sqlite. Please run 'dotnet ef migrations add' for Sqlite.");
+    }
+
+    [TestMethod]
+    public async Task TestSqliteMigrationsCreateWorkflowRunSchedulerIndexes()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SqliteContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var context = new SqliteContext(options);
+        await context.Database.MigrateAsync();
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'WorkflowRuns';";
+        var indexes = new HashSet<string>(StringComparer.Ordinal);
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+            indexes.Add(reader.GetString(0));
+
+        Assert.IsTrue(indexes.Contains("IX_WorkflowRuns_ParentId"), "Missing index IX_WorkflowRuns_ParentId.");
+        Assert.IsTrue(indexes.Contains("IX_WorkflowRuns_State_MachineId_IsMachineTask"), "Missing index IX_WorkflowRuns_State_MachineId_IsMachineTask.");
     }
 
     [TestMethod]

@@ -7,6 +7,17 @@ namespace Aiursoft.DMS.Services.Dms;
 
 public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGate gate, AgentSessions sessions, ClusterWorkflowRuntime runtime, ClusterWorkflowRegistry workflows, WorkflowCatalog catalog, ILogger<WorkflowScheduler> logger) : BackgroundService
 {
+    private static readonly RunState[] ActiveStates =
+    [
+        RunState.WaitingApproval,
+        RunState.Queued,
+        RunState.Offered,
+        RunState.Accepted,
+        RunState.Running,
+        RunState.CancelRequested,
+        RunState.NeedsVerification
+    ];
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await Task.Yield();
@@ -72,7 +83,10 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
             upgrade.State = RunState.NeedsVerification;
             upgrade.Result = JsonSerializer.Serialize(new { Error = "Agent lifecycle confirmation timed out. Do not repeat automatically." });
         }
-        var pending = await db.WorkflowRuns.Where(r => (r.IsMachineTask && (r.State == RunState.Queued || r.State == RunState.Offered)) || (r.MachineId != null && r.State == RunState.CancelRequested)).ToListAsync(token);
+        var pending = await db.WorkflowRuns
+            .Where(r => (r.State == RunState.Queued || r.State == RunState.Offered || r.State == RunState.CancelRequested) &&
+                ((r.IsMachineTask && r.State != RunState.CancelRequested) || (r.MachineId != null && r.State == RunState.CancelRequested)))
+            .ToListAsync(token);
         foreach (var task in pending)
         {
             var machine = await db.Machines.SingleAsync(m => m.Id == task.MachineId, token);
@@ -105,7 +119,27 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
             }
             catch (Exception exception) when (!token.IsCancellationRequested) { session.Abort(); logger.LogWarning(exception, "Agent delivery interrupted for workflow {WorkflowId}.", task.Id); }
         }
-        var active = await db.WorkflowRuns.Where(r => !r.IsMachineTask && r.MachineId == null && r.State != RunState.Succeeded && r.State != RunState.Failed && r.State != RunState.Denied && r.State != RunState.Cancelled).OrderByDescending(r => r.CreatedAt).ToListAsync(token);
+        var active = await db.WorkflowRuns
+            .Where(r => !r.IsMachineTask && r.MachineId == null && ActiveStates.Contains(r.State))
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(token);
+        var childrenByParent = new Dictionary<Guid, List<WorkflowRun>>();
+        foreach (var batch in active.Select(r => r.Id).Chunk(500))
+        {
+            var batchChildren = await db.WorkflowRuns
+                .Where(r => r.ParentId.HasValue && batch.Contains(r.ParentId.Value))
+                .ToListAsync(token);
+            foreach (var child in batchChildren)
+            {
+                var parentId = child.ParentId!.Value;
+                if (!childrenByParent.TryGetValue(parentId, out var list))
+                {
+                    list = [];
+                    childrenByParent[parentId] = list;
+                }
+                list.Add(child);
+            }
+        }
         foreach (var run in active)
         {
             if (workflows.HasContinuation(run.Definition))
@@ -113,9 +147,12 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
                 if (run.State == RunState.CancelRequested)
                 {
                     runtime.Cancel(run.Id);
-                    var cancellingChildren = await db.WorkflowRuns.Where(r => r.ParentId == run.Id).ToListAsync(token);
-                    if (!runtime.IsRunning(run.Id) && cancellingChildren.All(c => c.State.Terminal()))
-                    { run.State = RunState.Cancelled; run.FinishedAt = DateTime.UtcNow; }
+                    var hasCancellingChildren = childrenByParent.TryGetValue(run.Id, out var cancellingChildren);
+                    if (!runtime.IsRunning(run.Id) && (!hasCancellingChildren || cancellingChildren!.All(c => c.State.Terminal())))
+                    {
+                        run.State = RunState.Cancelled;
+                        run.FinishedAt ??= DateTime.UtcNow;
+                    }
                 }
                 if (run.State == RunState.Running && !runtime.IsRunning(run.Id)) run.State = RunState.NeedsVerification;
                 continue;
@@ -132,16 +169,22 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
                 LegacyClusterWorkflowInput.Normalize(request, WorkflowNames.Kill);
                 var targetId = ClusterWorkflows.Cancel.ReadInput(request.Input).TargetWorkflowId;
                 var target = await db.WorkflowRuns.SingleAsync(r => r.Id == targetId, token);
-                if (target.State.Terminal()) { run.State = RunState.Succeeded; run.FinishedAt = DateTime.UtcNow; }
+                if (target.State.Terminal())
+                {
+                    run.State = RunState.Succeeded;
+                    run.FinishedAt ??= DateTime.UtcNow;
+                }
             }
-            var children = await db.WorkflowRuns.Where(r => r.ParentId == run.Id).ToListAsync(token);
-            if (children.Count == 0) continue;
-            run.State = Aggregate(children);
+            if (!childrenByParent.TryGetValue(run.Id, out var children) || children.Count == 0) continue;
+            var nextState = Aggregate(children);
+            var stateChanged = nextState != run.State;
+            run.State = nextState;
             if (run.Definition == WorkflowNames.Batch && (run.State is RunState.Succeeded or RunState.NeedsVerification) &&
                 children is [var child] && child.Definition == OperationsWorkflows.SshDisable.Name)
                 run.Result = child.Result;
             run.StartedAt ??= DateTime.UtcNow;
-            if (run.State.Terminal()) run.FinishedAt = DateTime.UtcNow;
+            if (run.State.Terminal() && (stateChanged || run.FinishedAt == null))
+                run.FinishedAt = DateTime.UtcNow;
         }
         await db.SaveChangesAsync(token);
     }

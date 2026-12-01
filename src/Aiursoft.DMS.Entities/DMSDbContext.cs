@@ -43,6 +43,8 @@ public abstract partial class TemplateDbContext(DbContextOptions options) : Iden
         builder.Entity<LockboxRequest>().Property(x => x.Decision).IsConcurrencyToken();
         builder.Entity<LockboxRequest>().HasIndex(x => new { x.RequesterId, x.ClientRequestId }).IsUnique();
         builder.Entity<WorkflowRun>().HasIndex(x => x.RootId);
+        builder.Entity<WorkflowRun>().HasIndex(x => x.ParentId);
+        builder.Entity<WorkflowRun>().HasIndex(x => new { x.State, x.MachineId, x.IsMachineTask });
         builder.Entity<WorkflowRun>().HasIndex(x => x.CreatedAt);
         builder.Entity<WorkflowRun>().HasIndex(x => new { x.MachineId, x.CreatedAt });
         builder.Entity<WorkflowRun>().HasIndex(x => new { x.RequesterId, x.CreatedAt });
