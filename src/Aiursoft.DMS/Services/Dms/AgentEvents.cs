@@ -7,18 +7,58 @@ namespace Aiursoft.DMS.Services.Dms;
 
 public sealed class AgentEvents(TemplateDbContext db, ControllerGate gate, TraceStore traces, MachineWorkflowRegistry workflows)
 {
-    public Task<AgentMessage?> HandleAsync(Guid machineId, AgentSession session, AgentMessage message) => gate.RunAsync<AgentMessage?>(async () =>
+    internal static readonly TimeSpan HelloPersistInterval = TimeSpan.FromSeconds(10);
+
+    public Task<AgentMessage?> HandleAsync(Guid machineId, AgentSession session, AgentMessage message)
+    {
+        if (message.Kind == "hello")
+        {
+            if (message.Version.Length > 100)
+                return Task.FromException<AgentMessage?>(new DmsException(400, "Invalid Agent version."));
+            if (session.Ready
+                && session.InstallationId == message.InstallationId
+                && string.Equals(session.AgentVersion, message.Version, StringComparison.Ordinal)
+                && session.LastSeenPersistedUtc is { } persisted)
+            {
+                var elapsed = DateTime.UtcNow - persisted;
+                if (elapsed >= TimeSpan.Zero && elapsed < HelloPersistInterval)
+                    return Task.FromResult<AgentMessage?>(null);
+            }
+        }
+
+        return HandleGatedAsync(machineId, session, message);
+    }
+
+    private Task<AgentMessage?> HandleGatedAsync(Guid machineId, AgentSession session, AgentMessage message) => gate.RunAsync<AgentMessage?>(async () =>
     {
         var machine = await db.Machines.SingleAsync(m => m.Id == machineId);
         if (machine.Disabled || machine.KeyHash != session.KeyHash) throw new DmsException(403, "Agent Key was revoked.");
         if (message.Kind == "hello")
         {
-            if (message.Version.Length > 100) throw new DmsException(400, "Invalid Agent version.");
             if (message.InstallationId == Guid.Empty || (machine.InstallationId != null && machine.InstallationId != message.InstallationId))
                 throw new DmsException(409, "Agent state directory belongs to a different installation. Reconcile pending tasks before replacement.");
-            machine.InstallationId ??= message.InstallationId;
-            machine.LastSeen = DateTime.UtcNow; machine.AgentVersion = message.Version;
-            await db.SaveChangesAsync(); session.Ready = true; return null;
+            var now = DateTime.UtcNow;
+            var installationChanged = machine.InstallationId != message.InstallationId;
+            var versionChanged = !string.Equals(machine.AgentVersion, message.Version, StringComparison.Ordinal);
+            var lastSeenUtc = machine.LastSeen is { } lastSeen ? DateTime.SpecifyKind(lastSeen, DateTimeKind.Utc) : (DateTime?)null;
+            var elapsed = lastSeenUtc is { } persistedLastSeen ? now - persistedLastSeen : (TimeSpan?)null;
+            var lastSeenStale = elapsed == null || elapsed.Value < TimeSpan.Zero || elapsed.Value >= HelloPersistInterval;
+            if (installationChanged || versionChanged || lastSeenStale)
+            {
+                machine.InstallationId ??= message.InstallationId;
+                machine.LastSeen = now;
+                machine.AgentVersion = message.Version;
+                await db.SaveChangesAsync();
+                session.LastSeenPersistedUtc = now;
+            }
+            else
+            {
+                session.LastSeenPersistedUtc = lastSeenUtc;
+            }
+            session.InstallationId = machine.InstallationId;
+            session.AgentVersion = machine.AgentVersion;
+            session.Ready = true;
+            return null;
         }
         if (!session.Ready) throw new DmsException(400, "Agent handshake is required.");
         if (message.Kind == "scheduled")

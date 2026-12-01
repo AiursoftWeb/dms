@@ -604,11 +604,15 @@ namespace Aiursoft.DMS.MySql.Migrations
 
                     b.HasIndex("CreatedAt");
 
+                    b.HasIndex("ParentId");
+
                     b.HasIndex("RootId");
 
                     b.HasIndex("MachineId", "CreatedAt");
 
                     b.HasIndex("RequesterId", "CreatedAt");
+
+                    b.HasIndex("State", "MachineId", "IsMachineTask");
 
                     b.ToTable("WorkflowRuns");
                 });

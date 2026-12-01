@@ -1555,4 +1555,216 @@ await db.SaveChangesAsync();
         finally { Directory.Delete(path, true); }
     }
 
+    [TestMethod]
+    public async Task WorkflowSchedulerTickSkipsWarningParentsPreservesFinishedAtAndBatchAggregatesChildren()
+    {
+        var setup = await ArrangeAsync();
+        var gate = Server!.Services.GetRequiredService<ControllerGate>();
+        var scheduler = Server.Services.GetServices<IHostedService>().OfType<WorkflowScheduler>().Single();
+        var historicalFinishedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var warningParentId = Guid.NewGuid();
+        var runningWarningParentId = Guid.NewGuid();
+        var runningSucceededParentId = Guid.NewGuid();
+        var verifyingParentId = Guid.NewGuid();
+
+        await gate.RunAsync(async () =>
+        {
+            using var scope = Server.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            db.WorkflowRuns.AddRange(
+                new WorkflowRun
+                {
+                    Id = warningParentId, RootId = warningParentId, Definition = WorkflowNames.Batch,
+                    State = RunState.Warning, StartedAt = historicalFinishedAt.AddMinutes(-1), FinishedAt = historicalFinishedAt
+                },
+                new WorkflowRun
+                {
+                    Id = Guid.NewGuid(), RootId = warningParentId, ParentId = warningParentId, MachineId = setup.Machine,
+                    IsMachineTask = true, Definition = WorkflowNames.DiskFree, State = RunState.Warning,
+                    StartedAt = historicalFinishedAt.AddMinutes(-1), FinishedAt = historicalFinishedAt
+                },
+                new WorkflowRun
+                {
+                    Id = runningWarningParentId, RootId = runningWarningParentId, Definition = WorkflowNames.Batch,
+                    State = RunState.Running, StartedAt = DateTime.UtcNow.AddMinutes(-1)
+                },
+                new WorkflowRun
+                {
+                    Id = Guid.NewGuid(), RootId = runningWarningParentId, ParentId = runningWarningParentId, MachineId = setup.Machine,
+                    IsMachineTask = true, Definition = WorkflowNames.DiskFree, State = RunState.Succeeded,
+                    StartedAt = DateTime.UtcNow.AddMinutes(-1), FinishedAt = DateTime.UtcNow
+                },
+                new WorkflowRun
+                {
+                    Id = Guid.NewGuid(), RootId = runningWarningParentId, ParentId = runningWarningParentId, MachineId = setup.Machine,
+                    IsMachineTask = true, Definition = WorkflowNames.DiskFree, State = RunState.Warning,
+                    StartedAt = DateTime.UtcNow.AddMinutes(-1), FinishedAt = DateTime.UtcNow
+                },
+                new WorkflowRun
+                {
+                    Id = runningSucceededParentId, RootId = runningSucceededParentId, Definition = WorkflowNames.Batch,
+                    State = RunState.Running, StartedAt = DateTime.UtcNow.AddMinutes(-1)
+                },
+                new WorkflowRun
+                {
+                    Id = Guid.NewGuid(), RootId = runningSucceededParentId, ParentId = runningSucceededParentId, MachineId = setup.Machine,
+                    IsMachineTask = true, Definition = WorkflowNames.DiskFree, State = RunState.Succeeded,
+                    StartedAt = DateTime.UtcNow.AddMinutes(-1), FinishedAt = DateTime.UtcNow
+                },
+                new WorkflowRun
+                {
+                    Id = verifyingParentId, RootId = verifyingParentId, Definition = WorkflowNames.Batch,
+                    State = RunState.NeedsVerification, StartedAt = DateTime.UtcNow.AddMinutes(-1)
+                },
+                new WorkflowRun
+                {
+                    Id = Guid.NewGuid(), RootId = verifyingParentId, ParentId = verifyingParentId, MachineId = setup.Machine,
+                    IsMachineTask = true, Definition = WorkflowNames.DiskFree, State = RunState.Succeeded,
+                    StartedAt = DateTime.UtcNow.AddMinutes(-1), FinishedAt = DateTime.UtcNow
+                });
+            await db.SaveChangesAsync();
+
+            await scheduler.TickAsync(db, CancellationToken.None);
+            db.ChangeTracker.Clear();
+
+            var warningParent = await db.WorkflowRuns.AsNoTracking().SingleAsync(r => r.Id == warningParentId);
+            var runningWarningParent = await db.WorkflowRuns.AsNoTracking().SingleAsync(r => r.Id == runningWarningParentId);
+            var runningSucceededParent = await db.WorkflowRuns.AsNoTracking().SingleAsync(r => r.Id == runningSucceededParentId);
+            var verifyingParent = await db.WorkflowRuns.AsNoTracking().SingleAsync(r => r.Id == verifyingParentId);
+
+            Assert.AreEqual(RunState.Warning, warningParent.State);
+            Assert.AreEqual(historicalFinishedAt, warningParent.FinishedAt);
+            Assert.AreEqual(RunState.Warning, runningWarningParent.State);
+            Assert.IsNotNull(runningWarningParent.FinishedAt);
+            Assert.AreEqual(RunState.Succeeded, runningSucceededParent.State);
+            Assert.IsNotNull(runningSucceededParent.FinishedAt);
+            Assert.AreEqual(RunState.Succeeded, verifyingParent.State);
+            Assert.IsNotNull(verifyingParent.FinishedAt);
+
+            var firstWarningFinishedAt = runningWarningParent.FinishedAt;
+            var firstSucceededFinishedAt = runningSucceededParent.FinishedAt;
+            await Task.Delay(25);
+            await scheduler.TickAsync(db, CancellationToken.None);
+            db.ChangeTracker.Clear();
+
+            Assert.AreEqual(historicalFinishedAt, (await db.WorkflowRuns.AsNoTracking().SingleAsync(r => r.Id == warningParentId)).FinishedAt);
+            Assert.AreEqual(firstWarningFinishedAt, (await db.WorkflowRuns.AsNoTracking().SingleAsync(r => r.Id == runningWarningParentId)).FinishedAt);
+            Assert.AreEqual(firstSucceededFinishedAt, (await db.WorkflowRuns.AsNoTracking().SingleAsync(r => r.Id == runningSucceededParentId)).FinishedAt);
+            return true;
+        });
+    }
+
+    [TestMethod]
+    public async Task AgentHelloThrottlesDatabaseWritesAndSkipsControllerGateWhenFresh()
+    {
+        var setup = await ArrangeAsync();
+        var installationId = Guid.NewGuid();
+        string keyHash;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var node = await db.Machines.AsNoTracking().SingleAsync(m => m.Id == setup.Machine);
+            keyHash = node.KeyHash;
+        }
+
+        using var session = new AgentSession(new ClientWebSocket(), keyHash);
+        using (var scope = Server.Services.CreateScope())
+        {
+            var events = scope.ServiceProvider.GetRequiredService<AgentEvents>();
+            await events.HandleAsync(setup.Machine, session, new AgentMessage { Kind = "hello", InstallationId = installationId, Version = "1.0.0" });
+        }
+
+        DateTime firstLastSeen;
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var node = await db.Machines.AsNoTracking().SingleAsync(m => m.Id == setup.Machine);
+            Assert.IsTrue(session.Ready);
+            Assert.AreEqual(installationId, node.InstallationId);
+            Assert.AreEqual("1.0.0", node.AgentVersion);
+            Assert.IsNotNull(node.LastSeen);
+            firstLastSeen = node.LastSeen.Value;
+        }
+
+        // Hold ControllerGate to prove steady-state hello does not contend on the gate or write to the database.
+        var gate = Server.Services.GetRequiredService<ControllerGate>();
+        var gateEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var blocker = gate.RunAsync(async () =>
+        {
+            gateEntered.TrySetResult();
+            await releaseGate.Task;
+            return true;
+        });
+        await gateEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            await Task.Delay(25);
+            using var scope = Server.Services.CreateScope();
+            var events = scope.ServiceProvider.GetRequiredService<AgentEvents>();
+            await events.HandleAsync(setup.Machine, session, new AgentMessage { Kind = "hello", InstallationId = installationId, Version = "1.0.0" })
+                .WaitAsync(TimeSpan.FromSeconds(2));
+        }
+        finally
+        {
+            releaseGate.TrySetResult();
+            await blocker;
+        }
+
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var node = await db.Machines.AsNoTracking().SingleAsync(m => m.Id == setup.Machine);
+            Assert.AreEqual(firstLastSeen, node.LastSeen);
+        }
+
+        // Version changes persist immediately even inside the throttle window.
+        await Task.Delay(25);
+        using (var scope = Server.Services.CreateScope())
+        {
+            var events = scope.ServiceProvider.GetRequiredService<AgentEvents>();
+            await events.HandleAsync(setup.Machine, session, new AgentMessage { Kind = "hello", InstallationId = installationId, Version = "1.0.1" });
+        }
+
+        DateTime versionChangeLastSeen;
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var node = await db.Machines.AsNoTracking().SingleAsync(m => m.Id == setup.Machine);
+            Assert.AreEqual("1.0.1", node.AgentVersion);
+            Assert.IsTrue(node.LastSeen > firstLastSeen);
+            versionChangeLastSeen = node.LastSeen!.Value;
+        }
+
+        // Once LastSeen ages past HelloPersistInterval, hello persists again.
+        var staleTime = DateTime.UtcNow - AgentEvents.HelloPersistInterval - TimeSpan.FromSeconds(1);
+        session.LastSeenPersistedUtc = staleTime;
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var node = await db.Machines.SingleAsync(m => m.Id == setup.Machine);
+            node.LastSeen = staleTime;
+            await db.SaveChangesAsync();
+        }
+        using (var scope = Server.Services.CreateScope())
+        {
+            var events = scope.ServiceProvider.GetRequiredService<AgentEvents>();
+            await events.HandleAsync(setup.Machine, session, new AgentMessage { Kind = "hello", InstallationId = installationId, Version = "1.0.1" });
+        }
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var node = await db.Machines.AsNoTracking().SingleAsync(m => m.Id == setup.Machine);
+            Assert.IsTrue(node.LastSeen > versionChangeLastSeen);
+        }
+
+        // Mismatched InstallationId still bypasses the fast path and fails with 409.
+        using (var scope = Server.Services.CreateScope())
+        {
+            var events = scope.ServiceProvider.GetRequiredService<AgentEvents>();
+            var error = await Assert.ThrowsAsync<DmsException>(() =>
+                events.HandleAsync(setup.Machine, session, new AgentMessage { Kind = "hello", InstallationId = Guid.NewGuid(), Version = "1.0.1" }));
+            Assert.AreEqual(409, error.StatusCode);
+        }
+    }
 }
