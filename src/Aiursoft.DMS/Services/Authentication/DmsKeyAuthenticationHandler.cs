@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using Aiursoft.DMS.Entities;
+using Aiursoft.DMS.Services.Dms;
 using EFCoreSecondLevelCacheInterceptor;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -13,7 +14,8 @@ namespace Aiursoft.DMS.Services.Authentication;
 
 public sealed class DmsKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder,
-    TemplateDbContext db, UserManager<User> users, IUserClaimsPrincipalFactory<User> principalFactory)
+    TemplateDbContext db, UserManager<User> users, IUserClaimsPrincipalFactory<User> principalFactory,
+    AccessService access, PersonalApiKeyUsageTracker usageTracker)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "DmsKey";
@@ -60,7 +62,11 @@ public sealed class DmsKeyAuthenticationHandler(
         var user = await users.FindByIdAsync(key.UserId);
         if (user == null || await users.IsLockedOutAsync(user)) return AuthenticateResult.Fail("Key owner unavailable.");
         var principal = await principalFactory.CreateAsync(user);
-        await RecordPersonalKeyUsageAsync(key.Id, now, Context.RequestAborted);
+        access.SeedPrincipal(user.Id, principal);
+        if (usageTracker.IsBuffered)
+            usageTracker.Record(key.Id, now);
+        else
+            await RecordPersonalKeyUsageAsync(key.Id, now, Context.RequestAborted);
         var properties = new AuthenticationProperties();
         properties.Items[PersonalKeyIdProperty] = key.Id.ToString("D");
         return AuthenticateResult.Success(new AuthenticationTicket(principal, properties, SchemeName));

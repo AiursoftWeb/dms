@@ -9,6 +9,7 @@ namespace Aiursoft.DMS.Agent;
 
 public sealed class AgentClient(Uri controller, string key, TaskJournal journal, MachineWorkflowRegistry? workflows = null, string? installedState = null)
 {
+    private static readonly TimeSpan PruneInterval = TimeSpan.FromHours(1);
     private readonly object _startGate = new();
     private Guid? _maintenance;
     private readonly ConcurrentDictionary<Guid, MachineWorkflowContext> _running = new();
@@ -16,6 +17,7 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
     private CancellationToken _stopping;
     private readonly HashSet<Task> _executions = [];
     private DateTime? _lastScheduleMinute;
+    private DateTime _lastPruneUtc = DateTime.UtcNow;
     private long _workflowStarts;
 
     public async Task RunAsync(CancellationToken stopping)
@@ -40,8 +42,15 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
         do
         {
-            try { TickSchedules(DateTime.UtcNow, startup); }
+            var now = DateTime.UtcNow;
+            try { TickSchedules(now, startup); }
             catch (Exception exception) { Console.Error.WriteLine($"Workflow scheduling failed: {exception.GetType().Name}. Durable tasks remain available for investigation."); }
+            if (now - _lastPruneUtc >= PruneInterval)
+            {
+                _lastPruneUtc = now;
+                try { journal.PruneCompleted(now); }
+                catch (Exception exception) { Console.Error.WriteLine($"Agent journal cleanup failed: {exception.GetType().Name}."); }
+            }
             startup = false;
         } while (await timer.WaitForNextTickAsync(token));
     }
@@ -126,23 +135,73 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
         }
     }
 
+    private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(5);
+
     private async Task SendLoop(WebSocket socket, CancellationToken token)
     {
+        var agentVersion = typeof(AgentClient).Assembly.GetName().Version!.ToString();
+        var lastHelloUtc = DateTime.MinValue;
+        var sentScheduled = new Dictionary<Guid, DateTime>();
+        var sentStatus = new Dictionary<Guid, (RunState State, DateTime SentUtc)>();
+        var sentEvents = new Dictionary<(Guid TaskId, long Sequence), DateTime>();
+        var activeTaskIds = new HashSet<Guid>();
+
         while (!token.IsCancellationRequested)
         {
-            await WebSocketJson.SendAsync(socket, new AgentMessage { Kind = "hello", InstallationId = journal.InstallationId, Version = typeof(AgentClient).Assembly.GetName().Version!.ToString() }, token);
+            var now = DateTime.UtcNow;
+            if (lastHelloUtc == DateTime.MinValue || now - lastHelloUtc >= HeartbeatInterval)
+            {
+                await WebSocketJson.SendAsync(socket, new AgentMessage { Kind = "hello", InstallationId = journal.InstallationId, Version = agentVersion }, token);
+                lastHelloUtc = now;
+            }
+
             Guid? maintenance;
             lock (_startGate) maintenance = _maintenance;
+            activeTaskIds.Clear();
             foreach (var task in journal.Snapshot(activeOnly: true, pendingLimit: 64))
             {
-                if (task.Schedule != null)
+                activeTaskIds.Add(task.Id);
+                if (task.Schedule != null &&
+                    (!sentScheduled.TryGetValue(task.Id, out var prevSched) || now - prevSched >= ResendCooldown))
+                {
                     await WebSocketJson.SendAsync(socket, new AgentMessage { Kind = "scheduled", TaskId = task.Id,
                         Definition = task.Definition, Version = task.Version, Schedule = task.Schedule }, token);
-                if (task.State != RunState.Accepted || maintenance == null || maintenance == task.Id)
+                    sentScheduled[task.Id] = now;
+                }
+                if ((task.State != RunState.Accepted || maintenance == null || maintenance == task.Id) &&
+                    (!sentStatus.TryGetValue(task.Id, out var prevStatus) || prevStatus.State != task.State || now - prevStatus.SentUtc >= ResendCooldown))
+                {
                     await WebSocketJson.SendAsync(socket, new AgentMessage { Kind = "status", TaskId = task.Id, State = task.State }, token);
+                    sentStatus[task.Id] = (task.State, now);
+                }
                 foreach (var item in task.Pending)
-                    await WebSocketJson.SendAsync(socket, new AgentMessage { Kind = "event", TaskId = task.Id, Event = item }, token);
+                {
+                    var eventKey = (task.Id, item.Sequence);
+                    if (!sentEvents.TryGetValue(eventKey, out var prevEvent) || now - prevEvent >= ResendCooldown)
+                    {
+                        await WebSocketJson.SendAsync(socket, new AgentMessage { Kind = "event", TaskId = task.Id, Event = item }, token);
+                        sentEvents[eventKey] = now;
+                    }
+                }
             }
+
+            if (sentScheduled.Count > activeTaskIds.Count)
+            {
+                foreach (var id in sentScheduled.Keys.Where(id => !activeTaskIds.Contains(id)).ToArray())
+                    sentScheduled.Remove(id);
+            }
+            if (sentStatus.Count > activeTaskIds.Count)
+            {
+                foreach (var id in sentStatus.Keys.Where(id => !activeTaskIds.Contains(id)).ToArray())
+                    sentStatus.Remove(id);
+            }
+            if (sentEvents.Count > 0)
+            {
+                foreach (var eventKey in sentEvents.Keys.Where(k => !activeTaskIds.Contains(k.TaskId)).ToArray())
+                    sentEvents.Remove(eventKey);
+            }
+
             await Task.Delay(500, token);
         }
     }
@@ -352,7 +411,7 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
         }
         catch (Exception exception)
         {
-            if (journal.Snapshot(activeOnly: false, pendingLimit: 0).Single(t => t.Id == task.Id).State == RunState.Running)
+            if (journal.GetState(task.Id) == RunState.Running)
                 await journal.ReportAsync(task.Id, new WorkflowEvent { WorkflowId = task.Id, Definition = task.Definition,
                     State = RunState.Failed, Result = JsonSerializer.Serialize(new { Error = exception.Message }) });
             Console.Error.WriteLine($"Workflow {task.Id}: {exception.GetType().Name}. Inspect the workflow trace and journal.");

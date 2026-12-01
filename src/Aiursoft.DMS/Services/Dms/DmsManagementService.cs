@@ -9,12 +9,13 @@ namespace Aiursoft.DMS.Services.Dms;
 // The management API requires CanManageDmsAccess before calling this service.
 public sealed class DmsManagementService(TemplateDbContext db, AccessService access, ControllerGate gate)
 {
-    public Task<AccessSnapshot> SnapshotAsync(string actor) => gate.RunAsync(async () =>
+    public async Task<AccessSnapshot> SnapshotAsync(string actor)
     {
         var machines = await MachineInventory.ReadAsync(db);
         var result = new AccessSnapshot(machines.Select(m => new AccessMachine(m.Id, m.Name, m.Disabled)).ToList());
-        access.Audit(actor, "access.inspect"); await db.SaveChangesAsync(); return result;
-    });
+        await access.AuditReadAsync(actor, "access.inspect");
+        return result;
+    }
 
     public Task<AgentKeyResult> AgentKeyAsync(string actor, Guid id) => gate.RunAsync(async () =>
     {

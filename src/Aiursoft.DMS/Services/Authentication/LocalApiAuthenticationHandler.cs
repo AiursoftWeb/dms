@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Encodings.Web;
 using Aiursoft.DMS.Configuration;
 using Aiursoft.DMS.Entities;
+using Aiursoft.DMS.Services.Dms;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -15,6 +16,7 @@ public sealed class LocalApiAuthenticationHandler(
     LocalApiTokenService tokenService,
     UserManager<User> userManager,
     IUserClaimsPrincipalFactory<User> principalFactory,
+    AccessService access,
     IOptions<AppSettings> settings)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
@@ -49,6 +51,7 @@ public sealed class LocalApiAuthenticationHandler(
         }
 
         var principal = await principalFactory.CreateAsync(user);
+        access.SeedPrincipal(user.Id, principal);
         var properties = new AuthenticationProperties();
         properties.Items[LocalApiAuthenticationDefaults.TokenExpiresAtProperty] =
             expiresAt.ToString("O", CultureInfo.InvariantCulture);

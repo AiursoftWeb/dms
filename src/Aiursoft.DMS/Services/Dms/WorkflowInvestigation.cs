@@ -24,8 +24,7 @@ public sealed class WorkflowInvestigation(TemplateDbContext db, AccessService ac
             new[] { query.RequesterId, query.ApproverId, query.Definition, query.RequestedDefinition }.Any(s => s?.Length > 200))
             throw new DmsException(400, "Choose a valid time range of at most 31 days, page, and investigation filters.");
         query = query with { From = from, Until = until };
-        access.Audit(actor, "operation.audit-query", detail: $"From={from:O}; Until={until:O}; Page={query.Page}");
-        await db.SaveChangesAsync();
+        await access.AuditReadAsync(actor, "operation.audit-query", detail: $"From={from:O}; Until={until:O}; Page={query.Page}");
         return await QueryArchiveAsync(query);
     }
 
@@ -61,9 +60,8 @@ public sealed class WorkflowInvestigation(TemplateDbContext db, AccessService ac
             Origin = query.Origin, Trigger = query.Trigger,
             LockboxId = query.LockboxId, WorkflowId = query.WorkflowId, RootWorkflowId = query.RootWorkflowId
         };
-        access.Audit(actor, lockboxScope ? "lockbox.history-query" : "workflow.history-query",
+        await access.AuditReadAsync(actor, lockboxScope ? "lockbox.history-query" : "workflow.history-query",
             detail: $"From={from:O}; Until={until:O}; Page={query.Page}");
-        await db.SaveChangesAsync();
         return await QueryArchiveAsync(auditQuery, query, lockboxScope);
     }
 
@@ -72,7 +70,7 @@ public sealed class WorkflowInvestigation(TemplateDbContext db, AccessService ac
         if (!database.Enabled) throw new DmsException(503, "ClickHouse is not configured. Investigation events remain in the durable backlog.");
         try
         {
-            await database.InitializeAuditAsync();
+            await database.EnsureAuditInitializedAsync();
             var rows = await database.ReadAuditAsync(query);
             return new WorkflowAuditPage(query, rows.Take(50).ToList(), rows.Count > 50);
         }
@@ -88,7 +86,7 @@ public sealed class WorkflowInvestigation(TemplateDbContext db, AccessService ac
         if (!database.Enabled) throw new DmsException(503, "ClickHouse is not configured. Investigation events remain in the durable backlog.");
         try
         {
-            await database.InitializeAuditAsync();
+            await database.EnsureAuditInitializedAsync();
             // Legacy audit facts have no target array. The frozen request snapshot still
             // supplies targets for pending, rejected and approved historical requests.
             var legacyTargets = lockboxScope && query.MachineId is { } machineId
@@ -111,9 +109,11 @@ public sealed class WorkflowInvestigation(TemplateDbContext db, AccessService ac
     {
         var legacyIds = rows.Where(row => row.Fact.TargetMachineIds is not { Count: > 0 } && row.Fact.LockboxId.HasValue)
             .Select(row => row.Fact.LockboxId!.Value.Value).Distinct().ToArray();
-        var snapshots = await db.Lockboxes.AsNoTracking().NotCacheable().Where(box => legacyIds.Contains(box.Id))
-            .Select(box => new { box.Id, box.TargetMachines })
-            .ToDictionaryAsync(box => box.Id, box => JsonSerializer.Deserialize<Guid[]>(box.TargetMachines) ?? []);
+        var snapshots = legacyIds.Length == 0
+            ? new Dictionary<Guid, Guid[]>()
+            : await db.Lockboxes.AsNoTracking().NotCacheable().Where(box => legacyIds.Contains(box.Id))
+                .Select(box => new { box.Id, box.TargetMachines })
+                .ToDictionaryAsync(box => box.Id, box => JsonSerializer.Deserialize<Guid[]>(box.TargetMachines) ?? []);
         rows = rows.Select(row => row.Fact.TargetMachineIds is not { Count: > 0 } &&
                 row.Fact.LockboxId is { } lockbox && snapshots.TryGetValue(lockbox.Value, out var targets)
             ? row with { Fact = row.Fact with { TargetMachineIds = targets } } : row).ToList();

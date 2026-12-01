@@ -17,6 +17,7 @@ public sealed partial class TaskJournal
     private static JournalTask ReadTask(string path)
     {
         var bytes = File.ReadAllBytes(path);
+        var lastModifiedUtc = File.GetLastWriteTimeUtc(path);
         var offset = Array.IndexOf(bytes, RecordSeparator);
         if (offset < 0) offset = bytes.Length;
         var checkpoint = bytes.AsSpan(0, offset);
@@ -63,6 +64,7 @@ public sealed partial class TaskJournal
             task.HasRecords = true;
         }
         task.FileLength = offset;
+        task.LastModifiedUtc = lastModifiedUtc;
         return task;
     }
 
@@ -87,6 +89,7 @@ public sealed partial class TaskJournal
         }
         task.FileLength = stream.Position;
         task.HasRecords = true;
+        task.LastModifiedUtc = DateTime.UtcNow;
     }
 
     private void Save(JournalTask task, JournalTask? checkpoint = null)
@@ -108,6 +111,7 @@ public sealed partial class TaskJournal
         task.FileLength = length;
         task.HasRecords = false;
         task.ReclaimableBytes = 0;
+        task.LastModifiedUtc = DateTime.UtcNow;
     }
 
     private void VerifyLength(JournalTask task, long actual)

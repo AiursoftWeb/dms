@@ -6,20 +6,28 @@ namespace Aiursoft.DMS.Services.Dms;
 
 public sealed partial class TraceDatabase
 {
-    public Task<IReadOnlyList<WorkflowAuditRow>> ReadAuditAsync(WorkflowAuditQuery query, IReadOnlyList<Guid>? legacyTargetLockboxes = null)
+    public async Task<IReadOnlyList<WorkflowAuditRow>> ReadAuditAsync(WorkflowAuditQuery query, IReadOnlyList<Guid>? legacyTargetLockboxes = null)
     {
         var (predicates, values) = BuildPredicates(query, legacyTargetLockboxes);
         values["from"] = query.From!.Value.UtcDateTime;
         values["until"] = query.Until!.Value.UtcDateTime;
         values["skip"] = query.Page * 50;
-        return QueryAsync("""
-            SELECT EventId, ControllerSequence, Kind, OccurredAt, RecordedAt,
-                   WorkflowId, RootWorkflowId, ParentWorkflowId, LockboxId,
-                   Location, MachineId, InstallationId, Definition, Version,
-                   RequesterId, ApproverId, AutomaticApproval, RequestedRisk, RequestedDefinition, RequestedVersion,
-                   Decision, DecidedAt, PreviousState, State, Origin, Trigger, ScheduleId, ScheduleExpression, ScheduledAt, toJSONString(TargetMachineIds)
-            FROM DmsWorkflowAudit FINAL WHERE
-            """ + " " + string.Join(" AND ", predicates) + " ORDER BY RecordedAt DESC, ControllerSequence DESC, EventId DESC LIMIT 51 OFFSET {skip:UInt32}", Read, values);
+        try
+        {
+            return await QueryAsync("""
+                SELECT EventId, ControllerSequence, Kind, OccurredAt, RecordedAt,
+                       WorkflowId, RootWorkflowId, ParentWorkflowId, LockboxId,
+                       Location, MachineId, InstallationId, Definition, Version,
+                       RequesterId, ApproverId, AutomaticApproval, RequestedRisk, RequestedDefinition, RequestedVersion,
+                       Decision, DecidedAt, PreviousState, State, Origin, Trigger, ScheduleId, ScheduleExpression, ScheduledAt, toJSONString(TargetMachineIds)
+                FROM DmsWorkflowAudit FINAL WHERE
+                """ + " " + string.Join(" AND ", predicates) + " ORDER BY RecordedAt DESC, ControllerSequence DESC, EventId DESC LIMIT 51 OFFSET {skip:UInt32}", Read, values);
+        }
+        catch
+        {
+            InvalidateAuditSchemaCache();
+            throw;
+        }
     }
 
     // Only fixed column names enter SQL. All user-supplied values are bound parameters.

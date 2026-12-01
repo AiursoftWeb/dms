@@ -15,10 +15,9 @@ namespace Aiursoft.DMS.Services.Dms;
 
 public sealed class WorkflowService(TemplateDbContext db, AccessService access, ControllerGate gate, WorkflowCatalog catalog, AgentReleaseStore releases, DmsArtifactStore artifacts, PersonalSshKeys sshKeys, IDataProtectionProvider protection, BoxSecretTransfers boxSecrets, DatabaseSecretTransfers databaseSecrets, LockboxReviewSignal reviewSignal)
 {
-    public Task<WorkflowCatalogResult> ListDefinitionsAsync(string user) => gate.RunAsync(async () =>
+    public async Task<WorkflowCatalogResult> ListDefinitionsAsync(string user)
     {
-        await access.RequireViewAsync(user);
-        var principal = await access.PrincipalAsync(user);
+        var principal = await access.RequireViewAsync(user);
         var definitions = new List<WorkflowDefinitionSummary>();
         foreach (var definition in catalog.PublicDefinitions())
         {
@@ -29,10 +28,9 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
                 CanAutoApprove(definition.Name, grant.AutoApprove), grant.CanApprove));
         }
         var selfApproval = DmsPermissions.CanApproveOwn(principal);
-        access.Audit(user, "workflow.definitions");
-        await db.SaveChangesAsync();
+        await access.AuditReadAsync(user, "workflow.definitions");
         return new WorkflowCatalogResult(selfApproval, definitions);
-    });
+    }
 
     public Task<LockboxRequest> SubmitAsync(string user, OperationRequest request) => gate.RunAsync(() => SubmitCoreAsync(user, request));
 
@@ -380,7 +378,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         access.Audit("system", "lockbox.expire", item.Id, $"ExpiresAt={item.ExpiresAt:O}");
     }
 
-    public Task<LockboxPage> ListLockboxesAsync(string user, int page = 0, DecisionState? decision = null) => gate.RunAsync(async () =>
+    public async Task<LockboxPage> ListLockboxesAsync(string user, int page = 0, DecisionState? decision = null)
     {
         await access.RequireViewAsync(user);
         if (page is < 0 or > 10000 || (decision != null && !Enum.IsDefined(decision.Value)))
@@ -395,48 +393,58 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         else if (decision != null) query = query.Where(b => b.Decision == decision);
         else query = query.Where(b => b.Decision != DecisionState.Expired &&
             (b.Decision != DecisionState.Pending || b.ExpiresAt >= now));
-        var items = await query.OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id).Skip(page * 50).Take(51).ToListAsync();
-        access.Audit(user, "lockbox.list"); await db.SaveChangesAsync();
+        var items = await query.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id).Skip(page * 50).Take(51).NotCacheable().ToListAsync();
+        await access.AuditReadAsync(user, "lockbox.list");
         return new LockboxPage(items.Take(50).Select(b => b.Details()).ToList(), page, items.Count > 50);
-    });
+    }
 
-    public Task<LockboxReviewPage> ListReviewQueueAsync(string user, int page = 0) => gate.RunAsync(async () =>
+    public async Task<LockboxReviewPage> ListReviewQueueAsync(string user, int page = 0)
     {
         if (page is < 0 or > 10000) throw new DmsException(400, "Invalid Lockbox page.");
         var query = await ReviewQueueAsync(user);
         const int pageSize = 50;
-        var rows = await (from box in query
-            join person in db.Users on box.RequesterId equals person.Id into people
-            from person in people.DefaultIfEmpty()
-            orderby box.CreatedAt descending, box.Id
-            select new { box.Id, box.Definition, box.Risk, box.CreatedAt, person!.DisplayName, person.UserName })
+        // Paginate Lockboxes before resolving requester names so MySQL can satisfy ORDER BY + LIMIT via reverse index scan.
+        var rows = await query
+            .OrderByDescending(box => box.CreatedAt).ThenByDescending(box => box.Id)
+            .Select(box => new { box.Id, box.Definition, box.Risk, box.CreatedAt, box.RequesterId })
             .Skip(page * pageSize).Take(pageSize + 1).NotCacheable().ToListAsync();
-        access.Audit(user, "lockbox.list", detail: "Scope=review");
-        await db.SaveChangesAsync();
-        return new LockboxReviewPage(rows.Take(pageSize).Select(row => new LockboxReviewEntry(row.Id,
-            AccessService.PersonName(row.DisplayName ?? "", row.UserName), row.Definition, row.Risk,
+        var visible = rows.Take(pageSize).ToList();
+        var requesterIds = visible.Select(row => row.RequesterId).Distinct().ToArray();
+        var names = requesterIds.Length == 0
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : await db.Users.AsNoTracking()
+                .Where(person => requesterIds.Contains(person.Id))
+                .ToDictionaryAsync(person => person.Id, person => AccessService.PersonName(person.DisplayName, person.UserName));
+        await access.AuditReadAsync(user, "lockbox.list", detail: "Scope=review");
+        return new LockboxReviewPage(visible.Select(row => new LockboxReviewEntry(row.Id,
+            names.GetValueOrDefault(row.RequesterId, "Unknown user"), row.Definition, row.Risk,
             DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc))).ToList(), page, rows.Count > pageSize);
-    });
+    }
 
-    public Task<LockboxHistoryPage> ListReviewHistoryAsync(string user, int page = 0) => gate.RunAsync(async () =>
+    public async Task<LockboxHistoryPage> ListReviewHistoryAsync(string user, int page = 0)
     {
         await access.RequireViewAsync(user);
         if (page is < 0 or > 10000) throw new DmsException(400, "Invalid Lockbox page.");
         const int pageSize = 50;
-        var rows = await (from box in db.Lockboxes.AsNoTracking()
-            where box.ApproverId == user && !box.Automatic && box.DecidedAt != null &&
-                (box.Decision == DecisionState.Approved || box.Decision == DecisionState.Denied)
-            join person in db.Users on box.RequesterId equals person.Id into people
-            from person in people.DefaultIfEmpty()
-            orderby box.DecidedAt descending, box.Id
-            select new { box.Id, box.Definition, box.Risk, box.Decision, box.DecidedAt, person!.DisplayName, person.UserName })
+        // Paginate Lockboxes before resolving requester names so MySQL uses IX_Lockboxes_ApproverId_Automatic_DecidedAt without a hash-join filesort.
+        var rows = await db.Lockboxes.AsNoTracking()
+            .Where(box => box.ApproverId == user && !box.Automatic && box.DecidedAt != null &&
+                (box.Decision == DecisionState.Approved || box.Decision == DecisionState.Denied))
+            .OrderByDescending(box => box.DecidedAt).ThenByDescending(box => box.Id)
+            .Select(box => new { box.Id, box.Definition, box.Risk, box.Decision, box.DecidedAt, box.RequesterId })
             .Skip(page * pageSize).Take(pageSize + 1).NotCacheable().ToListAsync();
-        access.Audit(user, "lockbox.list", detail: "Scope=review-history");
-        await db.SaveChangesAsync();
-        return new LockboxHistoryPage(rows.Take(pageSize).Select(row => new LockboxHistoryEntry(row.Id,
-            AccessService.PersonName(row.DisplayName ?? "", row.UserName), row.Definition, row.Risk, row.Decision,
+        var visible = rows.Take(pageSize).ToList();
+        var requesterIds = visible.Select(row => row.RequesterId).Distinct().ToArray();
+        var names = requesterIds.Length == 0
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : await db.Users.AsNoTracking()
+                .Where(person => requesterIds.Contains(person.Id))
+                .ToDictionaryAsync(person => person.Id, person => AccessService.PersonName(person.DisplayName, person.UserName));
+        await access.AuditReadAsync(user, "lockbox.list", detail: "Scope=review-history");
+        return new LockboxHistoryPage(visible.Select(row => new LockboxHistoryEntry(row.Id,
+            names.GetValueOrDefault(row.RequesterId, "Unknown user"), row.Definition, row.Risk, row.Decision,
             DateTime.SpecifyKind(row.DecidedAt!.Value, DateTimeKind.Utc))).ToList(), page, rows.Count > pageSize);
-    });
+    }
 
     public async Task<LockboxReviewUpdate> WaitForReviewUpdateAsync(string user, Guid? keyId, DateTimeOffset? tokenExpiresAt, DateTime? after, CancellationToken token)
     {
@@ -446,24 +454,21 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         {
             // Observe the signal before the query so a submission racing the query cannot be missed.
             var changed = reviewSignal.Snapshot();
-            var found = await gate.RunAsync(async () =>
+            var now = DateTime.UtcNow;
+            if (keyId is { } personalKeyId)
             {
-                var now = DateTime.UtcNow;
-                if (keyId is { } personalKeyId)
-                {
-                    if (!await db.PersonalApiKeys.AsNoTracking().NotCacheable()
-                        .AnyAsync(key => key.Id == personalKeyId && key.UserId == user && key.ExpiresAt > now, token))
-                        throw new DmsException(401, "The personal API Key has expired or been revoked.");
-                }
-                else if (tokenExpiresAt is { } expiresAt && expiresAt <= DateTimeOffset.UtcNow)
-                {
-                    throw new DmsException(401, "The session token has expired.");
-                }
-                var query = await ReviewQueueAsync(user);
-                if (after is { } since) query = query.Where(box => box.CreatedAt > since);
-                return await query.OrderByDescending(box => box.CreatedAt).Select(box => (DateTime?)box.CreatedAt)
-                    .NotCacheable().FirstOrDefaultAsync(token);
-            });
+                if (!await db.PersonalApiKeys.AsNoTracking().NotCacheable()
+                    .AnyAsync(key => key.Id == personalKeyId && key.UserId == user && key.ExpiresAt > now, token))
+                    throw new DmsException(401, "The personal API Key has expired or been revoked.");
+            }
+            else if (tokenExpiresAt is { } expiresAt && expiresAt <= DateTimeOffset.UtcNow)
+            {
+                throw new DmsException(401, "The session token has expired.");
+            }
+            var query = await ReviewQueueAsync(user);
+            if (after is { } since) query = query.Where(box => box.CreatedAt > since);
+            var found = await query.OrderByDescending(box => box.CreatedAt).Select(box => (DateTime?)box.CreatedAt)
+                .NotCacheable().FirstOrDefaultAsync(token);
             if (found is { } latest) return new LockboxReviewUpdate(DateTime.SpecifyKind(latest, DateTimeKind.Utc));
             try { await changed.WaitAsync(deadline.Token); }
             catch (OperationCanceledException) when (!token.IsCancellationRequested) { return new LockboxReviewUpdate(null); }
@@ -581,19 +586,18 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
 
     internal Task<LockboxRequest> GetOwnedLockboxAsync(string user, Guid id) => ReadLockboxAsync(user, id, ownRequestOnly: true);
 
-    private Task<LockboxRequest> ReadLockboxAsync(string user, Guid id, bool ownRequestOnly) => gate.RunAsync(async () =>
+    private async Task<LockboxRequest> ReadLockboxAsync(string user, Guid id, bool ownRequestOnly)
     {
         if (ownRequestOnly) await access.PrincipalAsync(user);
         else await access.RequireViewAsync(user);
         var item = await db.Lockboxes.AsNoTracking().NotCacheable()
             .SingleOrDefaultAsync(box => box.Id == id && (!ownRequestOnly || box.RequesterId == user))
             ?? throw new DmsException(404, "Lockbox not found.");
-        access.Audit(user, "lockbox.get", id);
-        await db.SaveChangesAsync();
+        await access.AuditReadAsync(user, "lockbox.get", id);
         return item;
-    });
+    }
 
-    public Task<LockboxStatus> GetLockboxStatusAsync(string user, Guid id, bool includeDefinition = false) => gate.RunAsync(async () =>
+    public async Task<LockboxStatus> GetLockboxStatusAsync(string user, Guid id, bool includeDefinition = false)
     {
         var item = await db.Lockboxes.AsNoTracking().NotCacheable().SingleOrDefaultAsync(box => box.Id == id)
             ?? throw new DmsException(404, "Lockbox not found.");
@@ -607,10 +611,11 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
 
         var status = await DescribeLockboxAsync(item);
         var targets = LockboxSnapshot.ReadTargets(item);
-        var names = await db.Machines.AsNoTracking().Where(machine => targets.Contains(machine.Id))
-            .ToDictionaryAsync(machine => machine.Id, machine => machine.Name);
-        access.Audit(user, "lockbox.get", id);
-        await db.SaveChangesAsync();
+        var names = targets.Length == 0
+            ? new Dictionary<Guid, string>()
+            : await db.Machines.AsNoTracking().Where(machine => targets.Contains(machine.Id))
+                .ToDictionaryAsync(machine => machine.Id, machine => machine.Name);
+        await access.AuditReadAsync(user, "lockbox.get", id);
         return status with
         {
             Definition = includeDefinition ? item.Definition : null,
@@ -620,7 +625,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             MachineNames = names,
             EquivalentCommand = LockboxSnapshot.ReadStatusCommand(item)
         };
-    });
+    }
 
     internal async Task<LockboxStatus> DescribeLockboxAsync(LockboxRequest item)
     {
@@ -632,7 +637,9 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         var decision = LockboxExpiry.EffectiveDecision(item);
         var decidedBy = decision == DecisionState.Withdrawn ? requester :
             item.ApproverId == null ? null : people.GetValueOrDefault(item.ApproverId, "Unknown user");
-        var approvers = await access.EligibleApproversAsync(item.Risk, item.RequesterId);
+        IReadOnlyList<string> approvers = decision == DecisionState.Pending
+            ? await access.EligibleApproversAsync(item.Risk, item.RequesterId)
+            : [];
         return new LockboxStatus(item.Id, requester, DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc), decision,
             item.DecidedAt is { } decidedAt ? DateTime.SpecifyKind(decidedAt, DateTimeKind.Utc) : null,
             decidedBy, item.Automatic, approvers, item.WorkflowId,
@@ -688,51 +695,50 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
                         .Select(item => new { item.State, item.Result }).SingleOrDefaultAsync(token);
                     if (child != null && (child.State.Terminal() || child.State == RunState.NeedsVerification))
                     {
-                        access.Audit(user, "lockbox.result", id);
-                        await db.SaveChangesAsync(token);
+                        await access.AuditReadAsync(user, "lockbox.result", id, token: token);
                         return new OpenWorkflowResult(workflowId, child.State, child.Result);
                     }
                     result = !succeeded ? run.Result : null;
                 }
-                access.Audit(user, "lockbox.result", id);
-                await db.SaveChangesAsync(token);
+                await access.AuditReadAsync(user, "lockbox.result", id, token: token);
                 return new OpenWorkflowResult(workflowId, run.State, result);
             }
             await Task.Delay(TimeSpan.FromMilliseconds(200), token);
         }
     }
 
-    public Task<WorkflowDetails> GetWorkflowAsync(string user, Guid id) => gate.RunAsync(async () =>
+    public async Task<WorkflowDetails> GetWorkflowAsync(string user, Guid id)
     {
-        var run = await db.WorkflowRuns.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id)
+        var run = await db.WorkflowRuns.AsNoTracking().NotCacheable().SingleOrDefaultAsync(r => r.Id == id)
             ?? throw new DmsException(404, "Workflow not found.");
         await access.RequireViewAsync(user);
-        access.Audit(user, "operation.get", id);
-        await db.SaveChangesAsync();
+        await access.AuditReadAsync(user, "operation.get", id);
         return new WorkflowDetails(run.Id, run.RootId, run.ParentId, run.LockboxId,
             run.MachineId, run.Definition, run.State, run.CreatedAt, run.StartedAt, run.FinishedAt, InvestigationResult(run),
             run.Origin, run.ParentId == null ? run.Trigger : WorkflowTrigger.Subworkflow,
             run.ScheduleId, run.ScheduleExpression, run.ScheduledAt);
-    });
+    }
 
-    public Task<List<WorkflowRun>> CallstackAsync(string user, Guid id, bool includeMachineNames = false) => gate.RunAsync(async () =>
+    public async Task<List<WorkflowRun>> CallstackAsync(string user, Guid id, bool includeMachineNames = false)
     {
-        var run = await db.WorkflowRuns.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id) ?? throw new DmsException(404, "Workflow not found.");
+        var run = await db.WorkflowRuns.AsNoTracking().NotCacheable().SingleOrDefaultAsync(r => r.Id == id) ?? throw new DmsException(404, "Workflow not found.");
         await access.RequireViewAsync(user);
         var all = await db.WorkflowRuns.AsNoTracking().NotCacheable().Where(r => r.RootId == run.RootId).OrderBy(r => r.CreatedAt).ToListAsync();
         var selected = SubtreeIds(id, all.Select(r => (r.Id, r.ParentId)));
-        access.Audit(user, "operation.callstack", id); await db.SaveChangesAsync();
+        await access.AuditReadAsync(user, "operation.callstack", id);
         var tree = all.Where(r => selected.Contains(r.Id)).ToList();
         if (includeMachineNames)
         {
             var machines = tree.Where(r => r.MachineId.HasValue).Select(r => r.MachineId!.Value).Distinct().ToArray();
-            var names = await db.Machines.AsNoTracking().Where(m => machines.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Name);
+            var names = machines.Length == 0
+                ? new Dictionary<Guid, string>()
+                : await db.Machines.AsNoTracking().Where(m => machines.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Name);
             foreach (var item in tree)
                 if (item.MachineId is { } machineId) item.MachineName = names.GetValueOrDefault(machineId);
         }
         foreach (var item in tree) item.Result = InvestigationResult(item);
         return tree;
-    });
+    }
 
     // Dedicated result endpoints enforce ownership for artifact lists and ClickHouse rows.
     private static string InvestigationResult(WorkflowRun run) =>
@@ -757,8 +763,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
                 scope[descendant.Id.ToString()] = descendant.Definition;
         }
 
-        access.Audit(user, "operation.trace", id);
-        await db.SaveChangesAsync();
+        await access.AuditReadAsync(user, "operation.trace", id);
         return scope;
     }
 
