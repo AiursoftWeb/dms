@@ -3,10 +3,14 @@ using Aiursoft.DMS.Services.Dms;
 
 namespace Aiursoft.DMS.Services.BackgroundJobs;
 
-public class SshKeyVerificationCleanupJob(PersonalSshKeys keys) : IBackgroundJob
+public class SshKeyVerificationCleanupJob(PersonalSshKeys keys, Authentication.SshAuthenticationService authentication) : IBackgroundJob
 {
-    public string Name => "Expired SSH Key Verification Cleanup";
-    public string Description => "Removes unfinished SSH key registrations after their verification time expires.";
+    public string Name => "Expired SSH Registration and Authentication Cleanup";
+    public string Description => "Removes expired pending SSH key registrations and authentication challenges and sessions retained for one day after expiry.";
 
-    public async Task ExecuteAsync() => await keys.RemoveExpiredVerificationsAsync();
+    public async Task ExecuteAsync()
+    {
+        await keys.RemoveExpiredVerificationsAsync();
+        await authentication.CleanupAsync();
+    }
 }

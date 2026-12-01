@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Aiursoft.DMS.Services.Dms;
 
-public sealed class AccessService(TemplateDbContext db, UserManager<User> users, IUserClaimsPrincipalFactory<User> principalFactory)
+public sealed class AccessService(TemplateDbContext db, UserManager<User> users, IUserClaimsPrincipalFactory<User> principalFactory,
+    IHttpContextAccessor http)
 {
     // Resolve Identity claims for every decision, including enrollment delegated by a join-key issuer.
     public async Task<ClaimsPrincipal> PrincipalAsync(string user)
@@ -58,6 +59,18 @@ public sealed class AccessService(TemplateDbContext db, UserManager<User> users,
         string.IsNullOrWhiteSpace(userName) || string.Equals(displayName, userName, StringComparison.OrdinalIgnoreCase)
             ? displayName : $"{displayName} (@{userName})";
 
-    public void Audit(string actor, string action, Guid? id = null, string detail = "") =>
+    public void Audit(string actor, string action, Guid? id = null, string detail = "")
+    {
+        var evidence = http.HttpContext?.User.Identities.FirstOrDefault(identity =>
+            identity.AuthenticationType == Authentication.SshAuthenticationService.Scheme);
+        if (evidence != null)
+            detail = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                Detail = detail, AuthenticationMethod = Authentication.SshAuthenticationService.Scheme,
+                SessionId = evidence.FindFirst(Authentication.SshAuthenticationService.SessionClaim)?.Value,
+                KeyId = evidence.FindFirst("DmsSshKey")?.Value,
+                AuthenticationEventId = evidence.FindFirst("DmsSshAuthenticationEvent")?.Value
+            });
         db.AuditEvents.Add(new AuditEvent { ActorId = actor, Action = action, ResourceId = id, Detail = detail });
+    }
 }

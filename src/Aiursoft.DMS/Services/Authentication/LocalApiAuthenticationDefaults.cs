@@ -9,5 +9,5 @@ public static class LocalApiAuthenticationDefaults
     internal const string TokenExpiresAtProperty = "DmsTokenExpiresAt";
 
     public const string HumanApiSchemes =
-        $"{DmsKeyAuthenticationHandler.SchemeName},{JwtBearerDefaults.AuthenticationScheme},{AuthenticationScheme}";
+        $"{DmsKeyAuthenticationHandler.SchemeName},{JwtBearerDefaults.AuthenticationScheme},{AuthenticationScheme},{SshAuthenticationService.Scheme}";
 }

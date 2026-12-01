@@ -15,6 +15,7 @@ using Aiursoft.DMS.Sqlite;
 using Aiursoft.UiStack.Layout;
 using Aiursoft.UiStack.Navigation;
 using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.RateLimiting;
 using Aiursoft.ClickhouseLoggerProvider;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
@@ -49,6 +50,23 @@ public class Startup : IWebStartup
 
         // Authentication and Authorization
         services.AddTemplateAuth(configuration);
+        services.AddOptions<SshAuthenticationOptions>().BindConfiguration("Dms:SshAuthentication")
+            .Validate(settings => settings.IsValid(), "SSH authentication requires an HTTPS audience and valid lifetimes.")
+            .ValidateOnStart();
+        services.AddScoped<SshAuthenticationService>();
+        services.AddHttpContextAccessor();
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("ssh-auth", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+                { PermitLimit = 12, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            options.GlobalLimiter = System.Threading.RateLimiting.PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                context.Request.Path.StartsWithSegments("/api/v1/dms/auth/ssh")
+                    ? System.Threading.RateLimiting.RateLimitPartition.GetConcurrencyLimiter("ssh-auth-global", _ =>
+                        new System.Threading.RateLimiting.ConcurrencyLimiterOptions { PermitLimit = 4, QueueLimit = 0 })
+                    : System.Threading.RateLimiting.RateLimitPartition.GetNoLimiter("other"));
+        });
 
         services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions,
             DmsKeyAuthenticationHandler>(DmsKeyAuthenticationHandler.SchemeName, _ => { });
@@ -138,6 +156,7 @@ public class Startup : IWebStartup
         app.UseStatusCodePagesWithReExecute("/Error/Code{0}");
         app.UseStaticFiles();
         app.UseRouting();
+        app.UseRateLimiter();
         app.UseWebSockets();
         app.UseAuthentication();
         app.UseAuthorization();

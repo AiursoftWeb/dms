@@ -438,7 +438,8 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             DateTime.SpecifyKind(row.DecidedAt!.Value, DateTimeKind.Utc))).ToList(), page, rows.Count > pageSize);
     });
 
-    public async Task<LockboxReviewUpdate> WaitForReviewUpdateAsync(string user, Guid? keyId, DateTimeOffset? tokenExpiresAt, DateTime? after, CancellationToken token)
+    public async Task<LockboxReviewUpdate> WaitForReviewUpdateAsync(string user, Guid? keyId, DateTimeOffset? tokenExpiresAt, DateTime? after, CancellationToken token,
+        Func<CancellationToken, Task>? validateSession = null)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(20));
@@ -448,6 +449,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             var changed = reviewSignal.Snapshot();
             var found = await gate.RunAsync(async () =>
             {
+                if (validateSession != null) await validateSession(token);
                 var now = DateTime.UtcNow;
                 if (keyId is { } personalKeyId)
                 {
@@ -466,7 +468,11 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             });
             if (found is { } latest) return new LockboxReviewUpdate(DateTime.SpecifyKind(latest, DateTimeKind.Utc));
             try { await changed.WaitAsync(deadline.Token); }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested) { return new LockboxReviewUpdate(null); }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            {
+                if (validateSession != null) await validateSession(token);
+                return new LockboxReviewUpdate(null);
+            }
         }
     }
 
