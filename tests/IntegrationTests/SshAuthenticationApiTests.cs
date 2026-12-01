@@ -70,8 +70,8 @@ public sealed class SshAuthenticationApiTests : TestBase
                 var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
                 db.UserClaims.Add(new Microsoft.AspNetCore.Identity.IdentityUserClaim<string>
                 {
-                    UserId = userId, ClaimType = Aiursoft.DMS.Authorization.AppPermissions.Type,
-                    ClaimValue = Aiursoft.DMS.Authorization.AppPermissionNames.CanReadDmsOperations
+                    UserId = userId, ClaimType = Authorization.AppPermissions.Type,
+                    ClaimValue = Authorization.AppPermissionNames.CanReadDmsOperations
                 });
                 await db.SaveChangesAsync();
             }

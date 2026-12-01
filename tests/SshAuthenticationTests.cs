@@ -21,10 +21,17 @@ public sealed class SshAuthenticationTests
         using var gate = new ControllerGate();
         var service = new SshAuthenticationService(db, fixture.Settings, gate);
         var challenge = await service.ChallengeAsync(fixture.KeyId, default);
-        var signature = await fixture.SignAsync(challenge.Message);
+        Assert.AreEqual(SshAuthenticationService.SignatureNamespace, challenge.Namespace);
+        Assert.IsTrue(challenge.ExpiresAt > DateTime.UtcNow);
+        Assert.IsTrue(challenge.ExpiresAt <= DateTime.UtcNow.AddSeconds(fixture.Settings.Value.ChallengeSeconds));
+        var signature = await fixture.SignAsync(challenge.Message, challenge.Namespace);
         var reply = await service.ExchangeAsync(challenge.ChallengeId, signature, default);
+        Assert.AreEqual("Bearer", reply.TokenType);
+        Assert.IsTrue(reply.ExpiresAt > DateTime.UtcNow);
+        Assert.IsTrue(reply.ExpiresAt <= DateTime.UtcNow.AddMinutes(fixture.Settings.Value.SessionMinutes));
         var session = await service.ReadSessionAsync(reply.AccessToken, default);
         Assert.IsNotNull(session);
+        Assert.AreEqual(reply.ExpiresAt, session.ExpiresAt);
         Assert.AreNotEqual(reply.AccessToken, session.TokenHash);
         Assert.IsNull(session.UserPresent);
         await Assert.ThrowsAsync<DmsException>(() => service.ExchangeAsync(challenge.ChallengeId, signature, default));
@@ -63,17 +70,11 @@ public sealed class SshAuthenticationTests
             challenge = await new SshAuthenticationService(setup, fixture.Settings, gate).ChallengeAsync(fixture.KeyId, default);
         }
         var signature = await fixture.SignAsync(challenge.Message);
-        var attempts = Enumerable.Range(0, 2).Select(async _ =>
+        var attempts = new[]
         {
-            await using var db = fixture.Context();
-            using var gate = new ControllerGate();
-            try
-            {
-                await new SshAuthenticationService(db, fixture.Settings, gate).ExchangeAsync(challenge.ChallengeId, signature, default);
-                return true;
-            }
-            catch (DmsException) { return false; }
-        });
+            ExchangeOnceAsync(fixture, challenge.ChallengeId, signature),
+            ExchangeOnceAsync(fixture, challenge.ChallengeId, signature)
+        };
         Assert.AreEqual(1, (await Task.WhenAll(attempts)).Count(success => success));
         await using var verify = fixture.Context();
         Assert.AreEqual(1, await verify.SshAuthenticationSessions.CountAsync());
@@ -98,6 +99,18 @@ public sealed class SshAuthenticationTests
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.ExpiresAt, DateTime.UtcNow.AddMinutes(-1)));
         await Assert.ThrowsAsync<DmsException>(() => service.ExchangeAsync(expired.ChallengeId, valid, default));
         Assert.AreEqual(0, await db.SshAuthenticationSessions.CountAsync());
+    }
+
+    private static async Task<bool> ExchangeOnceAsync(Fixture fixture, Guid challengeId, string signature)
+    {
+        await using var db = fixture.Context();
+        using var gate = new ControllerGate();
+        try
+        {
+            await new SshAuthenticationService(db, fixture.Settings, gate).ExchangeAsync(challengeId, signature, default);
+            return true;
+        }
+        catch (DmsException) { return false; }
     }
 
     public sealed class SettingsMonitor : IOptionsMonitor<SshAuthenticationOptions>
