@@ -27,17 +27,26 @@
   <data name="Agent version" xml:space="preserve">
     <value>Έκδοση agent</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Αυτόματο</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>Επιστροφή στις μηχανές</value>
   </data>
   <data name="Baseline history" xml:space="preserve">
     <value>Ιστορικό βασικής γραμμής</value>
   </data>
+  <data name="Created" xml:space="preserve">
+    <value>Δημιουργήθηκε</value>
+  </data>
   <data name="Disable SSH can disconnect sessions and revoke any lease present when it runs." xml:space="preserve">
     <value>Η απενεργοποίηση SSH μπορεί να αποσυνδέσει συνεδρίες και να ανακαλέσει κάθε ενοίκιο που υπάρχει κατά την εκτέλεσή της.</value>
   </data>
   <data name="Disable SSH history" xml:space="preserve">
     <value>Ιστορικό απενεργοποίησης SSH</value>
+  </data>
+  <data name="Finished" xml:space="preserve">
+    <value>Ολοκληρώθηκε</value>
   </data>
   <data name="Investigate machine" xml:space="preserve">
     <value>Ερεύνηση μηχανής</value>
@@ -53,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>Μηχανές</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Χειροκίνητη</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>Δεν έχει παραληφθεί σημάδι ζωής</value>
@@ -89,6 +101,9 @@
   </data>
   <data name="Scheduled security baseline" xml:space="preserve">
     <value>Προγραμματισμένη βασική γραμμή ασφαλείας</value>
+  </data>
+  <data name="Started" xml:space="preserve">
+    <value>Έναρξη</value>
   </data>
   <data name="Submit {0} request" xml:space="preserve">
     <value>Υποβολή αιτήματος {0}</value>

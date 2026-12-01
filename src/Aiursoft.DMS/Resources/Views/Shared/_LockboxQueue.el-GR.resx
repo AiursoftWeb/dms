@@ -108,6 +108,9 @@
   <data name="Workflow, requester, reason, or {0} ID" xml:space="preserve">
     <value>Ροή εργασίας, αιτητής, αιτία ή ID {0}</value>
   </data>
+  <data name="{0} of {1} machines completed successfully" xml:space="preserve">
+    <value>Οι {0} από {1} μηχανές ολοκληρώθηκαν επιτυχώς</value>
+  </data>
   <data name="{0} request pages" xml:space="preserve">
     <value>Σελίδες αιτήσεων {0}</value>
   </data>

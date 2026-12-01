@@ -18,7 +18,10 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-      <data name="Approval context" xml:space="preserve">
+      <data name="Already current ({0})" xml:space="preserve">
+    <value>Zaten güncel ({0})</value>
+  </data>
+  <data name="Approval context" xml:space="preserve">
     <value>Onay bağlamı</value>
   </data>
   <data name="Automatic" xml:space="preserve">
@@ -84,6 +87,9 @@
   <data name="Raw execution result" xml:space="preserve">
     <value>Ham çalışma sonucu</value>
   </data>
+  <data name="Reconnected on {0}" xml:space="preserve">
+    <value>{0} sürümünde yeniden bağlandı</value>
+  </data>
   <data name="Remaining connection details" xml:space="preserve">
     <value>Kalan bağlantı ayrıntıları</value>
   </data>
@@ -134,6 +140,9 @@
   </data>
   <data name="Trigger" xml:space="preserve">
     <value>Tetikleyici</value>
+  </data>
+  <data name="Upgraded from {0} to {1}" xml:space="preserve">
+    <value>{0} sürümünden {1} sürümüne yükseltildi</value>
   </data>
   <data name="View the SSH verification log" xml:space="preserve">
     <value>SSH doğrulama günlüğünü görüntüle</value>

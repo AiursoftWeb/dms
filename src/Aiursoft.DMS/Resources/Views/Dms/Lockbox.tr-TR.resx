@@ -120,6 +120,9 @@
   <data name="Image scope" xml:space="preserve">
     <value>Görüntü kapsamı</value>
   </data>
+  <data name="Install" xml:space="preserve">
+    <value>Yükle</value>
+  </data>
   <data name="Low risk" xml:space="preserve">
     <value>Düşük risk</value>
   </data>
@@ -158,6 +161,12 @@
   </data>
   <data name="Reconstructed from the saved input and target machines." xml:space="preserve">
     <value>Kaydedilen girdilerden ve hedef makinelerden yeniden oluşturuldu.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Kaldır</value>
+  </data>
+  <data name="Remove package and configuration" xml:space="preserve">
+    <value>Paketi ve yapılandırmayı kaldır</value>
   </data>
   <data name="Requested Agent package" xml:space="preserve">
     <value>İstenen Agent paketi</value>
@@ -218,6 +227,9 @@
   </data>
   <data name="Unverified applicant claim" xml:space="preserve">
     <value>Doğrulanmamış başvuru iddiası</value>
+  </data>
+  <data name="Upgrade" xml:space="preserve">
+    <value>Yükseltme</value>
   </data>
   <data name="Upgrade the DMS Agent on {0}" xml:space="preserve">
     <value>{0} üzerinde DMS Ajanını yükseltin</value>

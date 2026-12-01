@@ -27,6 +27,9 @@
   <data name="Ordinary SSH open" xml:space="preserve">
     <value>Normal SSH açık</value>
   </data>
+  <data name="Requested by {0}" xml:space="preserve">
+    <value>{0} tarafından istendi</value>
+  </data>
   <data name="SSH closed" xml:space="preserve">
     <value>SSH kapalı</value>
   </data>
@@ -38,6 +41,9 @@
   </data>
   <data name="Temporary SSH open" xml:space="preserve">
     <value>Geçici SSH açık</value>
+  </data>
+  <data name="Unknown requester" xml:space="preserve">
+    <value>Bilinmeyen istekçi</value>
   </data>
   <data name="View Lockbox request" xml:space="preserve">
     <value>Kasa istemini görüntüle</value>

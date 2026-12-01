@@ -27,17 +27,26 @@
   <data name="Agent version" xml:space="preserve">
     <value>Versi agen</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Otomatis</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>Kembali ke mesin</value>
   </data>
   <data name="Baseline history" xml:space="preserve">
     <value>Riwayat baseline</value>
   </data>
+  <data name="Created" xml:space="preserve">
+    <value>Dibuat</value>
+  </data>
   <data name="Disable SSH can disconnect sessions and revoke any lease present when it runs." xml:space="preserve">
     <value>Menonaktifkan SSH dapat memutus sesi dan mencabut sewa apa pun yang ada saat dijalankan.</value>
   </data>
   <data name="Disable SSH history" xml:space="preserve">
     <value>Riwayat Nonaktifkan SSH</value>
+  </data>
+  <data name="Finished" xml:space="preserve">
+    <value>Selesai</value>
   </data>
   <data name="Investigate machine" xml:space="preserve">
     <value>Selidiki mesin</value>
@@ -53,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>Mesin</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Manual</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>Tidak ada heartbeat yang diterima</value>
@@ -89,6 +101,9 @@
   </data>
   <data name="Scheduled security baseline" xml:space="preserve">
     <value>Garis dasar keamanan terjadwal</value>
+  </data>
+  <data name="Started" xml:space="preserve">
+    <value>Dimulai</value>
   </data>
   <data name="Submit {0} request" xml:space="preserve">
     <value>Kirim permintaan {0}</value>

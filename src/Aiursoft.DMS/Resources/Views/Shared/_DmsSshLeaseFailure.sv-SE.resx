@@ -27,5 +27,8 @@
   <data name="The request was approved, and execution stopped before creating a lease." xml:space="preserve">
     <value>Begäran godkändes och exekveringen stoppades innan en uthyrning skapades.</value>
   </data>
+  <data name="{0} is not ready for temporary SSH" xml:space="preserve">
+    <value>{0} är inte redo för tillfällig SSH</value>
+  </data>
 
 </root>

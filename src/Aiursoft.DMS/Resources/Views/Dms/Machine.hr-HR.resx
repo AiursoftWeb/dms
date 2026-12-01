@@ -27,17 +27,26 @@
   <data name="Agent version" xml:space="preserve">
     <value>Verzija agenta</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatski</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>Natrag na strojeve</value>
   </data>
   <data name="Baseline history" xml:space="preserve">
     <value>Povijest baze</value>
   </data>
+  <data name="Created" xml:space="preserve">
+    <value>Kreirano</value>
+  </data>
   <data name="Disable SSH can disconnect sessions and revoke any lease present when it runs." xml:space="preserve">
     <value>Onemogućavanje SSH-a može prekinuti sesije i oduzeti svaki izdani najam koji postoji u trenutku izvršavanja.</value>
   </data>
   <data name="Disable SSH history" xml:space="preserve">
     <value>Povijest onemogućavanja SSH-a</value>
+  </data>
+  <data name="Finished" xml:space="preserve">
+    <value>Završeno</value>
   </data>
   <data name="Investigate machine" xml:space="preserve">
     <value>Istraži stroj</value>
@@ -53,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>Strojovi</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Ručno</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>Nije primljen nikakav signal</value>
@@ -89,6 +101,9 @@
   </data>
   <data name="Scheduled security baseline" xml:space="preserve">
     <value>Zadano sigurnosno temeljno stanje</value>
+  </data>
+  <data name="Started" xml:space="preserve">
+    <value>Pokrenuto</value>
   </data>
   <data name="Submit {0} request" xml:space="preserve">
     <value>Pošaljite zahtjev {0}</value>
