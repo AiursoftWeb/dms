@@ -57,6 +57,9 @@
   <data name="Bad Request" xml:space="preserve">
     <value>錯誤的請求</value>
   </data>
+  <data name="Box secrets" xml:space="preserve">
+    <value>Box 秘密</value>
+  </data>
   <data name="Change Avatar" xml:space="preserve">
     <value>變更大頭貼</value>
   </data>

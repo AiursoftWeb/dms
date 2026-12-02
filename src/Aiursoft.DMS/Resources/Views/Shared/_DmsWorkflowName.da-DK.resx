@@ -21,6 +21,9 @@
       <data name="Apply security baseline" xml:space="preserve">
     <value>Anvend sikkerhedsbaseline</value>
   </data>
+  <data name="Audit Box secret expiration" xml:space="preserve">
+    <value>Revisionskontrol af Box-hemmelighedens udløb</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>Tjek SSH-leje</value>
   </data>
@@ -47,6 +50,15 @@
   </data>
   <data name="Run an uploaded script" xml:space="preserve">
     <value>Kør et uploadet script</value>
+  </data>
+  <data name="Scheduled Box secret expiration audit" xml:space="preserve">
+    <value>Planlagt audit af Box-hemmelighedens udløb</value>
+  </data>
+  <data name="Set Box secret" xml:space="preserve">
+    <value>Sæt Box-hemmelighed</value>
+  </data>
+  <data name="Update Box secret metadata" xml:space="preserve">
+    <value>Opdatér Box-hemmelighedsmetadata</value>
   </data>
   <data name="Upgrade DMS Agent" xml:space="preserve">
     <value>Opgrader DMS Agent</value>

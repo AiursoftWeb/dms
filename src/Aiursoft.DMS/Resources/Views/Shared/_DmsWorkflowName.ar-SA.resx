@@ -21,6 +21,9 @@
       <data name="Apply security baseline" xml:space="preserve">
     <value>تطبيق خط الأساس الأمني</value>
   </data>
+  <data name="Audit Box secret expiration" xml:space="preserve">
+    <value>مراجعة انتهاء صلاحية سر Box</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>التحقق من إيجار SSH</value>
   </data>
@@ -47,6 +50,15 @@
   </data>
   <data name="Run an uploaded script" xml:space="preserve">
     <value>تشغيل سكريبت مرفوع</value>
+  </data>
+  <data name="Scheduled Box secret expiration audit" xml:space="preserve">
+    <value>مراجعة مجدولة لانتهاء صلاحية أسرار Box</value>
+  </data>
+  <data name="Set Box secret" xml:space="preserve">
+    <value>إعداد سر Box</value>
+  </data>
+  <data name="Update Box secret metadata" xml:space="preserve">
+    <value>تحديث بيانات وصفية لسر Box</value>
   </data>
   <data name="Upgrade DMS Agent" xml:space="preserve">
     <value>ترقية وكيل DMS</value>
