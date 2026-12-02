@@ -56,3 +56,20 @@ public sealed class ScheduledAgentStatusWorkflow : MachineWorkflow
         return JsonSerializer.Serialize(result);
     }
 }
+
+// Daily read-only Box .env.prod expiration metadata audit (01:00 UTC / 09:00 Beijing).
+[WorkflowRisk(RiskLevel.Low)]
+[RunCron("0 1 * * *", ReconcileAfterInterruption = true)]
+public sealed class ScheduledBoxSecretExpiryAuditWorkflow : MachineWorkflow
+{
+    public override string Name => WorkflowNames.ScheduledBoxSecretExpiryAudit;
+    public override string Version => "1";
+
+    public override async Task<string> ExecuteAsync(MachineWorkflowContext context, CancellationToken token)
+    {
+        await context.TraceAsync("Scheduled Box secret expiry audit started.");
+        var result = await context.CallAsync(MachineWorkflows.BoxAuditSecretExpiry, new EmptyInput(), token);
+        await context.TraceAsync("Scheduled Box secret expiry audit completed.");
+        return JsonSerializer.Serialize(result);
+    }
+}

@@ -119,6 +119,11 @@ public class DmsCliHelpTests
     [DataRow("xml validate", "--schema-artifact-id")]
     [DataRow("xml assert-field", "--expect")]
     [DataRow("xml assert-field", "{urn:example}response")]
+    [DataRow("machine box set-secret", "--expires-at")]
+    [DataRow("machine box set-secret", "--note")]
+    [DataRow("machine box set-secret-meta", "--set")]
+    [DataRow("machine box set-secret-meta", "--file")]
+    [DataRow("machine box audit-secrets", "--all-machines")]
     public async Task HelpLetsUsersFindDirectoryAndArtifactCommands(string path, string guidance)
     {
         var args = path.Split(' ', StringSplitOptions.RemoveEmptyEntries);

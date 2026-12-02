@@ -34,6 +34,12 @@ public class ScheduledWorkflowTests
         Assert.IsFalse(upgrade.Matches(Slot) || upgrade.RunOnStartup || upgrade.ReconcileAfterInterruption);
         Assert.AreEqual(RiskLevel.High, upgrade.Definition.Risk);
         Assert.IsFalse(upgrade.Definition.PublicEntry);
+        var secretAudit = registry.Schedules.Single(s => s.Id == WorkflowNames.ScheduledBoxSecretExpiryAudit);
+        Assert.IsTrue(secretAudit.Matches(Slot.Date.AddHours(1)));
+        Assert.IsFalse(secretAudit.Matches(Slot) || secretAudit.RunOnStartup);
+        Assert.IsTrue(secretAudit.ReconcileAfterInterruption);
+        Assert.AreEqual(RiskLevel.Low, secretAudit.Definition.Risk);
+        Assert.IsFalse(secretAudit.Definition.PublicEntry);
         Assert.Throws<InvalidOperationException>(() => registry.RegisterAttributed(typeof(MissingRiskWorkflow)));
         Assert.Throws<Cronos.CronFormatException>(() => registry.RegisterAttributed(typeof(InvalidCronWorkflow)));
         Assert.Throws<InvalidOperationException>(() => registry.RegisterAttributed(typeof(InputWorkflow)));

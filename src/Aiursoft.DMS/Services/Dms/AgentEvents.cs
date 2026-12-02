@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Aiursoft.DMS.Services.Dms;
 
-public sealed class AgentEvents(TemplateDbContext db, ControllerGate gate, TraceStore traces, MachineWorkflowRegistry workflows)
+public sealed class AgentEvents(TemplateDbContext db, ControllerGate gate, TraceStore traces, MachineWorkflowRegistry workflows, BoxSecretAlertSyncSignal boxSecretAlertSignal)
 {
     internal static readonly TimeSpan HelloPersistInterval = TimeSpan.FromSeconds(10);
 
@@ -183,8 +183,13 @@ public sealed class AgentEvents(TemplateDbContext db, ControllerGate gate, Trace
                 foreach (var child in await db.WorkflowRuns.Where(r => r.RootId == task.RootId && r.MachineId == machineId && r.State == RunState.Running).ToListAsync())
                     if (await BelongsToTaskAsync(child, task.Id)) child.State = RunState.NeedsVerification;
         }
+        var auditCompleted = !item.IsTrace &&
+            run.Definition == WorkflowNames.BoxAuditSecretExpiry &&
+            run.State == RunState.Succeeded;
         task.LastSequence = item.Sequence;
         await db.SaveChangesAsync();
+        if (auditCompleted)
+            boxSecretAlertSignal.Pulse();
         return new AgentMessage { Kind = "ack", TaskId = task.Id, Sequence = item.Sequence };
     });
 
