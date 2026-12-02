@@ -101,6 +101,28 @@ public sealed class SshAuthenticationTests
         Assert.AreEqual(0, await db.SshAuthenticationSessions.CountAsync());
     }
 
+    [TestMethod]
+    public async Task SessionTransactionWorksWithARetryingExecutionStrategy()
+    {
+        using var fixture = await Fixture.CreateAsync();
+        await using var db = fixture.Context(retrying: true);
+        using var gate = new ControllerGate();
+        Assert.IsTrue(db.Database.CreateExecutionStrategy().RetriesOnFailure);
+        var service = new SshAuthenticationService(db, fixture.Settings, gate);
+        var challenge = await service.ChallengeAsync(fixture.KeyId, default);
+        var signature = await fixture.SignAsync(challenge.Message, challenge.Namespace);
+        var session = await service.ExchangeAsync(challenge.ChallengeId, signature, default);
+        Assert.IsNotNull(await service.ReadSessionAsync(session.AccessToken, default));
+        Assert.AreEqual(1, await db.SshAuthenticationSessions.CountAsync());
+        Assert.AreEqual(1, await db.AuditEvents.CountAsync(a => a.Action == "ssh-auth.succeeded"));
+    }
+
+    private sealed class TestRetryingStrategy(Microsoft.EntityFrameworkCore.Storage.ExecutionStrategyDependencies dependencies)
+        : Microsoft.EntityFrameworkCore.Storage.ExecutionStrategy(dependencies, 1, TimeSpan.Zero)
+    {
+        protected override bool ShouldRetryOn(Exception exception) => false;
+    }
+
     private static async Task<bool> ExchangeOnceAsync(Fixture fixture, Guid challengeId, string signature)
     {
         await using var db = fixture.Context();
@@ -127,8 +149,11 @@ public sealed class SshAuthenticationTests
         public SettingsMonitor Settings { get; } = new();
         public Guid KeyId { get; private set; }
         private string KeyPath => Path.Combine(_directory.FullName, "key");
-        public SqliteContext Context() => new(new DbContextOptionsBuilder<SqliteContext>()
-            .UseSqlite($"Data Source={Path.Combine(_directory.FullName, "test.db")};Pooling=False").Options);
+        public SqliteContext Context(bool retrying = false) => new(new DbContextOptionsBuilder<SqliteContext>()
+            .UseSqlite($"Data Source={Path.Combine(_directory.FullName, "test.db")};Pooling=False", sqlite =>
+            {
+                if (retrying) sqlite.ExecutionStrategy(dependencies => new TestRetryingStrategy(dependencies));
+            }).Options);
 
         public static async Task<Fixture> CreateAsync()
         {

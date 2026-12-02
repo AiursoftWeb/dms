@@ -100,7 +100,7 @@ public sealed class SshAuthenticationService(TemplateDbContext db, IOptionsMonit
             throw Rejected();
         }
 
-        return await gate.RunAsync(async () =>
+        return await gate.RunAsync(() => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             var current = Settings();
             if (current.Audience != challenge.Audience) throw Rejected();
@@ -137,10 +137,20 @@ public sealed class SshAuthenticationService(TemplateDbContext db, IOptionsMonit
                 Detail = JsonSerializer.Serialize(new { Method = Scheme, KeyId = key.Id, key.Fingerprint,
                     SessionId = session.Id, evidence.KeyType, evidence.UserPresent, evidence.UserVerified, evidence.Counter })
             });
-            await db.SaveChangesAsync(token);
-            if (transaction != null) await transaction.CommitAsync(token);
-            return new SshSessionReply(raw, session.ExpiresAt);
-        });
+            try
+            {
+                await db.SaveChangesAsync(token);
+                if (transaction != null) await transaction.CommitAsync(token);
+                return new SshSessionReply(raw, session.ExpiresAt);
+            }
+            finally
+            {
+                // 重试时不能把上次事务的会话或审计实体再次提交。
+                db.Entry(session).State = EntityState.Detached;
+                var trackedAudit = db.ChangeTracker.Entries<AuditEvent>().SingleOrDefault(entry => entry.Entity.Id == auditId);
+                if (trackedAudit != null) trackedAudit.State = EntityState.Detached;
+            }
+        }));
     }
 
     public async Task<SshAuthenticationSession?> ReadSessionAsync(string raw, CancellationToken token)
