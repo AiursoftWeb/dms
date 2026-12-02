@@ -53,8 +53,13 @@ public sealed partial class MachineWorkflowRegistry
             MachineWorkflows.BoxListSecret, input, agent.BoxSecrets, (file, _, _) => Task.FromResult(file.List())));
         Register(MachineWorkflows.BoxGetSecretSummary, (input, agent) => new BoxSecretWorkflow<BoxSecretInput, BoxSecretSummary>(
             MachineWorkflows.BoxGetSecretSummary, input, agent.BoxSecrets, (file, _, _) => Task.FromResult(file.Summary(input.Name))));
-        Register(MachineWorkflows.BoxSetSecret, (input, agent) => new BoxSecretWorkflow<BoxSecretInput, BoxSecretResult>(
-            MachineWorkflows.BoxSetSecret, input, agent.BoxSecrets, (file, id, token) => file.SetAsync(input.Name, id, token)));
+        Register(MachineWorkflows.BoxSetSecret, (input, agent) => new BoxSecretWorkflow<BoxSetSecretInput, BoxSecretResult>(
+            MachineWorkflows.BoxSetSecret, input, agent.BoxSecrets, (file, id, token) => file.SetAsync(input, id, token),
+            auditAfterWrite: true));
+        Register(MachineWorkflows.BoxSetSecretMetadata, (input, agent) => new BoxSecretWorkflow<BoxSetSecretMetadataInput, BoxSetSecretMetadataResult>(
+            MachineWorkflows.BoxSetSecretMetadata, input, agent.BoxSecrets, (file, _, token) => file.SetMetadataAsync(input, token),
+            auditAfterWrite: true));
+        Register(MachineWorkflows.BoxAuditSecretExpiry, (_, _) => new BoxAuditSecretExpiryWorkflow());
         Register(MachineWorkflows.BoxGetSecretRaw, (input, agent) => new BoxSecretWorkflow<BoxSecretInput, BoxSecretResult>(
             MachineWorkflows.BoxGetSecretRaw, input, agent.BoxSecrets, (file, id, token) => file.PublishAsync(input.Name, id, token)));
         Register(MachineWorkflows.BoxDeploy, (input, _) => new BoxDeployWorkflow(input));

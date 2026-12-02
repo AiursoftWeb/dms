@@ -109,7 +109,11 @@ public static partial class DmsCommandApp
                 new BoxSecretCommand(BoxSecretCommandKind.List),
                 new BoxSecretCommand(BoxSecretCommandKind.Summary),
                 new BoxSecretCommand(BoxSecretCommandKind.Set),
+                new BoxSecretCommand(BoxSecretCommandKind.SetMeta),
                 new BoxSecretCommand(BoxSecretCommandKind.Raw),
+                StandardCommand("audit-secrets",
+                    "Scan Box .env.prod expiration metadata comments for expiring, expired, invalid, or unannotated secrets without reading secret values.",
+                    MachineWorkflows.BoxAuditSecretExpiry, _ => new EmptyInput()),
                 new Group(MachineWorkflowCli.Puller, "Refresh images with the Box Puller.",
                 [
                     PullerCommand()

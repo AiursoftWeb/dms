@@ -1,3 +1,4 @@
+using Aiursoft.AiurProtocol;
 using Aiursoft.DMS.Workflows;
 using Aiursoft.CSTools.Tools;
 using Aiursoft.Canon.TaskQueue;
@@ -98,6 +99,16 @@ public class Startup : IWebStartup
         services.AddScoped<Services.Dms.ILockboxReminderEmail, Services.Dms.SmtpLockboxReminderEmail>();
         services.AddScoped<Services.Dms.LockboxEmailReminders>();
         services.AddHostedService<Services.Dms.LockboxEmailReminderService>();
+        services.AddAiurProtocolClient();
+        services.AddSingleton<Services.Dms.BoxSecretAlertSyncSignal>();
+        services.AddSingleton<Services.Dms.BoxSecretAlertSyncGate>();
+        services.AddScoped<Services.Dms.BoxSecretAuditOverview>();
+        services.AddOptions<Services.Dms.BoxSecretAlertOptions>().BindConfiguration("Dms:BoxSecretAlerts")
+            .Validate(options => options.IsValid(), "Configure valid Box secret alert thresholds and AlertCenter settings.")
+            .ValidateOnStart();
+        services.AddScoped<Services.Dms.IBoxSecretAlertClient, Services.Dms.AlertCenterBoxSecretClient>();
+        services.AddScoped<Services.Dms.BoxSecretAlertSynchronizer>();
+        services.AddHostedService<Services.Dms.BoxSecretAlertSyncService>();
 
         // Services
         services.AddMemoryCache();

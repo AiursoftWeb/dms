@@ -12,13 +12,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Aiursoft.DMS.Controllers;
 
 [Authorize(Policy = AppPermissionNames.CanReadDmsOperations)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class DmsController(TemplateDbContext db, AccessService access, WorkflowService workflows, TraceDatabase traces, WorkflowInvestigation investigation,
-    DmsArtifactAccess artifacts, DmsArtifactStore artifactStore, LockboxPages lockboxPages, MachineSshOverview sshOverview) : Controller
+    DmsArtifactAccess artifacts, DmsArtifactStore artifactStore, LockboxPages lockboxPages, MachineSshOverview sshOverview,
+    BoxSecretAuditOverview boxSecretOverview, IOptions<BoxSecretAlertOptions> boxSecretAlertOptions) : Controller
 {
     private const int MachinePageSize = 50;
     private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -140,6 +142,52 @@ public class DmsController(TemplateDbContext db, AccessService access, WorkflowS
             Connection = machine.Disabled ? MachineConnection.Disabled
                 : machine.LastSeen == null ? MachineConnection.NeverConnected
                 : machine.LastSeen > onlineAfter ? MachineConnection.Online : MachineConnection.Offline
+        });
+    }
+
+    [RenderInNavBar(NavGroupName = "DMS", NavGroupOrder = 0, CascadedLinksGroupName = "Operations", CascadedLinksIcon = "server", LinkText = "Box secrets", LinkOrder = 2)]
+    [HttpGet]
+    public async Task<IActionResult> BoxSecrets(Guid? machineId = null, string? filter = null, string? q = null)
+    {
+        if (!ModelState.IsValid || q?.Length > 100)
+            return BadRequest();
+        var normalizedFilter = filter?.Trim().ToLowerInvariant() ?? "all";
+        if (normalizedFilter is not ("all" or "attention" or "dated" or "invalid" or "unannotated"))
+            return BadRequest();
+
+        var search = q?.Trim() ?? string.Empty;
+        var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        var policy = boxSecretAlertOptions.Value;
+        var snapshot = await boxSecretOverview.ReadAsync(todayUtc, policy, HttpContext.RequestAborted);
+
+        IEnumerable<BoxSecretOverviewItem> filtered = snapshot.Items;
+        if (machineId is { } selectedMachine && selectedMachine != Guid.Empty)
+            filtered = filtered.Where(item => item.MachineId == selectedMachine);
+        filtered = normalizedFilter switch
+        {
+            "attention" => filtered.Where(item => item.Urgency is BoxSecretUrgency.ExpiredSev1 or BoxSecretUrgency.CriticalSev2
+                or BoxSecretUrgency.UrgentSev3 or BoxSecretUrgency.InvalidMetadataSev3 or BoxSecretUrgency.WarningSev4),
+            "dated" => filtered.Where(item => item.MetadataState == BoxSecretMetadataState.Dated),
+            "invalid" => filtered.Where(item => item.Urgency == BoxSecretUrgency.InvalidMetadataSev3),
+            "unannotated" => filtered.Where(item => item.Urgency == BoxSecretUrgency.Unannotated),
+            _ => filtered
+        };
+        if (search.Length > 0)
+            filtered = filtered.Where(item =>
+                item.KeyName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                item.MachineName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                item.RepositoryName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                (item.Note != null && item.Note.Contains(search, StringComparison.OrdinalIgnoreCase)));
+
+        return this.StackView(new DmsBoxSecretsViewModel
+        {
+            PageTitle = "Box secrets",
+            Snapshot = snapshot,
+            Items = filtered.ToArray(),
+            Policy = policy,
+            MachineId = machineId,
+            Filter = normalizedFilter,
+            Search = search
         });
     }
 

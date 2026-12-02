@@ -73,7 +73,6 @@ public sealed class BoxSecretApprovalTests : TestBase
         Assert.IsFalse(box.Parameters.Contains(fixture, StringComparison.Ordinal));
         var audit = await db.AuditEvents.AsNoTracking().SingleAsync(x => x.ResourceId == box.Id && x.Action == "box.secret.reveal");
         Assert.AreEqual(key.Name, audit.Detail);
-
     }
 
     [TestMethod]
@@ -92,16 +91,21 @@ public sealed class BoxSecretApprovalTests : TestBase
         await db.SaveChangesAsync();
 
         var definition = MachineWorkflows.BoxSetSecret;
-        var key = new BoxSecretInput("POSTGRES_PASSWORD");
+        var key = BoxSetSecretInput.Create("POSTGRES_PASSWORD", "2027-06-01", "Primary DB secret");
         const string fixture = "literal-fixture-value-=$";
         await Assert.ThrowsAsync<DmsException>(() => workflows.SubmitAsync(user.Id, definition.Request(key, "Generic submit", [target.Id])));
         const string set = "/api/v1/dms/box-secrets/set";
-        using var invalid = await PostAsync(set, human, new BoxSecretSubmission(target.Id, "Test invalid name", new BoxSecretInput("bad name"), fixture));
+        using var invalid = await PostAsync(set, human, new BoxSecretSubmission(target.Id, "Test invalid name", new BoxSetSecretInput("bad name", "never"), fixture));
         Assert.AreEqual(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var invalidExpiry = await PostAsync(set, human, new BoxSecretSubmission(target.Id, "Test invalid expiry", new BoxSetSecretInput("POSTGRES_PASSWORD", "tomorrow"), fixture));
+        Assert.AreEqual(HttpStatusCode.BadRequest, invalidExpiry.StatusCode);
         using var accepted = await PostAsync(set, human, new BoxSecretSubmission(target.Id, "Test fixture", key, fixture));
         Assert.AreEqual(HttpStatusCode.OK, accepted.StatusCode);
         var box = await db.Lockboxes.SingleAsync(b => b.Definition == definition.Name);
         Assert.AreEqual(DecisionState.Approved, box.Decision);
+        Assert.AreEqual("2", box.Version);
+        Assert.IsTrue(box.Parameters.Contains("2027-06-01", StringComparison.Ordinal));
+        Assert.IsTrue(box.Parameters.Contains("Primary DB secret", StringComparison.Ordinal));
         Assert.IsFalse(box.Parameters.Contains(fixture, StringComparison.Ordinal));
         var launch = await db.WorkflowLaunches.SingleAsync(x => x.RootId == box.WorkflowId);
         Assert.IsFalse(launch.Parameters.Contains(fixture, StringComparison.Ordinal));

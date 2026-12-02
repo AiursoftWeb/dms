@@ -90,6 +90,7 @@ public class ViewModelArgsInjector(
         _ = localizer["Cluster access"];
         _ = localizer["DMS"];
         _ = localizer["Machines"];
+        _ = localizer["Box secrets"];
         _ = localizer["Add a machine"];
         _ = localizer["Set up DMS CLI"];
         _ = localizer["Operations"];
