@@ -187,7 +187,28 @@ public sealed partial class TaskJournal : IDisposable
         }
     }
 
-    internal bool BlocksAgentUpgrade(Guid except)
+    private static bool IsLifecycleWorkflow(string definition) =>
+        definition is WorkflowNames.AgentUpgrade or ScheduledAgentUpgradeWorkflow.DefinitionName ||
+        definition == OperationsWorkflows.SystemReboot.Name ||
+        definition == OperationsWorkflows.SystemPoweroff.Name;
+
+    internal bool HasUncertainLifecycleTask(Guid except)
+    {
+        // Historical verification survives the Agent restart. A lifecycle helper can
+        // still act outside the Agent process, so its uncertain outcome blocks maintenance.
+        lock (_gate)
+        {
+            foreach (var id in _activeTaskIds)
+            {
+                if (id == except || !_tasks.TryGetValue(id, out var task)) continue;
+                if (task.State == RunState.NeedsVerification && IsLifecycleWorkflow(task.Definition))
+                    return true;
+            }
+            return false;
+        }
+    }
+
+    internal bool BlocksLifecycleOperation(Guid except)
     {
         // Historical verification survives the Agent restart. A lifecycle helper can
         // still act outside the Agent process, so its uncertain outcome blocks maintenance.
@@ -197,15 +218,14 @@ public sealed partial class TaskJournal : IDisposable
             {
                 if (id == except || !_tasks.TryGetValue(id, out var task)) continue;
                 if (task.State is RunState.Running or RunState.CancelRequested ||
-                    (task.State == RunState.NeedsVerification &&
-                     (task.Definition is WorkflowNames.AgentUpgrade or ScheduledAgentUpgradeWorkflow.DefinitionName ||
-                      task.Definition == OperationsWorkflows.SystemReboot.Name ||
-                      task.Definition == OperationsWorkflows.SystemPoweroff.Name)))
+                    (task.State == RunState.NeedsVerification && IsLifecycleWorkflow(task.Definition)))
                     return true;
             }
             return false;
         }
     }
+
+    internal bool BlocksAgentUpgrade(Guid except) => BlocksLifecycleOperation(except);
 
     public int PruneCompleted(DateTime utcNow, TimeSpan? retention = null)
     {
