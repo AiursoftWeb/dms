@@ -15,6 +15,7 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
         new("DMS Controller URL, such as https://dms.aiursoft.com. Defaults to DMS_SERVER or the saved login.");
     protected readonly Option<string?> _key = new("--api-key")
         { Description = "Personal API key. Defaults to DMS_API_KEY or the saved login." };
+    private readonly ZeroTrustOptions _zeroTrust = new();
     private readonly Option<OutputFormat> _format;
     private readonly bool _supportsLog;
 
@@ -52,6 +53,7 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
     {
         foreach (var option in _endpoint.Options) yield return option;
         yield return _key; yield return _format;
+        foreach (var option in _zeroTrust.Options) yield return option;
         foreach (var option in GetActionOptions()) yield return option;
     }
 
@@ -63,7 +65,7 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
             string? key = null;
             try
             {
-                var credentials = DmsCredentials.Resolve(_endpoint.GetValue(context), context.GetValue(_key));
+                var credentials = await ResolveCredentialsAsync(context);
                 key = credentials.ApiKey;
                 await ExecuteAsync(context, credentials);
                 return 0;
@@ -73,7 +75,9 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
                 var message = exception switch
                 {
                     AiurUnexpectedServerResponseException response => response.Response.Message ?? "Controller rejected the request.",
-                    AiurHttpResponseException { StatusCode: System.Net.HttpStatusCode.Unauthorized } => "Authentication failed. Check your personal API Key and its expiry.",
+                    AiurHttpResponseException { StatusCode: System.Net.HttpStatusCode.Unauthorized } => _zeroTrust.Enabled(context)
+                        ? "SSH session authentication failed. Run 'dms login --zero-trust' again. The command was not automatically resubmitted."
+                        : "Authentication failed. Check your personal API Key and its expiry.",
                     AiurHttpResponseException http => $"Controller returned HTTP {(int)http.StatusCode} ({http.StatusCode}).",
                     ArgumentException argument => argument.Message,
                     IOException => "Local file or artifact transfer failed. Inspect the path, available space and artifact metadata.",
@@ -88,8 +92,16 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
         return command;
     }
 
-    protected sealed override Task Execute(ParseResult context) =>
-        ExecuteAsync(context, DmsCredentials.Resolve(_endpoint.GetValue(context), context.GetValue(_key)));
+    protected sealed override async Task Execute(ParseResult context) =>
+        await ExecuteAsync(context, await ResolveCredentialsAsync(context));
+
+    private Task<DmsCredentials> ResolveCredentialsAsync(ParseResult context)
+    {
+        _zeroTrust.Validate(context, context.GetValue(_key));
+        return _zeroTrust.Enabled(context)
+            ? ZeroTrustAuthentication.ResolveAsync(_endpoint.GetValue(context), _zeroTrust.KeyId(context), _zeroTrust.Identity(context), context.InvocationConfiguration.Error)
+            : Task.FromResult(DmsCredentials.Resolve(_endpoint.GetValue(context), context.GetValue(_key)));
+    }
 
     protected OutputFormat SelectedFormat(ParseResult context) => context.GetValue(_format);
 

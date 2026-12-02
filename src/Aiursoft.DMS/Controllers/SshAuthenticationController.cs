@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Aiursoft.DMS.Controllers;
 
-public sealed record SshChallengeInput([Required] Guid KeyId);
+public sealed record SshChallengeInput(Guid? KeyId = null, [MaxLength(8192)] string? PublicKey = null);
 public sealed record SshSessionInput([Required] Guid ChallengeId,
     [Required, MaxLength(16384)] string Signature);
 
@@ -23,8 +23,10 @@ public sealed class SshAuthenticationController(SshAuthenticationService authent
     [HttpPost("challenge")]
     public Task<IActionResult> Challenge([FromBody] SshChallengeInput? input, CancellationToken token) => Handle(async () =>
     {
-        if (input == null || input.KeyId == Guid.Empty || !ModelState.IsValid) throw new DmsException(400, "Invalid SSH challenge request.");
-        return await authentication.ChallengeAsync(input.KeyId, token);
+        if (input == null || !ModelState.IsValid || input.KeyId == Guid.Empty ||
+            (input.KeyId == null && string.IsNullOrWhiteSpace(input.PublicKey)))
+            throw new DmsException(400, "Invalid SSH challenge request.");
+        return await authentication.ChallengeAsync(input.KeyId, input.PublicKey, token);
     });
 
     [HttpPost("session")]

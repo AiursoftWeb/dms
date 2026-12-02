@@ -14,7 +14,8 @@ internal sealed class LoginCommand : ExecutableCommandHandlerBuilder
     protected override string Description => "Sign in to a Controller with a personal API key.";
     private readonly DmsEndpointOptions _endpoint =
         new("DMS Controller URL, such as https://dms.aiursoft.com. DMS prompts for it when omitted.");
-    protected override IEnumerable<Option> GetCommandOptions() => _endpoint.Options;
+    private readonly ZeroTrustOptions _zeroTrust = new();
+    protected override IEnumerable<Option> GetCommandOptions() => [.. _endpoint.Options, .. _zeroTrust.Options];
 
     public override Command BuildAsCommand()
     {
@@ -22,13 +23,15 @@ internal sealed class LoginCommand : ExecutableCommandHandlerBuilder
         command.SetAction(async context =>
         {
             try { await Execute(context); return 0; }
-            catch (Exception exception) when (exception is AiurUnexpectedServerResponseException or AiurHttpResponseException or ArgumentException or IOException or UnauthorizedAccessException or HttpRequestException or OperationCanceledException)
+            catch (Exception exception) when (exception is AiurUnexpectedServerResponseException or AiurHttpResponseException or ArgumentException or IOException or UnauthorizedAccessException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
             {
                 // Server response bodies and I/O exceptions can contain credentials; do not echo them.
                 context.InvocationConfiguration.Error.WriteLine(exception switch
                 {
                     ArgumentException argument => $"Error: {argument.Message}",
+                    IOException or UnauthorizedAccessException when _zeroTrust.Enabled(context) => "Error: Cannot access the SSH identity or session cache. Check OpenSSH and file permissions.",
                     IOException or UnauthorizedAccessException => "Error: Cannot save authentication to ~/.DMS/auth.json. Check file permissions.",
+                    _ when _zeroTrust.Enabled(context) => "Error: SSH login failed or was cancelled. Existing API-key login was not changed.",
                     _ => "Error: Login failed. Check the Controller URL, personal API Key and its expiry. Existing saved authentication was not changed."
                 });
                 return 1;
@@ -40,7 +43,16 @@ internal sealed class LoginCommand : ExecutableCommandHandlerBuilder
     protected override async Task Execute(ParseResult context)
     {
         var output = context.InvocationConfiguration.Output;
+        _zeroTrust.Validate(context);
         var endpoint = _endpoint.GetValue(context);
+        if (_zeroTrust.Enabled(context))
+        {
+            var credentials = await ZeroTrustAuthentication.ResolveAsync(endpoint, _zeroTrust.KeyId(context),
+                _zeroTrust.Identity(context), context.InvocationConfiguration.Error, forceLogin: true);
+            output.WriteLine($"SSH login verified for {credentials.Endpoint}. Short session saved to ~/.DMS/ssh-session.json; API-key login was not changed.");
+            output.WriteLine("Add --zero-trust to each command that should use this session.");
+            return;
+        }
         if (endpoint == null)
         {
             var suggested = Environment.GetEnvironmentVariable("DMS_SERVER") ?? "https://dms.aiursoft.com/";

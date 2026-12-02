@@ -9,6 +9,9 @@ namespace Aiursoft.DMS.Tests.IntegrationTests;
 [TestClass]
 public class CliLoginTests : TestBase
 {
+    protected override string[] ServerArguments =>
+        ["--environment=Development", "Dms:SshAuthentication:Enabled=true", "Dms:SshAuthentication:Audience=https://localhost/"];
+
     private readonly string _home = Directory.CreateTempSubdirectory("DmsLogin-").FullName;
     private string AuthPath => Path.Combine(_home, ".DMS", "auth.json");
 
@@ -149,6 +152,78 @@ public class CliLoginTests : TestBase
         Assert.AreEqual(0, explicitCredentials.Code, explicitCredentials.Error);
         await LoginAsync(key);
         Assert.AreEqual(0, (await RunAsync(["access", "whoami"])).Code);
+    }
+
+    [TestMethod]
+    public async Task ZeroTrustIsOptInAndPreservesApiKeyLogin()
+    {
+        var apiKey = await CreateKeyAsync();
+        await LoginAsync(apiKey);
+        var previous = await File.ReadAllTextAsync(AuthPath);
+        var identity = Path.Combine(_home, "identity");
+        var start = new ProcessStartInfo("ssh-keygen") { RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var value in new[] { "-q", "-t", "ed25519", "-N", "", "-f", identity }) start.ArgumentList.Add(value);
+        using (var keygen = Process.Start(start)!)
+        {
+            await keygen.WaitForExitAsync();
+            Assert.AreEqual(0, keygen.ExitCode, await keygen.StandardError.ReadToEndAsync());
+        }
+        Guid keyId;
+        var audience = new UriBuilder(Http.BaseAddress!) { Scheme = "https", Port = Http.BaseAddress!.Port }.Uri.AbsoluteUri;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            // 测试启动时的随机端口已确定，通过监视选项更新该实例的固定 audience。
+            var monitor = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Configuration.SshAuthenticationOptions>>();
+            monitor.CurrentValue.Audience = audience;
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var ownerId = db.PersonalApiKeys.Single(key => key.KeyHash == DmsKeyAuthenticationHandler.Hash(apiKey)).UserId;
+            var publicKey = await File.ReadAllTextAsync(identity + ".pub");
+            var key = new PersonalSshKey { UserId = ownerId, Name = "CLI SSH", Slot = 1, VerifiedAt = DateTime.UtcNow,
+                PublicKey = Contracts.SshPublicKey.Parse(publicKey).Key, Fingerprint = Contracts.SshPublicKey.Parse(publicKey).Fingerprint };
+            db.PersonalSshKeys.Add(key);
+            await db.SaveChangesAsync();
+            keyId = key.Id;
+        }
+        var endpoint = Http.BaseAddress!.ToString();
+        var login = await RunAsync(["login", "--zero-trust", "--dms-server-endpoint", endpoint, "--identity", identity]);
+        Assert.AreEqual(0, login.Code, login.Error);
+        Assert.AreEqual(previous, await File.ReadAllTextAsync(AuthPath));
+        File.Delete(identity + ".pub");
+        var derived = await RunAsync(["login", "--zero-trust", "--identity", identity]);
+        Assert.AreEqual(0, derived.Code, derived.Error);
+        var renew = await RunAsync(["login", "--zero-trust", "--dms-server-endpoint", endpoint, "--ssh-key-id", keyId.ToString(), "--identity", identity]);
+        Assert.AreEqual(0, renew.Code, renew.Error);
+        var sessionPath = Path.Combine(_home, ".DMS", "ssh-session.json");
+        Assert.IsTrue(File.Exists(sessionPath));
+        if (!OperatingSystem.IsWindows())
+            Assert.AreEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(sessionPath));
+        var environment = new Dictionary<string, string> { ["DMS_API_KEY"] = "invalid-api-key" };
+        var ssh = await RunAsync(["access", "whoami", "--zero-trust"], environment: environment);
+        Assert.AreEqual(0, ssh.Code, ssh.Error);
+        var oldMode = await RunAsync(["access", "whoami"], environment: environment);
+        Assert.AreEqual(1, oldMode.Code);
+        Assert.AreEqual(0, (await RunAsync(["access", "whoami"])).Code);
+        var invalid = await RunAsync(["access", "whoami", "--identity", identity]);
+        Assert.AreEqual(1, invalid.Code);
+        var mixed = await RunAsync(["access", "whoami", "--zero-trust", "--api-key", apiKey]);
+        Assert.AreEqual(1, mixed.Code);
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var key = await db.PersonalSshKeys.FindAsync(keyId);
+            key!.RevokedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+        }
+        var revoked = await RunAsync(["access", "whoami", "--zero-trust"]);
+        Assert.AreEqual(1, revoked.Code);
+        var priorSession = await File.ReadAllTextAsync(sessionPath);
+        var failedLogin = await RunAsync(["login", "--zero-trust"]);
+        Assert.AreEqual(1, failedLogin.Code);
+        Assert.AreEqual(priorSession, await File.ReadAllTextAsync(sessionPath));
+        var otherController = await RunAsync(["access", "whoami", "--zero-trust", "--dms-server-endpoint", "http://127.0.0.1:1", "--identity", identity]);
+        Assert.AreEqual(1, otherController.Code);
+        Assert.AreEqual(priorSession, await File.ReadAllTextAsync(sessionPath));
+        Assert.AreEqual(previous, await File.ReadAllTextAsync(AuthPath));
     }
 
     [TestCleanup]

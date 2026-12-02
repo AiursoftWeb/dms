@@ -41,10 +41,30 @@ public sealed class SshAuthenticationService(TemplateDbContext db, IOptionsMonit
         return user == null || (user.LockoutEnabled && user.LockoutEnd > DateTimeOffset.UtcNow) ? null : user;
     }
 
-    public Task<SshChallengeReply> ChallengeAsync(Guid keyId, CancellationToken token) => gate.RunAsync(async () =>
+    public Task<SshChallengeReply> ChallengeAsync(Guid keyId, CancellationToken token) => ChallengeAsync(keyId, null, token);
+
+    public Task<SshChallengeReply> ChallengeAsync(Guid? keyId, string? publicKey, CancellationToken token) => gate.RunAsync(async () =>
     {
         var settings = Settings();
-        var key = await AvailableKeyAsync(keyId, token);
+        string? canonical = null;
+        string? fingerprint = null;
+        if (publicKey != null)
+        {
+            try { (canonical, fingerprint) = Contracts.SshPublicKey.Parse(publicKey); }
+            catch (ArgumentException) { throw new DmsException(400, "Invalid SSH public key."); }
+        }
+        if (keyId == null)
+        {
+            if (canonical == null) throw new DmsException(400, "An SSH public key or registration ID is required.");
+            var matches = await db.PersonalSshKeys.AsNoTracking().NotCacheable().Where(k =>
+                k.Fingerprint == fingerprint && k.PublicKey == canonical && k.Slot > 0 && k.VerifiedAt != null && k.RevokedAt == null)
+                .Select(k => k.Id).Take(2).ToListAsync(token);
+            if (matches.Count > 1)
+                throw new DmsException(409, "This public key has multiple verified registrations. Specify --ssh-key-id to select yours.");
+            keyId = matches.Count == 1 ? matches[0] : null;
+        }
+        var key = keyId is { } id ? await AvailableKeyAsync(id, token) : null;
+        if (canonical != null && key?.PublicKey != canonical) key = null;
         if (key == null || await AvailableUserAsync(key.UserId, token) == null)
             throw new DmsException(401, "SSH authentication is unavailable for this key.");
         var now = DateTime.UtcNow;

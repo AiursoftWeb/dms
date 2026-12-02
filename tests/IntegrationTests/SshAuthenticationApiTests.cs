@@ -107,6 +107,72 @@ public sealed class SshAuthenticationApiTests : TestBase
         Assert.IsFalse(string.IsNullOrWhiteSpace(envelope["Message"]!.ToString()));
     }
 
+    [TestMethod]
+    public async Task PublicKeyLookupRequiresUniqueVerifiedRegistrationAndDoesNotRevealAccounts()
+    {
+        const string publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHpyp+C8Ia2B6RVM1UCr5HG+EtGR2xz5OF05P9kPz84D";
+        var canonical = Contracts.SshPublicKey.Parse(publicKey);
+        Guid keyId;
+        Guid duplicateId;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var first = new User { UserName = "lookup-first-" + Guid.NewGuid(), DisplayName = "First" };
+            var second = new User { UserName = "lookup-second-" + Guid.NewGuid(), DisplayName = "Second" };
+            db.Users.AddRange(first, second);
+            var key = new PersonalSshKey { UserId = first.Id, Name = "Lookup", PublicKey = canonical.Key,
+                Fingerprint = canonical.Fingerprint, Slot = 1, VerifiedAt = DateTime.UtcNow };
+            var duplicate = new PersonalSshKey { UserId = second.Id, Name = "Pending", PublicKey = canonical.Key,
+                Fingerprint = canonical.Fingerprint, Slot = 0 };
+            db.PersonalSshKeys.AddRange(key, duplicate);
+            await db.SaveChangesAsync();
+            keyId = key.Id;
+            duplicateId = duplicate.Id;
+        }
+        using var unique = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { PublicKey = publicKey + " comment" });
+        Assert.AreEqual(HttpStatusCode.OK, unique.StatusCode);
+        var data = JObject.Parse(await unique.Content.ReadAsStringAsync())["Data"]!;
+        StringAssert.Contains(data["Message"]!.ToString(), $"key:{keyId:D}");
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var duplicate = await db.PersonalSshKeys.FindAsync(duplicateId);
+            duplicate!.Slot = 1;
+            duplicate.VerifiedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+        }
+        using var ambiguous = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { PublicKey = publicKey });
+        Assert.AreEqual(HttpStatusCode.Conflict, ambiguous.StatusCode);
+        var error = await ambiguous.Content.ReadAsStringAsync();
+        StringAssert.Contains(error, "--ssh-key-id");
+        Assert.DoesNotContain("lookup-first-", error);
+        Assert.DoesNotContain("lookup-second-", error);
+        Assert.DoesNotContain(keyId.ToString(), error);
+        using var explicitSelection = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { PublicKey = publicKey, KeyId = keyId });
+        Assert.AreEqual(HttpStatusCode.OK, explicitSelection.StatusCode);
+        var unmatchedKey = publicKey.Replace("z84D", "z84E", StringComparison.Ordinal);
+        using var noMatch = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { PublicKey = unmatchedKey });
+        Assert.AreEqual(HttpStatusCode.Unauthorized, noMatch.StatusCode);
+        using var mismatchedSelection = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { PublicKey = unmatchedKey, KeyId = keyId });
+        Assert.AreEqual(HttpStatusCode.Unauthorized, mismatchedSelection.StatusCode);
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            foreach (var id in new[] { keyId, duplicateId })
+            {
+                var key = await db.PersonalSshKeys.FindAsync(id);
+                key!.RevokedAt = DateTime.UtcNow;
+            }
+            await db.SaveChangesAsync();
+        }
+        using var revoked = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { PublicKey = publicKey });
+        Assert.AreEqual(HttpStatusCode.Unauthorized, revoked.StatusCode);
+        using var malformed = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { PublicKey = "not-a-key" });
+        Assert.AreEqual(HttpStatusCode.BadRequest, malformed.StatusCode);
+        using var missing = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { });
+        Assert.AreEqual(HttpStatusCode.BadRequest, missing.StatusCode);
+    }
+
     private static async Task RunAsync(params string[] args)
     {
         var start = new ProcessStartInfo("/usr/bin/ssh-keygen") { RedirectStandardError = true, RedirectStandardOutput = true };

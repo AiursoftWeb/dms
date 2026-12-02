@@ -27,7 +27,7 @@ Register and verify an OpenSSH public key under **Settings → Personal → SSH 
 
 ## Manual authentication
 
-The CLI and SDK do not yet automate SSH signature login. The following Bash example uses `curl`, `jq` and OpenSSH. It stores the challenge, signature and session response in a private temporary directory and removes them on exit. It does not place a private key or token in command arguments or overwrite `~/.DMS/auth.json`.
+For automated CLI login, see [optional SSH-signature login](cli-and-agent.md#optional-ssh-signature-login). The SDK exposes `SshAuthenticationClient` for challenge and session exchange; applications supply their own signing interaction. For manual troubleshooting, the following Bash example uses `curl`, `jq` and OpenSSH. It stores the challenge, signature and session response in a private temporary directory and removes them on exit. It does not place a private key or token in command arguments or overwrite `~/.DMS/auth.json`.
 
 ```bash
 (
@@ -69,6 +69,8 @@ These endpoints use the standard `DmsResponse` envelope with `Code`, `Message` a
 | --- | --- |
 | `POST /api/v1/dms/auth/ssh/challenge` | `ChallengeId`, `Message`, `Namespace`, `ExpiresAt` |
 | `POST /api/v1/dms/auth/ssh/session` | `AccessToken`, `ExpiresAt`, `TokenType` |
+
+Challenge requests accept either the existing `{ "KeyId": "<registration-id>" }` input or `{ "PublicKey": "<OpenSSH public key>" }`. Public-key lookup requires exactly one verified, unrevoked registration; no match returns 401, and multiple matches return 409 without listing accounts or registration IDs. Clients can disambiguate by providing both `KeyId` and `PublicKey`; the selected registration must match that public key. This lookup does not authenticate the caller: session exchange still requires a valid signature. The SDK provides `ChallengeByPublicKeyAsync` alongside the existing ID-based method. Public-key lookup requires an updated Controller; clients do not fall back to API keys on older servers.
 
 Responses are not cached. Anonymous authentication requests are limited to 12 per source IP per minute and four concurrent requests across the Controller process. Each key may have up to five unexpired challenges, with at most three verification attempts per challenge. Review trusted forwarding configuration when deploying behind a proxy; do not trust client-supplied forwarding headers without validating the proxy boundary.
 
