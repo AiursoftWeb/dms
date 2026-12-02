@@ -232,8 +232,18 @@ namespace Aiursoft.DMS.Sqlite.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("Decision", "CreatedAt");
+
+                    b.HasIndex("Decision", "ExpiresAt");
+
                     b.HasIndex("RequesterId", "ClientRequestId")
                         .IsUnique();
+
+                    b.HasIndex("RequesterId", "CreatedAt");
+
+                    b.HasIndex("ApproverId", "Automatic", "DecidedAt");
 
                     b.ToTable("Lockboxes");
                 });
@@ -604,6 +614,10 @@ namespace Aiursoft.DMS.Sqlite.Migrations
                     b.HasIndex("MachineId", "CreatedAt");
 
                     b.HasIndex("RequesterId", "CreatedAt");
+
+                    b.HasIndex("Definition", "State", "StartedAt");
+
+                    b.HasIndex("MachineId", "ScheduleId", "ScheduledAt");
 
                     b.HasIndex("State", "MachineId", "IsMachineTask");
 

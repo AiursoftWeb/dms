@@ -21,11 +21,12 @@ public sealed class EnrollmentService(TemplateDbContext db, AccessService access
         await db.SaveChangesAsync(); return new IssuedJoinKey(Summary(key), raw);
     });
 
-    public Task<List<JoinKeySummary>> KeysAsync(string actor) => gate.RunAsync(async () =>
+    public async Task<List<JoinKeySummary>> KeysAsync(string actor)
     {
         var keys = await db.JoinKeys.AsNoTracking().NotCacheable().OrderBy(k => k.CreatedAt).ToListAsync();
-        access.Audit(actor, "key.join.list"); await db.SaveChangesAsync(); return keys.Select(Summary).ToList();
-    });
+        await access.AuditReadAsync(actor, "key.join.list");
+        return keys.Select(Summary).ToList();
+    }
 
     public Task<JoinKeySummary> RevokeAsync(string actor, Guid id) => gate.RunAsync(async () =>
     {
@@ -33,14 +34,15 @@ public sealed class EnrollmentService(TemplateDbContext db, AccessService access
         key.Revoked = true; access.Audit(actor, "key.join.revoke", id); await db.SaveChangesAsync(); return Summary(key);
     });
 
-    public Task<List<EnrollmentStatus>> ListAsync(string actor) => gate.RunAsync(async () =>
+    public async Task<List<EnrollmentStatus>> ListAsync(string actor)
     {
-        var items = await db.AgentEnrollments.NotCacheable().Include(e => e.JoinKey).Include(e => e.Lockbox)
+        var items = await db.AgentEnrollments.AsNoTracking().NotCacheable().Include(e => e.JoinKey).Include(e => e.Lockbox)
             .OrderBy(e => e.CreatedAt).ToListAsync();
         var result = new List<EnrollmentStatus>();
         foreach (var item in items) result.Add(await StatusCoreAsync(item));
-        access.Audit(actor, "enrollment.list"); await db.SaveChangesAsync(); return result;
-    });
+        await access.AuditReadAsync(actor, "enrollment.list");
+        return result;
+    }
 
     public Task<EnrollmentStatus> SubmitAsync(Guid keyId, EnrollmentInput input) => gate.RunAsync(() =>
         db.Database.CreateExecutionStrategy().ExecuteAsync(() => SubmitTransactionalAsync(keyId, input)));
@@ -79,12 +81,12 @@ public sealed class EnrollmentService(TemplateDbContext db, AccessService access
         await db.SaveChangesAsync(); await transaction.CommitAsync(); return await StatusCoreAsync(item);
     }
 
-    public Task<EnrollmentStatus> StatusAsync(Guid id) => gate.RunAsync(async () =>
+    public async Task<EnrollmentStatus> StatusAsync(Guid id)
     {
-        var item = await db.AgentEnrollments.NotCacheable().Include(e => e.JoinKey).Include(e => e.Lockbox).SingleOrDefaultAsync(e => e.Id == id)
+        var item = await db.AgentEnrollments.AsNoTracking().NotCacheable().Include(e => e.JoinKey).Include(e => e.Lockbox).SingleOrDefaultAsync(e => e.Id == id)
             ?? throw new DmsException(404, "Enrollment not found.");
         return await StatusCoreAsync(item);
-    });
+    }
 
     private async Task<EnrollmentStatus> StatusCoreAsync(AgentEnrollment item)
     {

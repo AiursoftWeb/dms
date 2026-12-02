@@ -64,6 +64,9 @@ public class Startup : IWebStartup
         services.AddSingleton<Services.Dms.AgentSessions>();
         services.AddSingleton<Services.Dms.TraceStore>();
         services.AddSingleton<Services.Dms.DmsArtifactStore>();
+        services.AddSingleton<Services.Dms.ReadAuditBuffer>();
+        services.AddSingleton<Services.Dms.PersonalApiKeyUsageTracker>();
+        services.AddSingleton<Services.Dms.EligibleApproversCache>();
         services.AddScoped<Services.Dms.DmsArtifactAccess>();
         services.AddScoped<Services.Dms.PersonalSshKeys>();
         services.AddScoped<Services.Dms.AccessService>();
@@ -87,6 +90,8 @@ public class Startup : IWebStartup
         services.AddHostedService<Services.Dms.WorkflowScheduler>();
         services.AddHostedService<Services.Dms.LockboxExpiryService>();
         services.AddHostedService<Services.Dms.TraceFlushService>();
+        services.AddHostedService<Services.Dms.AuditLogFlushService>();
+        services.AddHostedService<Services.Dms.PersonalApiKeyUsageFlushService>();
         services.AddOptions<Services.Dms.LockboxEmailOptions>().BindConfiguration("Dms:LockboxEmail")
             .Validate(options => options.IsValid(), "Configure a valid SMTP host, port, sender, and HTTPS Controller origin for Lockbox mail.")
             .ValidateOnStart();

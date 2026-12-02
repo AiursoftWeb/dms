@@ -22,9 +22,51 @@ public sealed class JournalTask
     internal bool HasRecords;
     internal long ReclaimableBytes;
     internal long PendingBytes;
+    internal DateTime LastModifiedUtc = DateTime.UtcNow;
     internal readonly Queue<int> EventSizes = new();
 
     internal JournalTask Copy() => (JournalTask)MemberwiseClone();
+
+    internal JournalTask DeepCopy(int pendingLimit)
+    {
+        var pending = new Queue<WorkflowEvent>(Math.Min(Pending.Count, pendingLimit));
+        var count = 0;
+        foreach (var item in Pending)
+        {
+            if (count >= pendingLimit) break;
+            pending.Enqueue(CloneEvent(item));
+            count++;
+        }
+        return new JournalTask
+        {
+            Schedule = Schedule,
+            Id = Id,
+            Definition = Definition,
+            Input = Input,
+            Version = Version,
+            State = State,
+            Sequence = Sequence,
+            Pending = pending,
+            ScheduledUpgradeRelease = ScheduledUpgradeRelease,
+            Lockbox = Lockbox
+        };
+    }
+
+    private static WorkflowEvent CloneEvent(WorkflowEvent source) => new()
+    {
+        Version = source.Version,
+        Input = source.Input,
+        Sequence = source.Sequence,
+        WorkflowId = source.WorkflowId,
+        ParentId = source.ParentId,
+        Definition = source.Definition,
+        State = source.State,
+        IsTrace = source.IsTrace,
+        Source = source.Source,
+        Message = source.Message,
+        Result = source.Result,
+        Time = source.Time
+    };
 
     internal void AddEvent(WorkflowEvent item, int size)
     {
@@ -52,11 +94,14 @@ public sealed partial class TaskJournal : IDisposable
 {
     private const int CaughtUpJournalBytes = 64 * 1024;
     private const int CheckpointThresholdBytes = 256 * 1024;
+    internal static readonly TimeSpan DefaultRetention = TimeSpan.FromDays(7);
     public Guid InstallationId { get; }
     private readonly string _path;
     private readonly object _gate = new();
     private readonly FileStream _lock;
     private readonly Dictionary<Guid, JournalTask> _tasks;
+    private readonly HashSet<Guid> _activeTaskIds = [];
+    private readonly Dictionary<string, List<JournalTask>> _scheduledTasks = new(StringComparer.Ordinal);
 
     public TaskJournal(string path)
     {
@@ -77,16 +122,23 @@ public sealed partial class TaskJournal : IDisposable
                 SyncDirectory();
             }
             _tasks = Directory.EnumerateFiles(_path, "*.json").Select(ReadTask).ToDictionary(t => t.Id);
-            foreach (var task in _tasks.Values.Where(t => t.State is RunState.Running or RunState.CancelRequested))
+            foreach (var task in _tasks.Values)
             {
-                if (task.State == RunState.Running && task.Definition == ScheduledAgentUpgradeWorkflow.DefinitionName && task.Schedule != null &&
-                    task.ScheduledUpgradeRelease == null)
+                if (task.State is RunState.Running or RunState.CancelRequested)
                 {
-                    SaveState(task, RunState.Accepted);
-                    continue;
+                    if (task.State == RunState.Running && task.Definition == ScheduledAgentUpgradeWorkflow.DefinitionName && task.Schedule != null &&
+                        task.ScheduledUpgradeRelease == null)
+                    {
+                        SaveState(task, RunState.Accepted);
+                    }
+                    else
+                    {
+                        Append(task, new WorkflowEvent { WorkflowId = task.Id, Definition = task.Definition, State = RunState.NeedsVerification });
+                    }
                 }
-                Append(task, new WorkflowEvent { WorkflowId = task.Id, Definition = task.Definition, State = RunState.NeedsVerification });
+                TrackTask(task);
             }
+            PruneCompletedCore(DateTime.UtcNow, DefaultRetention);
         }
         catch { _lock.Dispose(); throw; }
     }
@@ -96,28 +148,135 @@ public sealed partial class TaskJournal : IDisposable
     internal IReadOnlyList<JournalTask> Snapshot(bool activeOnly, int pendingLimit)
     {
         lock (_gate)
-            return _tasks.Values.Where(t => !activeOnly || !t.State.Terminal() || t.Pending.Count > 0).Select(task =>
+        {
+            if (activeOnly)
             {
-                var copy = task.Copy();
-                if (copy.Pending.Count > pendingLimit) copy.Pending = new Queue<WorkflowEvent>(task.Pending.Take(pendingLimit));
-                return JsonSerializer.Deserialize<JournalTask>(JsonSerializer.SerializeToUtf8Bytes(copy))!;
-            }).ToList();
+                var result = new List<JournalTask>(_activeTaskIds.Count);
+                foreach (var id in _activeTaskIds)
+                {
+                    if (_tasks.TryGetValue(id, out var task))
+                        result.Add(task.DeepCopy(pendingLimit));
+                }
+                return result;
+            }
+            var all = new List<JournalTask>(_tasks.Count);
+            foreach (var task in _tasks.Values)
+                all.Add(task.DeepCopy(pendingLimit));
+            return all;
+        }
+    }
+
+    internal RunState? GetState(Guid id)
+    {
+        lock (_gate) return _tasks.TryGetValue(id, out var task) ? task.State : null;
     }
 
     internal (int Active, int Pending) Counts()
     {
-        lock (_gate) return (_tasks.Values.Count(t => !t.State.Terminal()), _tasks.Values.Sum(t => t.Pending.Count));
+        lock (_gate)
+        {
+            var active = 0;
+            var pending = 0;
+            foreach (var id in _activeTaskIds)
+            {
+                if (!_tasks.TryGetValue(id, out var task)) continue;
+                if (!task.State.Terminal()) active++;
+                pending += task.Pending.Count;
+            }
+            return (active, pending);
+        }
     }
 
     internal bool BlocksAgentUpgrade(Guid except)
     {
         // Historical verification survives the Agent restart. A lifecycle helper can
         // still act outside the Agent process, so its uncertain outcome blocks maintenance.
-        lock (_gate) return _tasks.Values.Any(task => task.Id != except &&
-            (task.State is RunState.Running or RunState.CancelRequested ||
-             task.State == RunState.NeedsVerification &&
-             (task.Definition is WorkflowNames.AgentUpgrade or ScheduledAgentUpgradeWorkflow.DefinitionName ||
-              task.Definition == OperationsWorkflows.SystemReboot.Name || task.Definition == OperationsWorkflows.SystemPoweroff.Name)));
+        lock (_gate)
+        {
+            foreach (var id in _activeTaskIds)
+            {
+                if (id == except || !_tasks.TryGetValue(id, out var task)) continue;
+                if (task.State is RunState.Running or RunState.CancelRequested ||
+                    (task.State == RunState.NeedsVerification &&
+                     (task.Definition is WorkflowNames.AgentUpgrade or ScheduledAgentUpgradeWorkflow.DefinitionName ||
+                      task.Definition == OperationsWorkflows.SystemReboot.Name ||
+                      task.Definition == OperationsWorkflows.SystemPoweroff.Name)))
+                    return true;
+            }
+            return false;
+        }
+    }
+
+    public int PruneCompleted(DateTime utcNow, TimeSpan? retention = null)
+    {
+        if (utcNow.Kind != DateTimeKind.Utc) throw new ArgumentException("Prune time must be UTC.", nameof(utcNow));
+        var effectiveRetention = retention ?? DefaultRetention;
+        ArgumentOutOfRangeException.ThrowIfLessThan(effectiveRetention, TimeSpan.Zero);
+        lock (_gate)
+        {
+            EnsureWritable();
+            return PruneCompletedCore(utcNow, effectiveRetention);
+        }
+    }
+
+    private int PruneCompletedCore(DateTime utcNow, TimeSpan retention)
+    {
+        var cutoff = utcNow - retention;
+        // Always retain the latest occurrence per ScheduleId so cron deduplication survives pruning and restarts.
+        var latestBySchedule = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        foreach (var (scheduleId, list) in _scheduledTasks)
+        {
+            JournalTask? latest = null;
+            foreach (var candidate in list)
+            {
+                if (latest == null || candidate.Schedule!.ScheduledAt > latest.Schedule!.ScheduledAt)
+                    latest = candidate;
+            }
+            if (latest != null)
+                latestBySchedule[scheduleId] = latest.Id;
+        }
+
+        List<JournalTask>? toRemove = null;
+        foreach (var task in _tasks.Values)
+        {
+            if (!task.State.Terminal() || task.Pending.Count > 0) continue;
+            if (task.LastModifiedUtc >= cutoff) continue;
+            if (task.Schedule != null &&
+                latestBySchedule.TryGetValue(task.Schedule.ScheduleId, out var keepId) &&
+                keepId == task.Id)
+                continue;
+            toRemove ??= [];
+            toRemove.Add(task);
+        }
+
+        if (toRemove is not { Count: > 0 }) return 0;
+
+        var deletedFiles = false;
+        foreach (var task in toRemove)
+        {
+            var file = Path.Combine(_path, $"{task.Id:N}.json");
+            if (File.Exists(file))
+            {
+                File.Delete(file);
+                deletedFiles = true;
+            }
+            var temp = file + ".tmp";
+            if (File.Exists(temp)) File.Delete(temp);
+            _tasks.Remove(task.Id);
+            _activeTaskIds.Remove(task.Id);
+            if (task.Schedule != null && _scheduledTasks.TryGetValue(task.Schedule.ScheduleId, out var list))
+            {
+                list.Remove(task);
+                if (list.Count == 0) _scheduledTasks.Remove(task.Schedule.ScheduleId);
+            }
+        }
+
+        if (deletedFiles)
+        {
+            try { SyncDirectory(); }
+            catch { _faulted = true; throw; }
+        }
+        return toRemove.Count;
     }
 
     internal void SetScheduledUpgradeRelease(Guid taskId, AgentRelease release)
@@ -139,12 +298,16 @@ public sealed partial class TaskJournal : IDisposable
     {
         lock (_gate)
         {
-            var previous = _tasks.Values.Where(t => t.Schedule?.ScheduleId == occurrence.ScheduleId).ToArray();
-            if (previous.Any(t => !t.State.Terminal() && !(reconcileAfterInterruption && t.State == RunState.NeedsVerification))) return null;
-            // A startup run consumes its minute too. Repeated ticks/restarts never replay that occurrence.
-            if (previous.Any(t => t.Schedule!.ScheduledAt >= occurrence.ScheduledAt)) return null;
+            if (_scheduledTasks.TryGetValue(occurrence.ScheduleId, out var previous))
+            {
+                if (previous.Any(t => !t.State.Terminal() && !(reconcileAfterInterruption && t.State == RunState.NeedsVerification))) return null;
+                // A startup run consumes its minute too. Repeated ticks/restarts never replay that occurrence.
+                if (previous.Any(t => t.Schedule!.ScheduledAt >= occurrence.ScheduledAt)) return null;
+            }
             var task = new JournalTask { Id = Guid.NewGuid(), Definition = definition, Version = version, Schedule = occurrence };
-            Save(task); _tasks.Add(task.Id, task);
+            Save(task);
+            _tasks.Add(task.Id, task);
+            TrackTask(task);
             return task;
         }
     }
@@ -155,7 +318,9 @@ public sealed partial class TaskJournal : IDisposable
         {
             if (FindExistingTask(message) != null) return;
             var task = new JournalTask { Id = message.TaskId, Definition = message.Definition, Input = message.Input, Version = message.Version, Lockbox = message.Lockbox };
-            Save(task); _tasks.Add(task.Id, task);
+            Save(task);
+            _tasks.Add(task.Id, task);
+            TrackTask(task);
         }
     }
 
@@ -165,6 +330,7 @@ public sealed partial class TaskJournal : IDisposable
         {
             var task = FindExistingTask(message);
             if (task != null && task.State != RunState.Accepted) return false;
+            var isNew = task == null;
             task ??= new JournalTask { Id = message.TaskId, Definition = message.Definition, Input = message.Input, Version = message.Version, Lockbox = message.Lockbox };
             Append(task, new WorkflowEvent
             {
@@ -172,7 +338,8 @@ public sealed partial class TaskJournal : IDisposable
                 State = RunState.Failed,
                 Result = JsonSerializer.Serialize(new { ErrorCode = "UnsupportedWorkflow", Error = reason })
             });
-            _tasks.TryAdd(task.Id, task);
+            if (isNew) _tasks.TryAdd(task.Id, task);
+            TrackTask(task);
             return true;
         }
     }
@@ -191,13 +358,19 @@ public sealed partial class TaskJournal : IDisposable
         {
             if (!_tasks.TryGetValue(id, out var task) || task.State != RunState.Accepted) return null;
             SaveState(task, RunState.Running); // Persist before any side effect.
+            UpdateActiveIndex(task);
             return task;
         }
     }
 
     public Task ReportAsync(Guid taskId, WorkflowEvent item)
     {
-        lock (_gate) Append(_tasks[taskId], item);
+        lock (_gate)
+        {
+            var task = _tasks[taskId];
+            Append(task, item);
+            UpdateActiveIndex(task);
+        }
         return Task.CompletedTask;
     }
 
@@ -240,6 +413,7 @@ public sealed partial class TaskJournal : IDisposable
                 Save(task, checkpoint);
                 task.Confirm(sequence);
                 task.ReclaimableBytes = 0;
+                UpdateActiveIndex(task);
                 return;
             }
             var ack = JsonSerializer.SerializeToUtf8Bytes(sequence);
@@ -248,6 +422,7 @@ public sealed partial class TaskJournal : IDisposable
             task.ReclaimableBytes += ack.Length + 2;
             // Bound obsolete prefixes without rewriting a large suffix on every acknowledgement.
             if (task.ReclaimableBytes >= CheckpointThresholdBytes && task.ReclaimableBytes >= task.PendingBytes) Save(task);
+            UpdateActiveIndex(task);
         }
     }
 
@@ -257,6 +432,7 @@ public sealed partial class TaskJournal : IDisposable
         {
             if (!_tasks.TryGetValue(id, out var task) || task.State != RunState.Accepted) return false;
             Append(task, new WorkflowEvent { WorkflowId = id, Definition = task.Definition, State = RunState.Cancelled });
+            UpdateActiveIndex(task);
             return true;
         }
     }
@@ -267,6 +443,29 @@ public sealed partial class TaskJournal : IDisposable
         checkpoint.State = state;
         Save(task, checkpoint);
         task.State = state;
+    }
+
+    private void TrackTask(JournalTask task)
+    {
+        UpdateActiveIndex(task);
+        if (task.Schedule != null)
+        {
+            if (!_scheduledTasks.TryGetValue(task.Schedule.ScheduleId, out var list))
+            {
+                list = [];
+                _scheduledTasks[task.Schedule.ScheduleId] = list;
+            }
+            if (!list.Contains(task))
+                list.Add(task);
+        }
+    }
+
+    private void UpdateActiveIndex(JournalTask task)
+    {
+        if (!task.State.Terminal() || task.Pending.Count > 0)
+            _activeTaskIds.Add(task.Id);
+        else
+            _activeTaskIds.Remove(task.Id);
     }
 
     public void Dispose()

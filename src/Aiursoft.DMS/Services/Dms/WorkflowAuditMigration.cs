@@ -1,8 +1,11 @@
+using System.Collections.Concurrent;
+
 namespace Aiursoft.DMS.Services.Dms;
 
 public sealed partial class TraceDatabase
 {
     private static readonly SemaphoreSlim AuditSchemaGate = new(1, 1);
+    private static readonly ConcurrentDictionary<string, byte> InitializedAuditSchemas = new(StringComparer.Ordinal);
     private const string AuditColumns = "EventId, ControllerSequence, Kind, OccurredAt, RecordedAt, WorkflowId, RootWorkflowId, ParentWorkflowId, LockboxId, Location, MachineId, InstallationId, Definition, Version, RequesterId, ApproverId, AutomaticApproval, RequestedRisk, RequestedDefinition, RequestedVersion, Decision, DecidedAt, PreviousState, State";
     private const string AuditSchema = """
         (EventId String, ControllerSequence Int64, Kind String,
@@ -16,6 +19,11 @@ public sealed partial class TraceDatabase
          TargetMachineIds Array(String) DEFAULT [])
         ENGINE = ReplacingMergeTree ORDER BY (ifNull(LockboxId, ''), EventId)
         """;
+
+    public Task EnsureAuditInitializedAsync(CancellationToken token = default) =>
+        InitializedAuditSchemas.ContainsKey(_connectionKey) ? Task.CompletedTask : InitializeAuditAsync(token);
+
+    internal void InvalidateAuditSchemaCache() => InitializedAuditSchemas.TryRemove(_connectionKey, out _);
 
     // One Controller owns this database. Its old process must be stopped before upgrading.
     // EXCHANGE is the commit point: interruption before it recopies the original; after it only cleanup remains.
@@ -38,6 +46,7 @@ public sealed partial class TraceDatabase
                     await ExecuteAsync("DROP TABLE DmsWorkflowAuditMigration SYNC");
                 }
                 await ExecuteAsync(targetColumn);
+                InitializedAuditSchemas[_connectionKey] = 0;
                 return;
             }
             var engine = Convert.ToString(await ScalarAsync("SELECT engine FROM system.databases WHERE name = currentDatabase()"));
@@ -55,6 +64,7 @@ public sealed partial class TraceDatabase
             await ExecuteAsync("EXCHANGE TABLES DmsWorkflowAudit AND DmsWorkflowAuditMigration");
             await ExecuteAsync("DROP TABLE DmsWorkflowAuditMigration SYNC");
             await ExecuteAsync(targetColumn);
+            InitializedAuditSchemas[_connectionKey] = 0;
 
             async Task ExecuteAsync(string sql)
             {

@@ -1,6 +1,7 @@
 using Aiursoft.DMS.Workflows;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Entities;
+using EFCoreSecondLevelCacheInterceptor;
 using Microsoft.EntityFrameworkCore;
 
 namespace Aiursoft.DMS.Services.Dms;
@@ -9,12 +10,12 @@ public sealed class AgentEvents(TemplateDbContext db, ControllerGate gate, Trace
 {
     internal static readonly TimeSpan HelloPersistInterval = TimeSpan.FromSeconds(10);
 
-    public Task<AgentMessage?> HandleAsync(Guid machineId, AgentSession session, AgentMessage message)
+    public async Task<AgentMessage?> HandleAsync(Guid machineId, AgentSession session, AgentMessage message)
     {
         if (message.Kind == "hello")
         {
             if (message.Version.Length > 100)
-                return Task.FromException<AgentMessage?>(new DmsException(400, "Invalid Agent version."));
+                throw new DmsException(400, "Invalid Agent version.");
             if (session.Ready
                 && session.InstallationId == message.InstallationId
                 && string.Equals(session.AgentVersion, message.Version, StringComparison.Ordinal)
@@ -22,14 +23,45 @@ public sealed class AgentEvents(TemplateDbContext db, ControllerGate gate, Trace
             {
                 var elapsed = DateTime.UtcNow - persisted;
                 if (elapsed >= TimeSpan.Zero && elapsed < HelloPersistInterval)
-                    return Task.FromResult<AgentMessage?>(null);
+                    return null;
             }
         }
 
-        return HandleGatedAsync(machineId, session, message);
+        // Write durable trace spool files outside ControllerGate so disk fsync never stalls unrelated API or scheduling work.
+        var traceEnqueued = false;
+        if (session.Ready && message.Kind == "event" && message.Event is { IsTrace: true } traceItem)
+        {
+            if (traceItem.Message.Length > 32768 || traceItem.Result.Length > 32768 || traceItem.Input.Length > 24000)
+                throw new DmsException(400, "Event exceeds the size limit.");
+
+            var machine = await db.Machines.AsNoTracking().NotCacheable().SingleOrDefaultAsync(m => m.Id == machineId);
+            if (machine != null && !machine.Disabled && machine.KeyHash == session.KeyHash)
+            {
+                var task = await db.WorkflowRuns.AsNoTracking().NotCacheable()
+                    .SingleOrDefaultAsync(r => r.Id == message.TaskId && r.MachineId == machineId && r.IsMachineTask);
+                if (task != null)
+                {
+                    if (traceItem.Sequence <= task.LastSequence)
+                        return new AgentMessage { Kind = "ack", TaskId = task.Id, Sequence = task.LastSequence };
+                    if (traceItem.Sequence == task.LastSequence + 1)
+                    {
+                        var run = await db.WorkflowRuns.AsNoTracking().NotCacheable()
+                            .SingleOrDefaultAsync(r => r.Id == traceItem.WorkflowId);
+                        if (run != null && run.RootId == task.RootId && run.MachineId == machineId &&
+                            await BelongsToTaskAsync(run, task.Id, noTracking: true))
+                        {
+                            traces.Enqueue(task.Id, traceItem, run);
+                            traceEnqueued = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return await HandleGatedAsync(machineId, session, message, traceEnqueued);
     }
 
-    private Task<AgentMessage?> HandleGatedAsync(Guid machineId, AgentSession session, AgentMessage message) => gate.RunAsync<AgentMessage?>(async () =>
+    private Task<AgentMessage?> HandleGatedAsync(Guid machineId, AgentSession session, AgentMessage message, bool traceAlreadyEnqueued) => gate.RunAsync<AgentMessage?>(async () =>
     {
         var machine = await db.Machines.SingleAsync(m => m.Id == machineId);
         if (machine.Disabled || machine.KeyHash != session.KeyHash) throw new DmsException(403, "Agent Key was revoked.");
@@ -129,7 +161,11 @@ public sealed class AgentEvents(TemplateDbContext db, ControllerGate gate, Trace
         if (run.RootId != task.RootId || run.MachineId != machineId || !await BelongsToTaskAsync(run, task.Id))
             throw new DmsException(403, "Event is outside this task's subtree.");
         if (item.Message.Length > 32768 || item.Result.Length > 32768 || item.Input.Length > 24000) throw new DmsException(400, "Event exceeds the size limit.");
-        if (item.IsTrace) traces.Enqueue(task.Id, item, run);
+        if (item.IsTrace)
+        {
+            if (!traceAlreadyEnqueued)
+                traces.Enqueue(task.Id, item, run);
+        }
         else
         {
             if (item.State is not (RunState.Running or RunState.Succeeded or RunState.Failed or RunState.Cancelled or RunState.Warning or RunState.NeedsVerification))
@@ -152,14 +188,15 @@ public sealed class AgentEvents(TemplateDbContext db, ControllerGate gate, Trace
         return new AgentMessage { Kind = "ack", TaskId = task.Id, Sequence = item.Sequence };
     });
 
-    private async Task<bool> BelongsToTaskAsync(WorkflowRun run, Guid taskId)
+    private async Task<bool> BelongsToTaskAsync(WorkflowRun run, Guid taskId, bool noTracking = false)
     {
         var seen = new HashSet<Guid>();
         while (seen.Add(run.Id))
         {
             if (run.Id == taskId) return true;
             if (run.IsMachineTask || run.ParentId == null) return false;
-            var parent = await db.WorkflowRuns.SingleOrDefaultAsync(r => r.Id == run.ParentId);
+            var query = noTracking ? db.WorkflowRuns.AsNoTracking().NotCacheable() : db.WorkflowRuns.AsQueryable();
+            var parent = await query.SingleOrDefaultAsync(r => r.Id == run.ParentId);
             if (parent == null) return false;
             run = parent;
         }

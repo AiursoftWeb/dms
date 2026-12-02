@@ -49,8 +49,7 @@ public sealed class FilesystemListResults(TemplateDbContext db, AccessService ac
             results.Add(new MachineFilesystemListResult(machineId, child.Name ?? machineId.ToString(),
                 task.Id, task.State, result?.Complete, entries));
         }
-        access.Audit(actor, "operation.result", id);
-        await db.SaveChangesAsync(token);
+        await access.AuditReadAsync(actor, "operation.result", id, token: token);
         return new FilesystemListResult(id, run.State, input.Path, results);
     }
 
@@ -62,7 +61,7 @@ public sealed class FilesystemListResults(TemplateDbContext db, AccessService ac
         if (entries != null || !archive.Enabled) return entries;
         try
         {
-            await archive.InitializeAsync();
+            await archive.EnsureTraceInitializedAsync(token);
             var archived = await archive.ReadDataAsync(id, MaxChunks + 1);
             return Decode(pending.Concat(archived));
         }

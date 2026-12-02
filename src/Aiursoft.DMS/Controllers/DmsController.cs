@@ -286,7 +286,7 @@ public class DmsController(TemplateDbContext db, AccessService access, WorkflowS
             query = query.Where(run => run.Definition == definition ||
                 (run.Definition == WorkflowNames.Batch && run.LockboxId.HasValue && matching.Contains(run.LockboxId.Value)));
         }
-        var items = await query.OrderByDescending(run => run.CreatedAt).ThenBy(run => run.Id)
+        var items = await query.OrderByDescending(run => run.CreatedAt).ThenByDescending(run => run.Id)
             .Skip(page * 50).Take(51).NotCacheable().ToListAsync();
         var runs = items.Take(50).ToList();
         var boxIds = runs.Where(run => run.Definition == WorkflowNames.Batch).Select(run => run.LockboxId).OfType<Guid>().Distinct().ToArray();

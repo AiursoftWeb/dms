@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Globalization;
 using System.Text.Json;
@@ -27,7 +28,10 @@ public sealed class TraceEntry
 public sealed partial class TraceDatabase : ClickhouseDbContext
 {
     private static readonly SemaphoreSlim TraceSchemaGate = new(1, 1);
+    private static readonly ConcurrentDictionary<string, byte> InitializedTraceSchemas = new(StringComparer.Ordinal);
     private readonly int _retentionDays;
+    private readonly string _connectionKey;
+    private readonly string _traceSchemaKey;
 
     public TraceDatabase(IConfiguration configuration) : this(
         configuration.GetSection("Dms:Clickhouse").Get<ClickhouseOptions>() ?? new ClickhouseOptions()) { }
@@ -36,16 +40,27 @@ public sealed partial class TraceDatabase : ClickhouseDbContext
     {
         ArgumentOutOfRangeException.ThrowIfNegative(options.RetentionDays);
         _retentionDays = options.RetentionDays;
+        _connectionKey = options.ConnectionString;
+        _traceSchemaKey = $"{_connectionKey}|{_retentionDays.ToString(CultureInfo.InvariantCulture)}";
     }
 
     public override Task SaveChangesAsync() => Task.CompletedTask;
+
+    public Task EnsureTraceInitializedAsync(CancellationToken token = default) =>
+        InitializedTraceSchemas.ContainsKey(_traceSchemaKey) ? Task.CompletedTask : InitializeAsync(token);
+
+    internal void InvalidateTraceSchemaCache() => InitializedTraceSchemas.TryRemove(_traceSchemaKey, out _);
 
     public async Task InitializeAsync(CancellationToken token = default)
     {
         var connection = await GetConnection();
         var ttl = $"toDateTime(Time) + toIntervalDay({_retentionDays.ToString(CultureInfo.InvariantCulture)})";
         var (currentTtl, metadataColumns) = await ReadTraceSchemaAsync(connection, token);
-        if (metadataColumns == 3 && (_retentionDays == 0 || currentTtl == ttl)) return;
+        if (metadataColumns == 3 && (_retentionDays == 0 || currentTtl == ttl))
+        {
+            InitializedTraceSchemas[_traceSchemaKey] = 0;
+            return;
+        }
 
         // Concurrent first reads and the worker can discover the same legacy table.
         // Only one of them should schedule a TTL mutation across existing parts.
@@ -60,12 +75,14 @@ public sealed partial class TraceDatabase : ClickhouseDbContext
                         Source String, Message String, Origin String DEFAULT 'Manual', Trigger String DEFAULT 'ManualRequest', ScheduleId Nullable(String))
                     ENGINE = ReplacingMergeTree ORDER BY (WorkflowId, EventId)
                     """ + (_retentionDays > 0 ? $" TTL {ttl}" : ""));
+                InitializedTraceSchemas[_traceSchemaKey] = 0;
                 return;
             }
             if (metadataColumns < 3)
                 await ExecuteAsync("ALTER TABLE DmsWorkflowTrace ADD COLUMN IF NOT EXISTS Origin String DEFAULT 'Manual', ADD COLUMN IF NOT EXISTS Trigger String DEFAULT 'ManualRequest', ADD COLUMN IF NOT EXISTS ScheduleId Nullable(String)");
             if (_retentionDays > 0 && currentTtl != ttl)
                 await ExecuteAsync($"ALTER TABLE DmsWorkflowTrace MODIFY TTL {ttl}");
+            InitializedTraceSchemas[_traceSchemaKey] = 0;
         }
         finally { TraceSchemaGate.Release(); }
 
@@ -92,44 +109,74 @@ public sealed partial class TraceDatabase : ClickhouseDbContext
 
     public async Task InsertAsync(IReadOnlyList<TraceEntry> entries, CancellationToken token)
     {
-        var connection = await GetConnection();
-        using var copy = new ClickHouseBulkCopy(connection)
+        try
         {
-            DestinationTableName = "DmsWorkflowTrace",
-            ColumnNames = ["EventId", "WorkflowId", "Time", "Source", "Message", "Origin", "Trigger", "ScheduleId"],
-            BatchSize = entries.Count
-        };
-        await copy.InitAsync();
-        await copy.WriteToServerAsync(entries.Select(item => new[] {
-            item.EventId, item.WorkflowId, item.Time, item.Source, item.Message, item.Origin.ToString(),
-            item.Trigger.ToString(), (object?)item.ScheduleId ?? DBNull.Value
-        }), token);
+            var connection = await GetConnection();
+            using var copy = new ClickHouseBulkCopy(connection)
+            {
+                DestinationTableName = "DmsWorkflowTrace",
+                ColumnNames = ["EventId", "WorkflowId", "Time", "Source", "Message", "Origin", "Trigger", "ScheduleId"],
+                BatchSize = entries.Count
+            };
+            await copy.InitAsync();
+            await copy.WriteToServerAsync(entries.Select(item => new[] {
+                item.EventId, item.WorkflowId, item.Time, item.Source, item.Message, item.Origin.ToString(),
+                item.Trigger.ToString(), (object?)item.ScheduleId ?? DBNull.Value
+            }), token);
+        }
+        catch
+        {
+            InvalidateTraceSchemaCache();
+            throw;
+        }
     }
 
     public const int PageSize = 200;
 
-    public Task<IReadOnlyList<TraceEntry>> ReadAsync(string[] workflowIds, int skip, int limit = PageSize) => QueryAsync(
-        """
-        SELECT EventId, WorkflowId, Time, Source, Message, Origin, Trigger, ScheduleId
-        FROM DmsWorkflowTrace FINAL
-        WHERE WorkflowId IN {workflows:Array(String)}
-        ORDER BY Time, EventId, WorkflowId
-        LIMIT {limit:UInt32} OFFSET {skip:UInt32}
-        """,
-        r => new TraceEntry { EventId = r.GetString(0), WorkflowId = r.GetString(1), Time = r.GetDateTime(2), Source = r.GetString(3), Message = r.GetString(4),
-            Origin = Enum.Parse<WorkflowOrigin>(r.GetString(5)), Trigger = Enum.Parse<WorkflowTrigger>(r.GetString(6)), ScheduleId = r.IsDBNull(7) ? null : r.GetString(7) },
-        new Dictionary<string, object?> { ["workflows"] = workflowIds, ["limit"] = limit, ["skip"] = skip });
+    public async Task<IReadOnlyList<TraceEntry>> ReadAsync(string[] workflowIds, int skip, int limit = PageSize)
+    {
+        try
+        {
+            return await QueryAsync(
+                """
+                SELECT EventId, WorkflowId, Time, Source, Message, Origin, Trigger, ScheduleId
+                FROM DmsWorkflowTrace FINAL
+                WHERE WorkflowId IN {workflows:Array(String)}
+                ORDER BY Time, EventId, WorkflowId
+                LIMIT {limit:UInt32} OFFSET {skip:UInt32}
+                """,
+                r => new TraceEntry { EventId = r.GetString(0), WorkflowId = r.GetString(1), Time = r.GetDateTime(2), Source = r.GetString(3), Message = r.GetString(4),
+                    Origin = Enum.Parse<WorkflowOrigin>(r.GetString(5)), Trigger = Enum.Parse<WorkflowTrigger>(r.GetString(6)), ScheduleId = r.IsDBNull(7) ? null : r.GetString(7) },
+                new Dictionary<string, object?> { ["workflows"] = workflowIds, ["limit"] = limit, ["skip"] = skip });
+        }
+        catch
+        {
+            InvalidateTraceSchemaCache();
+            throw;
+        }
+    }
 
-    public Task<IReadOnlyList<TraceEntry>> ReadDataAsync(Guid workflowId, int limit) => QueryAsync(
-        """
-        SELECT EventId, Message
-        FROM DmsWorkflowTrace FINAL
-        WHERE WorkflowId = {workflow:String} AND Source = 'data'
-        ORDER BY EventId
-        LIMIT {limit:UInt32}
-        """,
-        reader => new TraceEntry { EventId = reader.GetString(0), Message = reader.GetString(1) },
-        new Dictionary<string, object?> { ["workflow"] = workflowId.ToString(), ["limit"] = limit });
+    public async Task<IReadOnlyList<TraceEntry>> ReadDataAsync(Guid workflowId, int limit)
+    {
+        try
+        {
+            return await QueryAsync(
+                """
+                SELECT EventId, Message
+                FROM DmsWorkflowTrace FINAL
+                WHERE WorkflowId = {workflow:String} AND Source = 'data'
+                ORDER BY EventId
+                LIMIT {limit:UInt32}
+                """,
+                reader => new TraceEntry { EventId = reader.GetString(0), Message = reader.GetString(1) },
+                new Dictionary<string, object?> { ["workflow"] = workflowId.ToString(), ["limit"] = limit });
+        }
+        catch
+        {
+            InvalidateTraceSchemaCache();
+            throw;
+        }
+    }
 }
 
 public sealed class TraceStore(IConfiguration configuration)
@@ -212,7 +259,7 @@ public sealed class TraceStore(IConfiguration configuration)
             }
         }
         if (entries.Count == 0) return false;
-        await database.InitializeAsync(token);
+        await database.EnsureTraceInitializedAsync(token);
         await database.InsertAsync(entries, token);
         // Only release durable files after ClickHouse confirms the entire batch.
         lock (_gate)
