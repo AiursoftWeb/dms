@@ -268,6 +268,20 @@ public sealed class BoxSecretFileTests
         Assert.IsNull(missingResult.RepositoryName);
         Assert.AreEqual(0, missingResult.TotalKeys);
 
+        // Ensure wire round-trip works under RespectRequiredConstructorParameters = true when RepositoryName is null,
+        // and also accepts legacy 1.48.0 agent payloads that omitted RepositoryName entirely.
+        var roundTripped = MachineWorkflows.BoxAuditSecretExpiry.ReadResult(
+            JsonSerializer.Serialize(missingResult));
+        Assert.IsFalse(roundTripped.HasBoxEnv);
+        Assert.IsNull(roundTripped.RepositoryName);
+        Assert.AreEqual(0, roundTripped.TotalKeys);
+
+        const string legacyNonBoxPayload = """{"HasBoxEnv":false,"ObservedAtUtc":"2026-12-02T01:00:00+00:00","TotalKeys":0,"ConfiguredKeys":0,"NeverExpiresCount":0,"DatedCount":0,"UnannotatedCount":0,"InvalidCount":0,"DatedKeys":[],"UnannotatedKeys":[],"InvalidKeys":[]}""";
+        var fromLegacy = MachineWorkflows.BoxAuditSecretExpiry.ReadResult(legacyNonBoxPayload);
+        Assert.IsFalse(fromLegacy.HasBoxEnv);
+        Assert.IsNull(fromLegacy.RepositoryName);
+        Assert.AreEqual(0, fromLegacy.TotalKeys);
+
         // 2. Box repo without .env.prod -> HasBoxEnv = false, RepositoryName present.
         var root = Directory.CreateTempSubdirectory("dms-box-audit-root-");
         try
