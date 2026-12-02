@@ -204,7 +204,7 @@ public sealed record BoxSecretAuditItem(
 
 public sealed record BoxSecretAuditResult(
     bool HasBoxEnv,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RepositoryName,
+    string? RepositoryName,
     DateTimeOffset ObservedAtUtc,
     int TotalKeys,
     int ConfiguredKeys,
@@ -214,7 +214,38 @@ public sealed record BoxSecretAuditResult(
     int InvalidCount,
     IReadOnlyList<BoxSecretAuditItem> DatedKeys,
     IReadOnlyList<string> UnannotatedKeys,
-    IReadOnlyList<string> InvalidKeys);
+    IReadOnlyList<string> InvalidKeys)
+{
+    [JsonConstructor]
+    public BoxSecretAuditResult(
+        bool hasBoxEnv,
+        DateTimeOffset observedAtUtc,
+        int totalKeys,
+        int configuredKeys,
+        int neverExpiresCount,
+        int datedCount,
+        int unannotatedCount,
+        int invalidCount,
+        IReadOnlyList<BoxSecretAuditItem> datedKeys,
+        IReadOnlyList<string> unannotatedKeys,
+        IReadOnlyList<string> invalidKeys,
+        string? repositoryName = null)
+        : this(
+            hasBoxEnv,
+            repositoryName,
+            observedAtUtc,
+            totalKeys,
+            configuredKeys,
+            neverExpiresCount,
+            datedCount,
+            unannotatedCount,
+            invalidCount,
+            datedKeys,
+            unannotatedKeys,
+            invalidKeys)
+    {
+    }
+}
 
 public sealed record BoxSecretSubmission(Guid MachineId, string Reason, BoxSetSecretInput Key, string Value)
 {
