@@ -54,6 +54,9 @@
   <data name="Bad Request" xml:space="preserve">
     <value>Pedido Inválido</value>
   </data>
+  <data name="Box secrets" xml:space="preserve">
+    <value>Segredos da Box</value>
+  </data>
   <data name="Change Avatar" xml:space="preserve">
     <value>Alterar Avatar</value>
   </data>

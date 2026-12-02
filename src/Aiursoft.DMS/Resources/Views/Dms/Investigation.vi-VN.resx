@@ -36,6 +36,9 @@
   <data name="Approver ID" xml:space="preserve">
     <value>ID người phê duyệt</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Tự động</value>
+  </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>Duyệt tự động</value>
   </data>
@@ -65,6 +68,9 @@
   </data>
   <data name="Machine ID" xml:space="preserve">
     <value>ID máy</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Thủ công</value>
   </data>
   <data name="More filters" xml:space="preserve">
     <value>Bộ lọc bổ sung</value>

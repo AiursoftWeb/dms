@@ -36,6 +36,9 @@
   <data name="Approver ID" xml:space="preserve">
     <value>รหัสผู้อนุมัติ</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>อัตโนมัติ</value>
+  </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>การอนุมัติอัตโนมัติ</value>
   </data>
@@ -65,6 +68,9 @@
   </data>
   <data name="Machine ID" xml:space="preserve">
     <value>รหัสเครื่อง</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>มือ</value>
   </data>
   <data name="More filters" xml:space="preserve">
     <value>ตัวกรองเพิ่มเติม</value>

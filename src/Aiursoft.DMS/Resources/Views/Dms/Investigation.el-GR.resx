@@ -36,6 +36,9 @@
   <data name="Approver ID" xml:space="preserve">
     <value>Αναγνωριστικός αριθμός εγκρίνου</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Αυτόματο</value>
+  </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>Αυτόματη έγκριση</value>
   </data>
@@ -62,6 +65,9 @@
   </data>
   <data name="Machine ID" xml:space="preserve">
     <value>Αναγνωριστικό μηχανής</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Χειροκίνητο</value>
   </data>
   <data name="More filters" xml:space="preserve">
     <value>Περισσότερα φίλτρα</value>

@@ -21,6 +21,9 @@
       <data name="Apply security baseline" xml:space="preserve">
     <value>보안 베이스라인 적용</value>
   </data>
+  <data name="Audit Box secret expiration" xml:space="preserve">
+    <value>Box 시크릿 만료 감사</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>SSH 리스 확인</value>
   </data>
@@ -47,6 +50,15 @@
   </data>
   <data name="Run an uploaded script" xml:space="preserve">
     <value>업로드된 스크립트 실행</value>
+  </data>
+  <data name="Scheduled Box secret expiration audit" xml:space="preserve">
+    <value>예약된 Box 시크릿 만료 감사</value>
+  </data>
+  <data name="Set Box secret" xml:space="preserve">
+    <value>Box 시크릿 설정</value>
+  </data>
+  <data name="Update Box secret metadata" xml:space="preserve">
+    <value>Box 비밀 메타데이터 업데이트</value>
   </data>
   <data name="Upgrade DMS Agent" xml:space="preserve">
     <value>DMS 에이전트 업그레이드</value>

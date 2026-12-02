@@ -21,6 +21,9 @@
       <data name="Apply security baseline" xml:space="preserve">
     <value>Застосувати базовий рівень безпеки</value>
   </data>
+  <data name="Audit Box secret expiration" xml:space="preserve">
+    <value>Аудит терміну дії секрета Box</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>Перевірити SSH-оренду</value>
   </data>
@@ -47,6 +50,15 @@
   </data>
   <data name="Run an uploaded script" xml:space="preserve">
     <value>Запустити завантажений скрипт</value>
+  </data>
+  <data name="Scheduled Box secret expiration audit" xml:space="preserve">
+    <value>Запланований аудит закінчення дії секретів Box</value>
+  </data>
+  <data name="Set Box secret" xml:space="preserve">
+    <value>Встановити секрет Box</value>
+  </data>
+  <data name="Update Box secret metadata" xml:space="preserve">
+    <value>Оновити метадані секрету Box</value>
   </data>
   <data name="Upgrade DMS Agent" xml:space="preserve">
     <value>Оновити DMS Agent</value>
