@@ -12,7 +12,8 @@ namespace Aiursoft.DMS.Tests.IntegrationTests;
 [TestClass]
 public sealed class SshAuthenticationApiTests : TestBase
 {
-    protected override string[] ServerArguments => ["Dms:SshAuthentication:Enabled=true", "Dms:SshAuthentication:Audience=https://dms.test/"];
+    protected override string[] ServerArguments =>
+        ["--environment=Development", "Dms:SshAuthentication:Enabled=true", "Dms:SshAuthentication:Audience=https://dms.test/"];
 
     [TestMethod]
     public async Task SignatureLoginWorksWithoutCookieAndAuditIsLinkedAndRevocationWins()
@@ -117,8 +118,27 @@ public sealed class SshAuthenticationApiTests : TestBase
 }
 
 [TestClass]
+public sealed class ProductionSshAuthenticationApiTests : TestBase
+{
+    protected override string[] ServerArguments =>
+        ["--environment=Production", "Dms:SshAuthentication:Enabled=true", "Dms:SshAuthentication:Audience=https://dms.test/"];
+
+    [TestMethod]
+    public async Task ProductionRejectsPlainHttpAuthenticationRequests()
+    {
+        using var response = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { KeyId = Guid.NewGuid() });
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        var envelope = JObject.Parse(await response.Content.ReadAsStringAsync());
+        Assert.AreEqual((int)Code.Unauthorized, envelope["Code"]!.Value<int>());
+        Assert.AreEqual("HTTPS is required for SSH authentication.", envelope["Message"]!.ToString());
+    }
+}
+
+[TestClass]
 public sealed class DisabledSshAuthenticationApiTests : TestBase
 {
+    protected override string[] ServerArguments => ["--environment=Development", "Dms:SshAuthentication:Enabled=false"];
+
     [TestMethod]
     public async Task DefaultConfigurationDoesNotEnableSignatureLogin()
     {

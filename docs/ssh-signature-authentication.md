@@ -86,6 +86,20 @@ A session token remains a Bearer credential: anyone who obtains it may be able t
 
 Operations audited through `AccessService` attach the session, Key ID and authentication event when using an SSH session. Existing authentication audit formats remain unchanged. Authentication events are stored in the relational `AuditEvents` table; they are not automatically copied into the workflow ClickHouse archive. A signature login is not evidence that the user signed an individual approval's contents.
 
+## Test environment
+
+Signature tests invoke `/usr/bin/ssh-keygen` for both signing and verification, matching the Controller runtime. Provision `openssh-client` in the environment that runs `dotnet test` before starting CI. For a shell executor, provision the Runner host; for a container executor, provision its test image. Installing it only in the application's Docker image does not make it available to the separate CI test job.
+
+On Debian or Ubuntu, the Runner administrator can provision the dependency with:
+
+```sh
+apt-get update
+apt-get install -y --no-install-recommends openssh-client
+test -x /usr/bin/ssh-keygen
+```
+
+The Runner environment supplies this dependency. CI does not install or update external tools, and missing OpenSSH must not cause signature tests to be silently skipped. HTTP-based authentication integration tests explicitly select Development; a separate Production test verifies that plain HTTP remains forbidden.
+
 ## Disable and invalidate
 
 Set `Enabled` to `false` to reject new challenges, session exchanges and authentication using SSH sessions. Existing authentication methods remain available. Keep the additive database migrations in place; do not drop the new tables as part of disabling this feature. Disabling authentication does not roll back workflows that have already started.
