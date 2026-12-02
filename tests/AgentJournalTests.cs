@@ -110,7 +110,9 @@ public class AgentJournalTests
     [TestMethod]
     [DataRow("machine.ssh.disable", false)]
     [DataRow("machine.system.execute-script", false)]
+    [DataRow("machine.apt.upgrade", false)]
     [DataRow(WorkflowNames.AgentUpgrade, true)]
+    [DataRow(ScheduledAgentUpgradeWorkflow.DefinitionName, true)]
     [DataRow("machine.system.reboot", true)]
     [DataRow("machine.system.poweroff", true)]
     public void UpgradeCanPreserveHistoricalWorkButWaitsForLiveWorkAndLifecycleVerification(string definition, bool lifecycle)
@@ -124,12 +126,16 @@ public class AgentJournalTests
             {
                 journal.Accept(new AgentMessage { TaskId = interrupted, Definition = definition });
                 Assert.IsNotNull(journal.Start(interrupted));
+                Assert.IsTrue(journal.BlocksLifecycleOperation(upgrade));
                 Assert.IsTrue(journal.BlocksAgentUpgrade(upgrade));
+                Assert.IsFalse(journal.HasUncertainLifecycleTask(upgrade));
             }
             using var recovered = new TaskJournal(directory.FullName);
             var task = recovered.Snapshot().Single();
             Assert.AreEqual(RunState.NeedsVerification, task.State);
+            Assert.AreEqual(lifecycle, recovered.BlocksLifecycleOperation(upgrade));
             Assert.AreEqual(lifecycle, recovered.BlocksAgentUpgrade(upgrade));
+            Assert.AreEqual(lifecycle, recovered.HasUncertainLifecycleTask(upgrade));
             Assert.AreEqual(RunState.NeedsVerification, task.Pending.Single().State);
             Assert.IsNull(recovered.Start(interrupted));
         }

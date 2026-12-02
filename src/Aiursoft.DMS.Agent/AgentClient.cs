@@ -162,15 +162,17 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
             foreach (var task in journal.Snapshot(activeOnly: true, pendingLimit: 64))
             {
                 activeTaskIds.Add(task.Id);
+                var settledVerification = task.State == RunState.NeedsVerification && task.Pending.Count == 0;
                 if (task.Schedule != null &&
-                    (!sentScheduled.TryGetValue(task.Id, out var prevSched) || now - prevSched >= ResendCooldown))
+                    (!sentScheduled.TryGetValue(task.Id, out var prevSched) || (!settledVerification && now - prevSched >= ResendCooldown)))
                 {
                     await WebSocketJson.SendAsync(socket, new AgentMessage { Kind = "scheduled", TaskId = task.Id,
                         Definition = task.Definition, Version = task.Version, Schedule = task.Schedule }, token);
                     sentScheduled[task.Id] = now;
                 }
                 if ((task.State != RunState.Accepted || maintenance == null || maintenance == task.Id) &&
-                    (!sentStatus.TryGetValue(task.Id, out var prevStatus) || prevStatus.State != task.State || now - prevStatus.SentUtc >= ResendCooldown))
+                    (!sentStatus.TryGetValue(task.Id, out var prevStatus) || prevStatus.State != task.State ||
+                     (!settledVerification && now - prevStatus.SentUtc >= ResendCooldown)))
                 {
                     await WebSocketJson.SendAsync(socket, new AgentMessage { Kind = "status", TaskId = task.Id, State = task.State }, token);
                     sentStatus[task.Id] = (task.State, now);
@@ -249,17 +251,7 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
         try
         {
             await context.TraceAsync("Pausing new machine tasks and waiting for running tasks to finish.");
-            using var drain = CancellationTokenSource.CreateLinkedTokenSource(token);
-            drain.CancelAfter(TimeSpan.FromMinutes(1));
-            try
-            {
-                while (_running.Keys.Any(id => id != taskId) || journal.BlocksAgentUpgrade(taskId))
-                    await Task.Delay(250, drain.Token);
-            }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested)
-            {
-                throw new InvalidOperationException("The Agent could not start upgrading. A machine workflow is still running or a previous Agent upgrade, reboot, or poweroff needs verification.");
-            }
+            await DrainForLifecycleAsync(taskId, "upgrading the Agent", token);
             return await new AgentUpgrade(installedState!, journal).PrepareAsync(taskId, context, input, token);
         }
         catch
@@ -312,7 +304,7 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
             lock (_startGate)
             {
                 if (_maintenance != null) return false;
-                if (_running.Keys.Any(id => id != taskId) || journal.BlocksAgentUpgrade(taskId))
+                if (_running.Keys.Any(id => id != taskId) || journal.BlocksLifecycleOperation(taskId))
                 {
                     idleSince = null;
                 }
@@ -331,6 +323,29 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
         }
     }
 
+    internal async Task DrainForLifecycleAsync(Guid taskId, string operation, CancellationToken token, TimeSpan? drainTimeout = null)
+    {
+        using var drain = CancellationTokenSource.CreateLinkedTokenSource(token);
+        drain.CancelAfter(drainTimeout ?? TimeSpan.FromMinutes(1));
+        try
+        {
+            while (true)
+            {
+                if (journal.HasUncertainLifecycleTask(taskId))
+                    throw new InvalidOperationException(
+                        $"Reconcile uncertain lifecycle tasks (Agent upgrade, reboot, or poweroff) before {operation}.");
+                if (!_running.Keys.Any(id => id != taskId) && !journal.BlocksLifecycleOperation(taskId))
+                    break;
+                await Task.Delay(250, drain.Token);
+            }
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            throw new InvalidOperationException(
+                $"The Agent could not start {operation}. Another machine workflow is still running.");
+        }
+    }
+
     private async Task<OperationResult> RebootAsync(Guid taskId, MachineWorkflowContext context, RebootInput input, CancellationToken token)
     {
         lock (_startGate)
@@ -340,15 +355,8 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
         }
         try
         {
-            using var drain = CancellationTokenSource.CreateLinkedTokenSource(token); drain.CancelAfter(TimeSpan.FromMinutes(1));
             await context.TraceAsync("Pausing new work and waiting for other machine tasks before reboot.");
-            while (true)
-            {
-                var others = journal.Snapshot(activeOnly: true, pendingLimit: 0).Where(t => t.Id != taskId).ToArray();
-                if (others.Any(t => t.State is RunState.NeedsVerification or RunState.CancelRequested)) throw new InvalidOperationException("Reconcile uncertain tasks before rebooting.");
-                if (others.All(t => t.State != RunState.Running)) break;
-                await Task.Delay(250, drain.Token);
-            }
+            await DrainForLifecycleAsync(taskId, "rebooting", token);
             return await new AgentReboot(installedState!, journal).PrepareAsync(taskId, context, input, token);
         }
         catch
@@ -367,15 +375,8 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
         }
         try
         {
-            using var drain = CancellationTokenSource.CreateLinkedTokenSource(token); drain.CancelAfter(TimeSpan.FromMinutes(1));
             await context.TraceAsync("Pausing new work and waiting for other machine tasks before poweroff.");
-            while (true)
-            {
-                var others = journal.Snapshot(activeOnly: true, pendingLimit: 0).Where(t => t.Id != taskId).ToArray();
-                if (others.Any(t => t.State is RunState.NeedsVerification or RunState.CancelRequested)) throw new InvalidOperationException("Reconcile uncertain tasks before powering off.");
-                if (others.All(t => t.State != RunState.Running)) break;
-                await Task.Delay(250, drain.Token);
-            }
+            await DrainForLifecycleAsync(taskId, "powering off", token);
             return await new AgentPoweroff(installedState!, journal).PrepareAsync(taskId, context, input, token);
         }
         catch
