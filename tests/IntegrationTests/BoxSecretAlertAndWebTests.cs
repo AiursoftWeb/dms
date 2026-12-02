@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Aiursoft.AlertCenter.SDK.Models;
@@ -245,8 +246,8 @@ public sealed class BoxSecretAlertAndWebTests : TestBase
                 InvalidCount: 0,
                 DatedKeys:
                 [
-                    new BoxSecretAuditItem("OK_LATER_KEY", true, today.AddDays(90).ToString("yyyy-MM-dd"), today.ToString("yyyy-MM-dd"), "Plenty of time"),
-                    new BoxSecretAuditItem("URGENT_EXPIRED_KEY", true, today.AddDays(-10).ToString("yyyy-MM-dd"), today.AddDays(-100).ToString("yyyy-MM-dd"), "Renew immediately")
+                    new BoxSecretAuditItem("OK_LATER_KEY", true, today.AddDays(90).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Plenty of time"),
+                    new BoxSecretAuditItem("URGENT_EXPIRED_KEY", true, today.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), today.AddDays(-100).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Renew immediately")
                 ],
                 UnannotatedKeys: ["LEGACY_UNANNOTATED_KEY"],
                 InvalidKeys: []);
