@@ -27,6 +27,9 @@
   <data name="Ordinary SSH open" xml:space="preserve">
     <value>सामान्य SSH खुला</value>
   </data>
+  <data name="Requested by {0}" xml:space="preserve">
+    <value>{0} द्वारा अनुरोधित</value>
+  </data>
   <data name="SSH closed" xml:space="preserve">
     <value>SSH बंद</value>
   </data>
@@ -38,6 +41,9 @@
   </data>
   <data name="Temporary SSH open" xml:space="preserve">
     <value>अस्थायी SSH खुला</value>
+  </data>
+  <data name="Unknown requester" xml:space="preserve">
+    <value>अज्ञात अनुरोधकर्ता</value>
   </data>
   <data name="View Lockbox request" xml:space="preserve">
     <value>लॉकबॉक्स अनुरोध देखें</value>

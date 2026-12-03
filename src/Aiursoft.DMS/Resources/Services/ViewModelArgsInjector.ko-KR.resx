@@ -57,6 +57,9 @@
   <data name="Bad Request" xml:space="preserve">
     <value>잘못된 요청</value>
   </data>
+  <data name="Box secrets" xml:space="preserve">
+    <value>Box secrets</value>
+  </data>
   <data name="Change Avatar" xml:space="preserve">
     <value>아바타 변경</value>
   </data>

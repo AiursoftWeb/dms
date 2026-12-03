@@ -36,6 +36,9 @@
   <data name="Approver ID" xml:space="preserve">
     <value>ID-ul aprobator</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automat</value>
+  </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>Aprobare automată</value>
   </data>
@@ -65,6 +68,9 @@
   </data>
   <data name="Machine ID" xml:space="preserve">
     <value>ID-ul mașinii</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Manual</value>
   </data>
   <data name="More filters" xml:space="preserve">
     <value>Mai multe filtre</value>

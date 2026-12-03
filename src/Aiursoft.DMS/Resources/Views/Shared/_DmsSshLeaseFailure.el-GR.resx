@@ -27,5 +27,8 @@
   <data name="The request was approved, and execution stopped before creating a lease." xml:space="preserve">
     <value>Το αίτημα εγκρίθηκε και η εκτέλεση διακόπηκε πριν από τη δημιουργία μίσθωσης.</value>
   </data>
+  <data name="{0} is not ready for temporary SSH" xml:space="preserve">
+    <value>Το {0} δεν είναι έτοιμο για προσωρινό SSH</value>
+  </data>
 
 </root>

@@ -108,6 +108,9 @@
   <data name="Workflow, requester, reason, or {0} ID" xml:space="preserve">
     <value>Workflow, aanvrager, reden of {0}-ID</value>
   </data>
+  <data name="{0} of {1} machines completed successfully" xml:space="preserve">
+    <value>{0} van {1} machines succesvol voltooid</value>
+  </data>
   <data name="{0} request pages" xml:space="preserve">
     <value>{0} verzoekpagina&apos;s</value>
   </data>

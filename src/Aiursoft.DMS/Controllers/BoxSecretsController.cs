@@ -75,7 +75,7 @@ public sealed class AgentBoxSecretsController(TemplateDbContext db, BoxSecretTra
     {
         if (!Request.IsHttps) return StatusCode(403);
         var machine = Guid.Parse(User.FindFirst("DmsMachine")!.Value);
-        var definition = value == null ? MachineWorkflows.BoxSetSecret : MachineWorkflows.BoxGetSecretRaw;
+        WorkflowDefinition definition = value == null ? MachineWorkflows.BoxSetSecret : MachineWorkflows.BoxGetSecretRaw;
         var task = await db.WorkflowRuns.AsNoTracking().NotCacheable().SingleOrDefaultAsync(t => t.Id == taskId && t.MachineId == machine &&
             t.IsMachineTask && t.Origin == WorkflowOrigin.Manual && t.Definition == definition.Name && t.Version == definition.Version, token);
         if (task == null) return StatusCode(403);

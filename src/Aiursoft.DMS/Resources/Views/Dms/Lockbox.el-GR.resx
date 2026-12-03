@@ -120,6 +120,9 @@
   <data name="Image scope" xml:space="preserve">
     <value>Εμβέλεια εικόνας</value>
   </data>
+  <data name="Install" xml:space="preserve">
+    <value>Εγκατάσταση</value>
+  </data>
   <data name="Low risk" xml:space="preserve">
     <value>Χαμηλός κίνδυνος</value>
   </data>
@@ -158,6 +161,12 @@
   </data>
   <data name="Reconstructed from the saved input and target machines." xml:space="preserve">
     <value>Επανακατασκευασμένο από τα αποθηκευμένα δεδομένα εισόδου και τους στόχους των μηχανών.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Αφαίρεση</value>
+  </data>
+  <data name="Remove package and configuration" xml:space="preserve">
+    <value>Αφαίρεση πακέτου και ρυθμίσεων</value>
   </data>
   <data name="Requested Agent package" xml:space="preserve">
     <value>Αιτημένο πακέτο Agent</value>
@@ -218,6 +227,9 @@
   </data>
   <data name="Unverified applicant claim" xml:space="preserve">
     <value>Μη επαληθευμένη δήλωση υποψηφίου</value>
+  </data>
+  <data name="Upgrade" xml:space="preserve">
+    <value>Αναβάθμιση</value>
   </data>
   <data name="Upgrade the DMS Agent on {0}" xml:space="preserve">
     <value>Αναβάθμιση του DMS Agent στο {0}</value>

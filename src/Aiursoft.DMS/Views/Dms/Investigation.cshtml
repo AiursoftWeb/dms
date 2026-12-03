@@ -30,7 +30,8 @@
             @foreach (var state in Enum.GetValues<RunState>()) { <option value="@state" selected="@(query.State == state)">@state</option> }
         </select></div>
         <div class="col-md-4"><label for="Origin" class="form-label">@Localizer["Origin"]</label><select id="Origin" name="Origin" class="form-select"><option value="">@Localizer["All origins"]</option>
-            @foreach (var origin in Enum.GetValues<WorkflowOrigin>()) { <option value="@origin" selected="@(query.Origin == origin)">@Localizer[origin.ToString()]</option> }
+            <option value="@WorkflowOrigin.Manual" selected="@(query.Origin == WorkflowOrigin.Manual)">@Localizer["Manual"]</option>
+            <option value="@WorkflowOrigin.Automatic" selected="@(query.Origin == WorkflowOrigin.Automatic)">@Localizer["Automatic"]</option>
         </select></div>
     </div>
     <details class="mt-3"><summary>@Localizer["More filters"]</summary><div class="row g-3 mt-1">
@@ -72,7 +73,7 @@ else if (Model.AuditPage != null)
                 else { @fact.Definition }
                 <div>@LockboxText.Format(@Localizer["Workflow in the {0} request"].Value): @fact.RequestedDefinition @fact.RequestedVersion</div>
                 @if (fact.LockboxId != null) { <a asp-action="Lockbox" asp-route-id="@fact.LockboxId">@LockboxText.Format(@Localizer["{0} request"].Value)</a> }
-                <div>@Localizer[fact.Origin.ToString()] · @fact.Trigger</div>
+                <div>@(fact.Origin == WorkflowOrigin.Manual ? Localizer["Manual"] : Localizer["Automatic"]) · @fact.Trigger</div>
             </td>
             <td><a asp-action="Operations" asp-route-machineId="@fact.MachineId">@fact.MachineId</a><br /><small>@fact.InstallationId</small></td>
             <td>@if (fact.Origin == WorkflowOrigin.Automatic) { <div>@Localizer["System schedule"]: @fact.ScheduleId</div> }

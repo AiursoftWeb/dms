@@ -36,6 +36,9 @@
   <data name="Approver ID" xml:space="preserve">
     <value>Genehmiger-ID</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatisch</value>
+  </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>Automatische Genehmigung</value>
   </data>
@@ -65,6 +68,9 @@
   </data>
   <data name="Machine ID" xml:space="preserve">
     <value>Maschinen-ID</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Manuell</value>
   </data>
   <data name="More filters" xml:space="preserve">
     <value>Weitere Filter</value>

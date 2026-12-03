@@ -45,6 +45,9 @@
   <data name="Bad Request" xml:space="preserve">
     <value>Neispravni zahtjev</value>
   </data>
+  <data name="Box secrets" xml:space="preserve">
+    <value>Tajni podaci kutije</value>
+  </data>
   <data name="Change Avatar" xml:space="preserve">
     <value>Promijeni avatar</value>
   </data>

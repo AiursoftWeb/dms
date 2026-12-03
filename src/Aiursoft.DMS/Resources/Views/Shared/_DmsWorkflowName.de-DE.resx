@@ -21,6 +21,9 @@
       <data name="Apply security baseline" xml:space="preserve">
     <value>Sicherheitsbaseline anwenden</value>
   </data>
+  <data name="Audit Box secret expiration" xml:space="preserve">
+    <value>Box-Geheimnisablauf prüfen</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>SSH-Leasing prüfen</value>
   </data>
@@ -47,6 +50,15 @@
   </data>
   <data name="Run an uploaded script" xml:space="preserve">
     <value>Hochgeladenes Skript ausführen</value>
+  </data>
+  <data name="Scheduled Box secret expiration audit" xml:space="preserve">
+    <value>Geplante Prüfung der Ablaufdaten von Box-Geheimnissen</value>
+  </data>
+  <data name="Set Box secret" xml:space="preserve">
+    <value>Box-Geheimnis festlegen</value>
+  </data>
+  <data name="Update Box secret metadata" xml:space="preserve">
+    <value>Box-Secret-Metadaten aktualisieren</value>
   </data>
   <data name="Upgrade DMS Agent" xml:space="preserve">
     <value>DMS-Agent aktualisieren</value>

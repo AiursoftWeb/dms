@@ -7,6 +7,21 @@ namespace Aiursoft.DMS.Services.Dms;
 
 public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGate gate, AgentSessions sessions, ClusterWorkflowRuntime runtime, ClusterWorkflowRegistry workflows, WorkflowCatalog catalog, ILogger<WorkflowScheduler> logger) : BackgroundService
 {
+    internal static readonly TimeSpan ReofferCooldown = TimeSpan.FromSeconds(15);
+
+    internal sealed record PendingDelivery(Guid WorkflowId, AgentSession Session, AgentMessage Message, bool IsCancel);
+
+    private static readonly RunState[] ActiveStates =
+    [
+        RunState.WaitingApproval,
+        RunState.Queued,
+        RunState.Offered,
+        RunState.Accepted,
+        RunState.Running,
+        RunState.CancelRequested,
+        RunState.NeedsVerification
+    ];
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await Task.Yield();
@@ -16,7 +31,7 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
             try
             {
                 await runtime.ObserveAsync();
-                await gate.RunAsync(async () =>
+                var deliveries = await gate.RunAsync(async () =>
                 {
                     using var scope = scopes.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
@@ -25,9 +40,10 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
                         await runtime.RecoverAsync(db, stoppingToken);
                         recovered = true;
                     }
-                    await TickAsync(db, stoppingToken);
-                    return true;
+                    return await TickCoreAsync(db, stoppingToken);
                 });
+                if (deliveries.Count > 0)
+                    await DeliverAsync(deliveries, stoppingToken);
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested) { logger.LogError(exception, "Workflow scheduling failed; persisted work will be revisited."); }
             await Task.Delay(1000, stoppingToken);
@@ -36,76 +52,190 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
 
     public async Task TickAsync(TemplateDbContext db, CancellationToken token)
     {
+        var deliveries = await TickCoreAsync(db, token);
+        if (deliveries.Count > 0)
+            await DeliverAsync(deliveries, token);
+    }
+
+    internal async Task<List<PendingDelivery>> TickCoreAsync(TemplateDbContext db, CancellationToken token)
+    {
+        var deliveries = new List<PendingDelivery>();
         var queued = await db.WorkflowRuns.Where(r => r.MachineId == null && r.State == RunState.Queued).ToListAsync(token);
-        foreach (var run in queued)
+        if (queued.Count > 0)
         {
-            var launch = await db.WorkflowLaunches.FindAsync([run.RootId], token);
-            if (launch == null)
+            var queuedRootIds = queued.Select(r => r.RootId).Distinct().ToArray();
+            var queuedLaunches = await db.WorkflowLaunches.Where(l => queuedRootIds.Contains(l.RootId)).ToDictionaryAsync(l => l.RootId, token);
+            var queuedRequesterIds = queuedLaunches.Values.Select(l => l.RequesterId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToArray();
+            var queuedRequesters = queuedRequesterIds.Length == 0
+                ? new Dictionary<string, string>()
+                : await db.Users.AsNoTracking().Where(u => queuedRequesterIds.Contains(u.Id))
+                    .Select(u => new { u.Id, u.DisplayName, u.UserName })
+                    .ToDictionaryAsync(u => u.Id, u => AccessService.PersonName(u.DisplayName, u.UserName), token);
+
+            foreach (var run in queued)
             {
-                Fail(run, "Workflow launch snapshot is missing.");
-                continue;
-            }
-            if (workflows.HasContinuation(run.Definition))
-            {
-                run.State = RunState.Running; run.StartedAt = DateTime.UtcNow;
+                if (!queuedLaunches.TryGetValue(run.RootId, out var launch))
+                {
+                    Fail(run, "Workflow launch snapshot is missing.");
+                    continue;
+                }
+                if (workflows.HasContinuation(run.Definition))
+                {
+                    run.State = RunState.Running; run.StartedAt = DateTime.UtcNow;
+                    await db.SaveChangesAsync(token);
+                    runtime.Start(run.Id);
+                    continue;
+                }
+                run.StartedAt = DateTime.UtcNow;
+                try
+                {
+                    var workflow = run.Definition == WorkflowNames.Batch ? new MachineBatchWorkflow()
+                        : workflows.CreateTransactional(run.Definition, launch.Version)
+                            ?? throw new InvalidOperationException("The approved cluster workflow version is no longer available.");
+                    var lockbox = BuildLockboxContext(run, launch, queuedRequesters);
+                    await workflow.ExecuteAsync(new ClusterWorkflowContext(db, run, launch, catalog.Find(launch.Definition), lockbox));
+                }
+                catch (Exception exception) when (exception is InvalidOperationException or JsonException or InvalidDataException or ArgumentException)
+                { Fail(run, exception.Message); }
+                if (run.State.Terminal()) run.FinishedAt = DateTime.UtcNow;
                 await db.SaveChangesAsync(token);
-                runtime.Start(run.Id);
-                continue;
             }
-            run.StartedAt = DateTime.UtcNow;
-            try
-            {
-                var workflow = run.Definition == WorkflowNames.Batch ? new MachineBatchWorkflow()
-                    : workflows.CreateTransactional(run.Definition, launch.Version)
-                        ?? throw new InvalidOperationException("The approved cluster workflow version is no longer available.");
-                var lockbox = await ResolveLockboxContextAsync(db, run, launch, token);
-                await workflow.ExecuteAsync(new ClusterWorkflowContext(db, run, launch, catalog.Find(launch.Definition), lockbox));
-            }
-            catch (Exception exception) when (exception is InvalidOperationException or JsonException or InvalidDataException or ArgumentException)
-            { Fail(run, exception.Message); }
-            if (run.State.Terminal()) run.FinishedAt = DateTime.UtcNow;
-            await db.SaveChangesAsync(token);
         }
+
+        var upgradeCutoff = DateTime.UtcNow.AddMinutes(-20);
         foreach (var upgrade in await db.WorkflowRuns.Where(r => (r.Definition == WorkflowNames.AgentUpgrade || r.Definition == OperationsWorkflows.SystemReboot.Name)
-            && (r.State == RunState.Running || r.State == RunState.CancelRequested) && r.StartedAt < DateTime.UtcNow.AddMinutes(-20)).ToListAsync(token))
+            && (r.State == RunState.Running || r.State == RunState.CancelRequested) && r.StartedAt < upgradeCutoff).ToListAsync(token))
         {
             upgrade.State = RunState.NeedsVerification;
             upgrade.Result = JsonSerializer.Serialize(new { Error = "Agent lifecycle confirmation timed out. Do not repeat automatically." });
         }
-        var pending = await db.WorkflowRuns.Where(r => (r.IsMachineTask && (r.State == RunState.Queued || r.State == RunState.Offered)) || (r.MachineId != null && r.State == RunState.CancelRequested)).ToListAsync(token);
-        foreach (var task in pending)
+
+        var pending = await db.WorkflowRuns
+            .Where(r => (r.State == RunState.Queued || r.State == RunState.Offered || r.State == RunState.CancelRequested) &&
+                ((r.IsMachineTask && r.State != RunState.CancelRequested) || (r.MachineId != null && r.State == RunState.CancelRequested)))
+            .ToListAsync(token);
+        if (pending.Count > 0)
         {
-            var machine = await db.Machines.SingleAsync(m => m.Id == task.MachineId, token);
-            var session = sessions.Get(machine.Id);
-            if (session?.Ready != true) continue;
-            if (machine.Disabled || session.KeyHash != machine.KeyHash) { session.Abort(); continue; }
-            var cancel = task.State == RunState.CancelRequested;
-            WorkflowLaunch? launch = null;
-            if (!cancel)
+            var now = DateTime.UtcNow;
+            var readyTasks = new List<(WorkflowRun Task, AgentSession Session)>(pending.Count);
+            foreach (var task in pending)
             {
-                if (task.Origin == WorkflowOrigin.Automatic) continue; // Agent-local schedules are never offered by the Controller.
-                launch = await db.WorkflowLaunches.FindAsync([task.RootId], token);
-                if (launch == null || !launch.ReadTargets().Contains(machine.Id))
+                if (task.MachineId is not { } machineId) continue;
+                var session = sessions.Get(machineId);
+                if (session?.Ready != true) continue;
+                readyTasks.Add((task, session));
+            }
+
+            if (readyTasks.Count > 0)
+            {
+                var machineIds = readyTasks.Select(item => item.Task.MachineId!.Value).Distinct().ToArray();
+                var machines = await db.Machines.AsNoTracking().Where(m => machineIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, token);
+
+                var dispatchCandidates = new List<(WorkflowRun Task, AgentSession Session, Machine Machine, bool Cancel)>(readyTasks.Count);
+                foreach (var (task, session) in readyTasks)
                 {
-                    Fail(task, "Machine is outside the workflow launch snapshot.");
-                    continue;
+                    if (!machines.TryGetValue(task.MachineId!.Value, out var machine)) continue;
+                    if (machine.Disabled || session.KeyHash != machine.KeyHash) { session.Abort(); continue; }
+                    var cancel = task.State == RunState.CancelRequested;
+                    if (!cancel && task.Origin == WorkflowOrigin.Automatic) continue; // Agent-local schedules are never offered by the Controller.
+                    if (cancel
+                        ? !session.ShouldSendCancel(task.Id, now, ReofferCooldown)
+                        : !session.ShouldSendOffer(task.Id, now, ReofferCooldown))
+                        continue;
+                    dispatchCandidates.Add((task, session, machine, cancel));
+                }
+
+                if (dispatchCandidates.Count > 0)
+                {
+                    var launchRootIds = dispatchCandidates
+                        .Where(item => !item.Cancel)
+                        .Select(item => item.Task.RootId)
+                        .Distinct()
+                        .ToArray();
+                    var launches = launchRootIds.Length == 0
+                        ? new Dictionary<Guid, WorkflowLaunch>()
+                        : await db.WorkflowLaunches.AsNoTracking().Where(l => launchRootIds.Contains(l.RootId))
+                            .ToDictionaryAsync(l => l.RootId, token);
+                    var requesterIds = launches.Values
+                        .Select(l => l.RequesterId)
+                        .Where(id => !string.IsNullOrEmpty(id))
+                        .Distinct()
+                        .ToArray();
+                    var requesters = requesterIds.Length == 0
+                        ? new Dictionary<string, string>()
+                        : await db.Users.AsNoTracking().Where(u => requesterIds.Contains(u.Id))
+                            .Select(u => new { u.Id, u.DisplayName, u.UserName })
+                            .ToDictionaryAsync(u => u.Id, u => AccessService.PersonName(u.DisplayName, u.UserName), token);
+                    var targetCache = new Dictionary<Guid, HashSet<Guid>>(launches.Count);
+
+                    foreach (var (task, session, machine, cancel) in dispatchCandidates)
+                    {
+                        WorkflowLaunch? launch = null;
+                        if (!cancel)
+                        {
+                            if (!launches.TryGetValue(task.RootId, out launch))
+                            {
+                                Fail(task, "Machine is outside the workflow launch snapshot.");
+                                continue;
+                            }
+                            if (!targetCache.TryGetValue(launch.RootId, out var targets))
+                            {
+                                targets = launch.ReadTargets().ToHashSet();
+                                targetCache[launch.RootId] = targets;
+                            }
+                            if (!targets.Contains(machine.Id))
+                            {
+                                Fail(task, "Machine is outside the workflow launch snapshot.");
+                                continue;
+                            }
+                            if (task.State != RunState.Offered)
+                                task.State = RunState.Offered;
+                        }
+
+                        var owner = task;
+                        while (cancel && !owner.IsMachineTask && owner.ParentId != null)
+                            owner = await db.WorkflowRuns.SingleAsync(r => r.Id == owner.ParentId, token);
+                        var lockboxContext = cancel ? null : BuildLockboxContext(task, launch, requesters);
+                        deliveries.Add(new PendingDelivery(
+                            task.Id,
+                            session,
+                            new AgentMessage
+                            {
+                                Kind = cancel ? "cancel" : "offer",
+                                TaskId = owner.Id,
+                                TargetWorkflowId = cancel ? task.Id : null,
+                                Definition = task.Definition,
+                                Input = task.Input,
+                                Version = task.Version,
+                                Lockbox = lockboxContext
+                            },
+                            cancel));
+                    }
                 }
             }
-            if (!cancel) task.State = RunState.Offered;
-            await db.SaveChangesAsync(token); // Persist the offer before sending; reconnect repeats the same ID.
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            try
-            {
-                var owner = task;
-                while (cancel && !owner.IsMachineTask && owner.ParentId != null)
-                    owner = await db.WorkflowRuns.SingleAsync(r => r.Id == owner.ParentId, token);
-                var lockboxContext = cancel ? null : await ResolveLockboxContextAsync(db, task, launch, token);
-                await session.SendAsync(new AgentMessage { Kind = cancel ? "cancel" : "offer", TaskId = owner.Id, TargetWorkflowId = cancel ? task.Id : null, Definition = task.Definition, Input = task.Input, Version = task.Version, Lockbox = lockboxContext }, timeout.Token);
-            }
-            catch (Exception exception) when (!token.IsCancellationRequested) { session.Abort(); logger.LogWarning(exception, "Agent delivery interrupted for workflow {WorkflowId}.", task.Id); }
         }
-        var active = await db.WorkflowRuns.Where(r => !r.IsMachineTask && r.MachineId == null && r.State != RunState.Succeeded && r.State != RunState.Failed && r.State != RunState.Denied && r.State != RunState.Cancelled).OrderByDescending(r => r.CreatedAt).ToListAsync(token);
+
+        var active = await db.WorkflowRuns
+            .Where(r => !r.IsMachineTask && r.MachineId == null && ActiveStates.Contains(r.State))
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(token);
+        var childrenByParent = new Dictionary<Guid, List<WorkflowRun>>();
+        foreach (var batch in active.Select(r => r.Id).Chunk(500))
+        {
+            var batchChildren = await db.WorkflowRuns
+                .Where(r => r.ParentId.HasValue && batch.Contains(r.ParentId.Value))
+                .ToListAsync(token);
+            foreach (var child in batchChildren)
+            {
+                var parentId = child.ParentId!.Value;
+                if (!childrenByParent.TryGetValue(parentId, out var list))
+                {
+                    list = [];
+                    childrenByParent[parentId] = list;
+                }
+                list.Add(child);
+            }
+        }
         foreach (var run in active)
         {
             if (workflows.HasContinuation(run.Definition))
@@ -113,9 +243,12 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
                 if (run.State == RunState.CancelRequested)
                 {
                     runtime.Cancel(run.Id);
-                    var cancellingChildren = await db.WorkflowRuns.Where(r => r.ParentId == run.Id).ToListAsync(token);
-                    if (!runtime.IsRunning(run.Id) && cancellingChildren.All(c => c.State.Terminal()))
-                    { run.State = RunState.Cancelled; run.FinishedAt = DateTime.UtcNow; }
+                    var hasCancellingChildren = childrenByParent.TryGetValue(run.Id, out var cancellingChildren);
+                    if (!runtime.IsRunning(run.Id) && (!hasCancellingChildren || cancellingChildren!.All(c => c.State.Terminal())))
+                    {
+                        run.State = RunState.Cancelled;
+                        run.FinishedAt ??= DateTime.UtcNow;
+                    }
                 }
                 if (run.State == RunState.Running && !runtime.IsRunning(run.Id)) run.State = RunState.NeedsVerification;
                 continue;
@@ -132,18 +265,81 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
                 LegacyClusterWorkflowInput.Normalize(request, WorkflowNames.Kill);
                 var targetId = ClusterWorkflows.Cancel.ReadInput(request.Input).TargetWorkflowId;
                 var target = await db.WorkflowRuns.SingleAsync(r => r.Id == targetId, token);
-                if (target.State.Terminal()) { run.State = RunState.Succeeded; run.FinishedAt = DateTime.UtcNow; }
+                if (target.State.Terminal())
+                {
+                    run.State = RunState.Succeeded;
+                    run.FinishedAt ??= DateTime.UtcNow;
+                }
             }
-            var children = await db.WorkflowRuns.Where(r => r.ParentId == run.Id).ToListAsync(token);
-            if (children.Count == 0) continue;
-            run.State = Aggregate(children);
+            if (!childrenByParent.TryGetValue(run.Id, out var children) || children.Count == 0) continue;
+            var nextState = Aggregate(children);
+            var stateChanged = nextState != run.State;
+            run.State = nextState;
             if (run.Definition == WorkflowNames.Batch && (run.State is RunState.Succeeded or RunState.NeedsVerification) &&
                 children is [var child] && child.Definition == OperationsWorkflows.SshDisable.Name)
                 run.Result = child.Result;
             run.StartedAt ??= DateTime.UtcNow;
-            if (run.State.Terminal()) run.FinishedAt = DateTime.UtcNow;
+            if (run.State.Terminal() && (stateChanged || run.FinishedAt == null))
+                run.FinishedAt = DateTime.UtcNow;
         }
-        await db.SaveChangesAsync(token);
+        // Persist all state transitions (including Offered) in one batch before sending any WebSocket frames.
+        if (db.ChangeTracker.HasChanges())
+            await db.SaveChangesAsync(token);
+
+        var dispatchedAt = DateTime.UtcNow;
+        foreach (var delivery in deliveries)
+        {
+            if (delivery.IsCancel) delivery.Session.MarkCancelSent(delivery.WorkflowId, dispatchedAt);
+            else delivery.Session.MarkOfferSent(delivery.WorkflowId, dispatchedAt);
+        }
+        return deliveries;
+    }
+
+    internal async Task DeliverAsync(IReadOnlyList<PendingDelivery> deliveries, CancellationToken token)
+    {
+        var groups = deliveries.GroupBy(item => item.Session).ToArray();
+        if (groups.Length == 1)
+        {
+            await DeliverToSessionAsync(groups[0].Key, groups[0], token);
+            return;
+        }
+        await Task.WhenAll(groups.Select(group => DeliverToSessionAsync(group.Key, group, token)));
+    }
+
+    private async Task DeliverToSessionAsync(AgentSession session, IEnumerable<PendingDelivery> items, CancellationToken token)
+    {
+        foreach (var delivery in items)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(5));
+            try
+            {
+                await session.SendAsync(delivery.Message, timeout.Token);
+            }
+            catch (Exception exception) when (!token.IsCancellationRequested)
+            {
+                session.Abort();
+                logger.LogWarning(exception, "Agent delivery interrupted for workflow {WorkflowId}.", delivery.WorkflowId);
+                return;
+            }
+        }
+    }
+
+    private static LockboxContext? BuildLockboxContext(
+        WorkflowRun run, WorkflowLaunch? launch, IReadOnlyDictionary<string, string> requesters)
+    {
+        if (run.LockboxId == null || launch == null) return null;
+        var requesterName = string.IsNullOrEmpty(launch.RequesterId)
+            ? null
+            : requesters.GetValueOrDefault(launch.RequesterId);
+        var reason = string.IsNullOrWhiteSpace(launch.Parameters) ? null : launch.ReadParameters().Reason;
+        return new LockboxContext(
+            run.LockboxId.Value,
+            launch.RequesterId,
+            requesterName,
+            reason,
+            launch.Risk,
+            DateTime.SpecifyKind(launch.DecidedAt ?? run.CreatedAt, DateTimeKind.Utc));
     }
 
     internal static async Task<LockboxContext?> ResolveLockboxContextAsync(

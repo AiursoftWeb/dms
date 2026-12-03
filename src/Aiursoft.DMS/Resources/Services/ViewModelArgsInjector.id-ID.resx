@@ -54,6 +54,9 @@
   <data name="Bad Request" xml:space="preserve">
     <value>Permintaan Salah</value>
   </data>
+  <data name="Box secrets" xml:space="preserve">
+    <value>Rahasia Box</value>
+  </data>
   <data name="Change Avatar" xml:space="preserve">
     <value>Ubah Avatar</value>
   </data>

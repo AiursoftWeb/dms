@@ -120,6 +120,9 @@
   <data name="Image scope" xml:space="preserve">
     <value>Billedområde</value>
   </data>
+  <data name="Install" xml:space="preserve">
+    <value>Installér</value>
+  </data>
   <data name="Low risk" xml:space="preserve">
     <value>Lav risiko</value>
   </data>
@@ -158,6 +161,12 @@
   </data>
   <data name="Reconstructed from the saved input and target machines." xml:space="preserve">
     <value>Genoprettet fra den gemte input og målmaskinerne.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Fjern</value>
+  </data>
+  <data name="Remove package and configuration" xml:space="preserve">
+    <value>Fjern pakke og konfiguration</value>
   </data>
   <data name="Requested Agent package" xml:space="preserve">
     <value>Anmodet Agent-pakke</value>
@@ -218,6 +227,9 @@
   </data>
   <data name="Unverified applicant claim" xml:space="preserve">
     <value>Ubevist ansøgernes påstand</value>
+  </data>
+  <data name="Upgrade" xml:space="preserve">
+    <value>Opgradering</value>
   </data>
   <data name="Upgrade the DMS Agent on {0}" xml:space="preserve">
     <value>Opgrader DMS Agent på {0}</value>

@@ -27,5 +27,8 @@
   <data name="The request was approved, and execution stopped before creating a lease." xml:space="preserve">
     <value>अनुरोध स्वीकृत किया गया था, और लीज़ बनाने से पहले निष्पादन रुक गया।</value>
   </data>
+  <data name="{0} is not ready for temporary SSH" xml:space="preserve">
+    <value>{0} अस्थायी SSH के लिए तैयार नहीं है</value>
+  </data>
 
 </root>

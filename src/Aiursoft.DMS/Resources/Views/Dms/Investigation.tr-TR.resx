@@ -36,6 +36,9 @@
   <data name="Approver ID" xml:space="preserve">
     <value>Onaylayan Kimliği</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Otomatik</value>
+  </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>Otomatik onay</value>
   </data>
@@ -65,6 +68,9 @@
   </data>
   <data name="Machine ID" xml:space="preserve">
     <value>Makine Kimliği</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Manuel</value>
   </data>
   <data name="More filters" xml:space="preserve">
     <value>Daha fazla filtre</value>

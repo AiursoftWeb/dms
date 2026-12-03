@@ -27,6 +27,9 @@
   <data name="Ordinary SSH open" xml:space="preserve">
     <value>Οι κανονικές SSH ανοιχτές</value>
   </data>
+  <data name="Requested by {0}" xml:space="preserve">
+    <value>Αιτήθηκε από {0}</value>
+  </data>
   <data name="SSH closed" xml:space="preserve">
     <value>SSH κλειστό</value>
   </data>
@@ -38,6 +41,9 @@
   </data>
   <data name="Temporary SSH open" xml:space="preserve">
     <value>Προσωρινά ανοιχτό SSH</value>
+  </data>
+  <data name="Unknown requester" xml:space="preserve">
+    <value>Άγνωστος αιτητής</value>
   </data>
   <data name="View Lockbox request" xml:space="preserve">
     <value>Προβολή αιτήματος Lockbox</value>

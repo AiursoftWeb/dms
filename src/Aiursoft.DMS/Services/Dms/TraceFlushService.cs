@@ -9,11 +9,14 @@ public sealed class TraceFlushService(IServiceScopeFactory scopes, TraceStore st
         var initializeTrace = true;
         while (!stoppingToken.IsCancellationRequested)
         {
+            var hasMore = false;
             using var scope = scopes.CreateScope();
             var archive = scope.ServiceProvider.GetRequiredService<WorkflowAuditArchive>();
             try
             {
                 await archive.FlushAsync(stoppingToken);
+                if (archive.HasMore)
+                    hasMore = true;
                 if (archive.Pending > 0 && DateTime.UtcNow - _lastAuditBacklogReport > TimeSpan.FromMinutes(1))
                 {
                     logger.LogWarning("{Pending} structured workflow audit events await archive delivery.", archive.Pending);
@@ -33,10 +36,12 @@ public sealed class TraceFlushService(IServiceScopeFactory scopes, TraceStore st
                     initializeTrace = false;
                 }
                 if (await store.FlushAsync(database, stoppingToken))
-                    continue;
+                    hasMore = true;
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             { logger.LogError(exception, "Trace archive is unavailable; durable backlog is retained."); }
+            if (hasMore)
+                continue;
             await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
         }
     }

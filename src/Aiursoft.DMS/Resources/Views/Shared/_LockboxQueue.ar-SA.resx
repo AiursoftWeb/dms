@@ -108,6 +108,9 @@
   <data name="Workflow, requester, reason, or {0} ID" xml:space="preserve">
     <value>سير العمل، مقدم الطلب، السبب، أو معرف {0}</value>
   </data>
+  <data name="{0} of {1} machines completed successfully" xml:space="preserve">
+    <value>اكتمل {0} من أصل {1} أجهزة بنجاح</value>
+  </data>
   <data name="{0} request pages" xml:space="preserve">
     <value>صفحات طلب {0}</value>
   </data>

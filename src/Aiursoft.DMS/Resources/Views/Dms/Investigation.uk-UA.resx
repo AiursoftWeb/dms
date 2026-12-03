@@ -36,6 +36,9 @@
   <data name="Approver ID" xml:space="preserve">
     <value>ID затверджувача</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Автоматичний</value>
+  </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>Автоматичне схвалення</value>
   </data>
@@ -62,6 +65,9 @@
   </data>
   <data name="Machine ID" xml:space="preserve">
     <value>Ідентифікатор машини</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Ручний</value>
   </data>
   <data name="More filters" xml:space="preserve">
     <value>Додаткові фільтри</value>

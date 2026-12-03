@@ -131,8 +131,14 @@ public static class MachineWorkflows
     public static readonly MachineWorkflowDefinition<BoxSecretInput, BoxSecretSummary> BoxGetSecretSummary =
         new("machine.box.get-secret-summary", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxGetSecretSummary)), "1", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
     [WorkflowRisk(RiskLevel.VeryHigh)]
-    public static readonly MachineWorkflowDefinition<BoxSecretInput, BoxSecretResult> BoxSetSecret =
-        new("machine.box.set-secret", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxSetSecret)), "1", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
+    public static readonly MachineWorkflowDefinition<BoxSetSecretInput, BoxSecretResult> BoxSetSecret =
+        new("machine.box.set-secret", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxSetSecret)), "2", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<BoxSetSecretMetadataInput, BoxSetSecretMetadataResult> BoxSetSecretMetadata =
+        new("machine.box.set-secret-metadata", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxSetSecretMetadata)), "1", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
+    [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<EmptyInput, BoxSecretAuditResult> BoxAuditSecretExpiry =
+        new(WorkflowNames.BoxAuditSecretExpiry, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxAuditSecretExpiry)), "1", PublicEntry: true);
     [WorkflowRisk(RiskLevel.VeryHigh)]
     public static readonly MachineWorkflowDefinition<BoxSecretInput, BoxSecretResult> BoxGetSecretRaw =
         new("machine.box.get-secret-raw", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxGetSecretRaw)), "1", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };

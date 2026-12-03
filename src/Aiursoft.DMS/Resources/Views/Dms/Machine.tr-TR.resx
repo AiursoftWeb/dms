@@ -27,6 +27,9 @@
   <data name="Agent version" xml:space="preserve">
     <value>Ajan sürümü</value>
   </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Otomatik</value>
+  </data>
   <data name="Back to machines" xml:space="preserve">
     <value>Makinelere dön</value>
   </data>
@@ -59,6 +62,9 @@
   </data>
   <data name="Machines" xml:space="preserve">
     <value>Makineler</value>
+  </data>
+  <data name="Manual" xml:space="preserve">
+    <value>Manuel</value>
   </data>
   <data name="No heartbeat received" xml:space="preserve">
     <value>Kalp atışı sinyali alınmadı</value>

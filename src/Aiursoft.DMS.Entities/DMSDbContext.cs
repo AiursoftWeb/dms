@@ -51,7 +51,16 @@ public abstract partial class TemplateDbContext(DbContextOptions options) : Iden
         builder.Entity<AgentEnrollment>().HasOne(x => x.Machine).WithMany().OnDelete(DeleteBehavior.Restrict);
         builder.Entity<LockboxRequest>().Property(x => x.Decision).IsConcurrencyToken();
         builder.Entity<LockboxRequest>().HasIndex(x => new { x.RequesterId, x.ClientRequestId }).IsUnique();
+        builder.Entity<LockboxRequest>().HasIndex(x => x.CreatedAt);
+        builder.Entity<LockboxRequest>().HasIndex(x => new { x.Decision, x.CreatedAt });
+        builder.Entity<LockboxRequest>().HasIndex(x => new { x.Decision, x.ExpiresAt });
+        builder.Entity<LockboxRequest>().HasIndex(x => new { x.ApproverId, x.Automatic, x.DecidedAt });
+        builder.Entity<LockboxRequest>().HasIndex(x => new { x.RequesterId, x.CreatedAt });
         builder.Entity<WorkflowRun>().HasIndex(x => x.RootId);
+        builder.Entity<WorkflowRun>().HasIndex(x => x.ParentId);
+        builder.Entity<WorkflowRun>().HasIndex(x => new { x.State, x.MachineId, x.IsMachineTask });
+        builder.Entity<WorkflowRun>().HasIndex(x => new { x.Definition, x.State, x.StartedAt });
+        builder.Entity<WorkflowRun>().HasIndex(x => new { x.MachineId, x.ScheduleId, x.ScheduledAt });
         builder.Entity<WorkflowRun>().HasIndex(x => x.CreatedAt);
         builder.Entity<WorkflowRun>().HasIndex(x => new { x.MachineId, x.CreatedAt });
         builder.Entity<WorkflowRun>().HasIndex(x => new { x.RequesterId, x.CreatedAt });

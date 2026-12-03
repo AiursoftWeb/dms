@@ -69,7 +69,7 @@ public sealed class LockboxPages(TemplateDbContext db, AccessService access, Wor
             var superseded = upgrades.Where(box => RequiresResubmission(box, current)).Select(box => box.Id).ToArray();
             if (superseded.Length > 0) requests = requests.Where(box => !superseded.Contains(box.Id));
         }
-        var rows = await requests.OrderByDescending(box => box.CreatedAt).ThenBy(box => box.Id)
+        var rows = await requests.OrderByDescending(box => box.CreatedAt).ThenByDescending(box => box.Id)
             .Skip(page * pageSize).Take(pageSize + 1).NotCacheable().ToListAsync();
         // Show the effective decision so a pending request past its expiry renders as Expired before the sweep persists it.
         foreach (var box in rows) box.Decision = LockboxExpiry.EffectiveDecision(box);

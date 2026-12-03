@@ -27,5 +27,8 @@
   <data name="The request was approved, and execution stopped before creating a lease." xml:space="preserve">
     <value>Zahtjev je odobren, a izvršenje je zaustavljeno prije stvaranja najma.</value>
   </data>
+  <data name="{0} is not ready for temporary SSH" xml:space="preserve">
+    <value>{0} nije spreman za privremeni SSH</value>
+  </data>
 
 </root>

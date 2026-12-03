@@ -27,6 +27,9 @@
   <data name="Ordinary SSH open" xml:space="preserve">
     <value>Ordinaire SSH open</value>
   </data>
+  <data name="Requested by {0}" xml:space="preserve">
+    <value>Aangevraagd door {0}</value>
+  </data>
   <data name="SSH closed" xml:space="preserve">
     <value>SSH gesloten</value>
   </data>
@@ -38,6 +41,9 @@
   </data>
   <data name="Temporary SSH open" xml:space="preserve">
     <value>SSH tijdelijk open</value>
+  </data>
+  <data name="Unknown requester" xml:space="preserve">
+    <value>Onbekende aanvragende</value>
   </data>
   <data name="View Lockbox request" xml:space="preserve">
     <value>Lockbox-verzoek bekijken</value>

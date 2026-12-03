@@ -16,7 +16,7 @@ namespace Aiursoft.DMS.Controllers;
 [Authorize(AuthenticationSchemes = LocalApiAuthenticationDefaults.HumanApiSchemes, Policy = "DmsHuman")]
 [Route("api/v1/dms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class DmsApiController(WorkflowService workflows, TemplateDbContext db, AccessService access, TraceDatabase traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment, SshAuthenticationService sshAuthentication) : ControllerBase
+public class DmsApiController(WorkflowService workflows, AccessService access, TraceDatabase traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment, SshAuthenticationService sshAuthentication) : ControllerBase
 {
     private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -38,7 +38,7 @@ public class DmsApiController(WorkflowService workflows, TemplateDbContext db, A
     public Task<IActionResult> Identity() => Handle(async () =>
     {
         var identity = DmsPermissions.Describe(await access.PrincipalAsync(Actor));
-        access.Audit(Actor, "access.identity"); await db.SaveChangesAsync();
+        await access.AuditReadAsync(Actor, "access.identity");
         return identity;
     });
 
@@ -231,7 +231,7 @@ public class DmsApiController(WorkflowService workflows, TemplateDbContext db, A
         if (!traces.Enabled) throw new DmsException(503, "ClickHouse is not configured. Trace remains in the durable backlog.");
         try
         {
-            await traces.InitializeAsync();
+            await traces.EnsureTraceInitializedAsync();
             var entries = await traces.ReadAsync(scope.Keys.ToArray(), skip);
             foreach (var entry in entries)
                 entry.WorkflowDefinition = scope[entry.WorkflowId];

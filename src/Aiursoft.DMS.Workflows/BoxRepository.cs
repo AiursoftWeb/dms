@@ -70,6 +70,24 @@ internal static partial class BoxRepository
         return new BoxUpdateResult(repository, previous, commit);
     }
 
+    internal static string? TryFindRepository(string root)
+    {
+        if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException("Box operations require Linux.");
+        var directory = Path.GetFullPath(root);
+        if (!Directory.Exists(directory)) return null;
+        // Search direct children only: never walk Docker volumes or choose an arbitrary first match.
+        var candidates = Directory.EnumerateDirectories(directory)
+            .Where(path => Path.GetFileName(path).StartsWith("boxfor", StringComparison.OrdinalIgnoreCase)
+                && !IsLink(path) && Directory.Exists(Path.Combine(path, ".git"))
+                && !IsLink(Path.Combine(path, ".git")) && File.Exists(Path.Combine(path, "deploy.sh"))
+                && !IsLink(Path.Combine(path, "deploy.sh")))
+            .Order(StringComparer.Ordinal).ToArray();
+        if (candidates.Length == 0) return null;
+        if (candidates.Length > 1)
+            throw new InvalidOperationException($"Expected at most one Box Git repository with deploy.sh directly under {directory}; found {candidates.Length}.");
+        return candidates[0];
+    }
+
     internal static string FindRepository(string root)
     {
         if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException("Box operations require Linux.");

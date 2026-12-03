@@ -27,5 +27,8 @@
   <data name="The request was approved, and execution stopped before creating a lease." xml:space="preserve">
     <value>Cererea a fost aprobată, iar execuția s-a oprit înainte de crearea unei chiriei.</value>
   </data>
+  <data name="{0} is not ready for temporary SSH" xml:space="preserve">
+    <value>{0} nu este pregătit pentru SSH temporar</value>
+  </data>
 
 </root>

@@ -1,6 +1,7 @@
 using System.CommandLine;
-using System.Text;
 using System.Net;
+using System.Text;
+using System.Text.Json;
 using Aiursoft.AiurProtocol.Exceptions;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.SDK;
@@ -8,13 +9,35 @@ using Newtonsoft.Json.Linq;
 
 namespace Aiursoft.DMS.Client;
 
-internal enum BoxSecretCommandKind { List, Summary, Set, Raw }
+internal enum BoxSecretCommandKind { List, Summary, Set, SetMeta, Raw }
 
 internal sealed class BoxSecretCommand(BoxSecretCommandKind kind) : DmsCommandHandler
 {
+    private static readonly JsonSerializerOptions BatchJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly Option<Guid> _machine = new("--machine-id") { Description = "One target machine ID." };
     private readonly Option<string> _reason = new("--reason") { Description = "Reason recorded in the Lockbox." };
     private readonly Option<string> _name = new("--name") { Description = "Key name in .env.prod." };
+    private readonly Option<string> _expiresAt = new("--expires-at")
+    {
+        Description = "Expiration date in YYYY-MM-DD (UTC), +Nd (for example +90d), or never."
+    };
+    private readonly Option<string?> _note = new("--note")
+    {
+        Description = "Optional single-line note (max 120 UTF-8 bytes), such as renewal URL or owner."
+    };
+    private readonly Option<string[]> _setPairs = new("--set")
+    {
+        AllowMultipleArgumentsPerToken = false,
+        Description = "Repeatable KEY=EXPIRES pair (for example --set NUGET_API_KEY=+90d --set DB_PASS=never)."
+    };
+    private readonly Option<string?> _file = new("--file")
+    {
+        Description = "Path to a UTF-8 JSON file containing an array of { Name, ExpiresAt, Note? } metadata updates."
+    };
     private readonly Option<string> _retrieve = new(kind == BoxSecretCommandKind.Raw ? "--reveal" : "--result")
         { Description = "Retrieve the result of your approved Lockbox (lb/<UUID>)." };
     private readonly Option<bool> _stdin = new("--stdin") { Description = "Read one secret value from standard input." };
@@ -24,14 +47,16 @@ internal sealed class BoxSecretCommand(BoxSecretCommandKind kind) : DmsCommandHa
         BoxSecretCommandKind.List => "list-secret",
         BoxSecretCommandKind.Summary => "get-secret-summary",
         BoxSecretCommandKind.Set => "set-secret",
+        BoxSecretCommandKind.SetMeta => "set-secret-meta",
         _ => "get-secret-raw"
     };
 
     protected override string Description => kind switch
     {
-        BoxSecretCommandKind.List => "List private Box key names and whether they are configured.",
-        BoxSecretCommandKind.Summary => "Request the configuration status and fingerprint of one Box secret.",
-        BoxSecretCommandKind.Set => "Request a confidential update to one Box secret.",
+        BoxSecretCommandKind.List => "List private Box key names, configuration state, and expiration metadata.",
+        BoxSecretCommandKind.Summary => "Request the configuration status, fingerprint, and expiration metadata of one Box secret.",
+        BoxSecretCommandKind.Set => "Request a confidential update to one Box secret with required expiration metadata.",
+        BoxSecretCommandKind.SetMeta => "Update expiration metadata comments (# @dms ...) in .env.prod without reading or modifying secret values.",
         _ => "Request independent approval for one Box secret, or reveal the approved value once."
     };
 
@@ -39,9 +64,22 @@ internal sealed class BoxSecretCommand(BoxSecretCommandKind kind) : DmsCommandHa
     {
         yield return _machine;
         yield return _reason;
-        if (kind != BoxSecretCommandKind.List) yield return _name;
-        if (kind != BoxSecretCommandKind.Set) yield return _retrieve;
-        if (kind == BoxSecretCommandKind.Set) yield return _stdin;
+        if (kind is BoxSecretCommandKind.Summary or BoxSecretCommandKind.Set or BoxSecretCommandKind.SetMeta or BoxSecretCommandKind.Raw)
+            yield return _name;
+        if (kind is BoxSecretCommandKind.Set or BoxSecretCommandKind.SetMeta)
+        {
+            yield return _expiresAt;
+            yield return _note;
+        }
+        if (kind == BoxSecretCommandKind.SetMeta)
+        {
+            yield return _setPairs;
+            yield return _file;
+        }
+        if (kind is BoxSecretCommandKind.List or BoxSecretCommandKind.Summary or BoxSecretCommandKind.Raw)
+            yield return _retrieve;
+        if (kind == BoxSecretCommandKind.Set)
+            yield return _stdin;
     }
 
     protected override async Task<DmsResponse> RequestAsync(DmsApiClient client, ParseResult context)
@@ -49,7 +87,9 @@ internal sealed class BoxSecretCommand(BoxSecretCommandKind kind) : DmsCommandHa
         var machine = context.GetValue(_machine);
         var name = context.GetValue(_name);
         var reason = context.GetValue(_reason);
-        var existing = kind != BoxSecretCommandKind.Set ? context.GetValue(_retrieve) : null;
+        var existing = kind is BoxSecretCommandKind.List or BoxSecretCommandKind.Summary or BoxSecretCommandKind.Raw
+            ? context.GetValue(_retrieve)
+            : null;
         if (existing != null)
         {
             if (!LockboxId.TryParse(existing, out var id) || machine != Guid.Empty || name != null || reason != null)
@@ -73,14 +113,38 @@ internal sealed class BoxSecretCommand(BoxSecretCommandKind kind) : DmsCommandHa
 
         if (machine == Guid.Empty || string.IsNullOrWhiteSpace(reason))
             throw new ArgumentException("Specify one --machine-id and a --reason.");
-        var input = new BoxSecretInput(name ?? "");
-        if (kind != BoxSecretCommandKind.List) input.Validate();
+
+        var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
         if (kind == BoxSecretCommandKind.Set)
         {
+            var expiresRaw = context.GetValue(_expiresAt);
+            if (string.IsNullOrWhiteSpace(expiresRaw))
+                throw new ArgumentException("Specify --expires-at as YYYY-MM-DD (UTC), +Nd (for example +90d), or never.");
+            var normalizedExpires = BoxSecretMetadataPolicy.NormalizeExpiresAtWithRelative(expiresRaw, todayUtc);
+            var normalizedNote = BoxSecretMetadataPolicy.NormalizeNote(context.GetValue(_note));
+            var setInput = new BoxSetSecretInput(name ?? "", normalizedExpires, normalizedNote);
+            setInput.Validate();
             var value = ReadSecret(context.GetValue(_stdin), context.InvocationConfiguration.Error);
             new BoxSecretValue(value).Validate();
-            return await client.SetBoxSecretAsync(new BoxSecretSubmission(machine, reason, input, value));
+            return await client.SetBoxSecretAsync(new BoxSecretSubmission(machine, reason, setInput, value));
         }
+
+        if (kind == BoxSecretCommandKind.SetMeta)
+        {
+            var updates = ParseMetadataUpdates(
+                name,
+                context.GetValue(_expiresAt),
+                context.GetValue(_note),
+                context.GetValue(_setPairs),
+                context.GetValue(_file),
+                todayUtc);
+            var metaInput = new BoxSetSecretMetadataInput(updates);
+            metaInput.Validate();
+            return await client.SubmitAsync(MachineWorkflows.BoxSetSecretMetadata, metaInput, reason, [machine]);
+        }
+
+        var input = new BoxSecretInput(name ?? "");
+        if (kind != BoxSecretCommandKind.List) input.Validate();
 
         var response = kind switch
         {
@@ -92,6 +156,88 @@ internal sealed class BoxSecretCommand(BoxSecretCommandKind kind) : DmsCommandHa
         if (kind != BoxSecretCommandKind.Raw && receipt.WorkflowId != null)
             return await ReadMetadataAsync(client, receipt.LockboxId);
         return response;
+    }
+
+    internal static IReadOnlyList<BoxSecretMetadataUpdate> ParseMetadataUpdates(
+        string? name,
+        string? expiresAt,
+        string? note,
+        string[]? setPairs,
+        string? filePath,
+        DateOnly todayUtc)
+    {
+        var hasSingle = !string.IsNullOrWhiteSpace(name) || !string.IsNullOrWhiteSpace(expiresAt) || !string.IsNullOrWhiteSpace(note);
+        var hasPairs = setPairs is { Length: > 0 };
+        var hasFile = !string.IsNullOrWhiteSpace(filePath);
+        var modes = (hasSingle ? 1 : 0) + (hasPairs ? 1 : 0) + (hasFile ? 1 : 0);
+        if (modes == 0)
+            throw new ArgumentException("Specify --name with --expires-at, one or more --set KEY=EXPIRES options, or --file <path>.");
+        if (modes > 1)
+            throw new ArgumentException("Choose only one input mode: --name/--expires-at, --set, or --file.");
+
+        if (hasSingle)
+        {
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(expiresAt))
+                throw new ArgumentException("Specify both --name and --expires-at when updating a single key.");
+            var update = new BoxSecretMetadataUpdate(
+                name.Trim(),
+                BoxSecretMetadataPolicy.NormalizeExpiresAtWithRelative(expiresAt, todayUtc),
+                BoxSecretMetadataPolicy.NormalizeNote(note));
+            update.Validate();
+            return [update];
+        }
+
+        if (hasPairs)
+        {
+            var results = new List<BoxSecretMetadataUpdate>(setPairs!.Length);
+            foreach (var pair in setPairs)
+            {
+                var eq = pair.IndexOf('=');
+                if (eq < 1 || eq == pair.Length - 1)
+                    throw new ArgumentException($"Invalid --set entry '{pair}'. Expected KEY=EXPIRES (for example NUGET_API_KEY=+90d or DB_PASS=never).");
+                var keyName = pair[..eq].Trim();
+                var rawExpires = pair[(eq + 1)..].Trim();
+                var update = new BoxSecretMetadataUpdate(
+                    keyName,
+                    BoxSecretMetadataPolicy.NormalizeExpiresAtWithRelative(rawExpires, todayUtc));
+                update.Validate();
+                results.Add(update);
+            }
+            return results;
+        }
+
+        var fullPath = Path.GetFullPath(filePath!);
+        if (!File.Exists(fullPath))
+            throw new ArgumentException($"Metadata file '{filePath}' does not exist.");
+        var content = File.ReadAllText(fullPath, Encoding.UTF8);
+        List<MetadataFileEntry>? entries;
+        try
+        {
+            entries = JsonSerializer.Deserialize<List<MetadataFileEntry>>(content, BatchJsonOptions);
+        }
+        catch (JsonException exception)
+        {
+            throw new ArgumentException("Metadata file must be a JSON array of { Name, ExpiresAt, Note? } objects: " + exception.Message);
+        }
+        if (entries == null || entries.Count == 0)
+            throw new ArgumentException("Metadata file must contain at least one update entry.");
+
+        return entries.Select(item =>
+        {
+            var update = new BoxSecretMetadataUpdate(
+                item.Name?.Trim() ?? "",
+                BoxSecretMetadataPolicy.NormalizeExpiresAtWithRelative(item.ExpiresAt, todayUtc),
+                BoxSecretMetadataPolicy.NormalizeNote(item.Note));
+            update.Validate();
+            return update;
+        }).ToArray();
+    }
+
+    private sealed class MetadataFileEntry
+    {
+        public string? Name { get; set; }
+        public string? ExpiresAt { get; set; }
+        public string? Note { get; set; }
     }
 
     private async Task<DmsResponse> ReadMetadataAsync(DmsApiClient client, LockboxId id)

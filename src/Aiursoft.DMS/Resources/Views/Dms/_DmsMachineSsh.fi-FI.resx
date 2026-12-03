@@ -27,6 +27,9 @@
   <data name="Ordinary SSH open" xml:space="preserve">
     <value>SSH tavallisesti auki</value>
   </data>
+  <data name="Requested by {0}" xml:space="preserve">
+    <value>Pyytö: {0}</value>
+  </data>
   <data name="SSH closed" xml:space="preserve">
     <value>SSH suljettu</value>
   </data>
@@ -38,6 +41,9 @@
   </data>
   <data name="Temporary SSH open" xml:space="preserve">
     <value>Väliaikainen SSH-avoin</value>
+  </data>
+  <data name="Unknown requester" xml:space="preserve">
+    <value>Tuntematon pyytäjä</value>
   </data>
   <data name="View Lockbox request" xml:space="preserve">
     <value>Näytä lukukotipyynnö</value>
