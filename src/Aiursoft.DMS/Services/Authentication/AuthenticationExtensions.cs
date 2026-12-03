@@ -127,7 +127,8 @@ public static class AuthenticationExtensions
 
                     var raw = authorization["Bearer ".Length..].Trim();
                     if (DmsKeyAuthenticationHandler.IsDmsKeyPrefix(raw) ||
-                        raw.StartsWith(LocalApiAuthenticationDefaults.TokenPrefix, StringComparison.Ordinal))
+                        raw.StartsWith(LocalApiAuthenticationDefaults.TokenPrefix, StringComparison.Ordinal) ||
+                        raw.StartsWith(SshAuthenticationService.TokenPrefix, StringComparison.Ordinal))
                     {
                         context.NoResult();
                     }
@@ -141,6 +142,7 @@ public static class AuthenticationExtensions
         authBuilder.AddScheme<AuthenticationSchemeOptions, LocalApiAuthenticationHandler>(
             LocalApiAuthenticationDefaults.AuthenticationScheme, _ => { });
         services.AddSingleton<LocalApiTokenService>();
+        authBuilder.AddScheme<AuthenticationSchemeOptions, SshSignatureAuthenticationHandler>(SshAuthenticationService.Scheme, _ => { });
 
         services.AddAuthorization(options =>
         {

@@ -13,7 +13,8 @@ public sealed class AccessService(
     UserManager<User> users,
     IUserClaimsPrincipalFactory<User> principalFactory,
     ReadAuditBuffer readAuditBuffer,
-    EligibleApproversCache approversCache)
+    EligibleApproversCache approversCache,
+    IHttpContextAccessor http)
 {
     private readonly Dictionary<string, ClaimsPrincipal> _principals = new(StringComparer.Ordinal);
 
@@ -86,12 +87,27 @@ public sealed class AccessService(
         string.IsNullOrWhiteSpace(userName) || string.Equals(displayName, userName, StringComparison.OrdinalIgnoreCase)
             ? displayName : $"{displayName} (@{userName})";
 
+    private AuditEvent CreateAuditEvent(string actor, string action, Guid? id, string detail)
+    {
+        var evidence = http.HttpContext?.User.Identities.FirstOrDefault(identity =>
+            identity.AuthenticationType == Authentication.SshAuthenticationService.Scheme);
+        if (evidence != null)
+            detail = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                Detail = detail, AuthenticationMethod = Authentication.SshAuthenticationService.Scheme,
+                SessionId = evidence.FindFirst(Authentication.SshAuthenticationService.SessionClaim)?.Value,
+                KeyId = evidence.FindFirst("DmsSshKey")?.Value,
+                AuthenticationEventId = evidence.FindFirst("DmsSshAuthenticationEvent")?.Value
+            });
+        return new AuditEvent { ActorId = actor, Action = action, ResourceId = id, Detail = detail };
+    }
+
     public void Audit(string actor, string action, Guid? id = null, string detail = "") =>
-        db.AuditEvents.Add(new AuditEvent { ActorId = actor, Action = action, ResourceId = id, Detail = detail });
+        db.AuditEvents.Add(CreateAuditEvent(actor, action, id, detail));
 
     public Task AuditReadAsync(string actor, string action, Guid? id = null, string detail = "", CancellationToken token = default)
     {
-        var entry = new AuditEvent { ActorId = actor, Action = action, ResourceId = id, Detail = detail };
+        var entry = CreateAuditEvent(actor, action, id, detail);
         if (readAuditBuffer.IsBuffered)
         {
             readAuditBuffer.Enqueue(entry);

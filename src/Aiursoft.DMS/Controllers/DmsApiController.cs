@@ -16,7 +16,7 @@ namespace Aiursoft.DMS.Controllers;
 [Authorize(AuthenticationSchemes = LocalApiAuthenticationDefaults.HumanApiSchemes, Policy = "DmsHuman")]
 [Route("api/v1/dms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class DmsApiController(WorkflowService workflows, AccessService access, TraceDatabase traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment) : ControllerBase
+public class DmsApiController(WorkflowService workflows, AccessService access, TraceDatabase traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment, SshAuthenticationService sshAuthentication) : ControllerBase
 {
     private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -124,6 +124,16 @@ public class DmsApiController(WorkflowService workflows, AccessService access, T
         if (!ModelState.IsValid) throw new DmsException(400, "Invalid Lockbox update cursor.");
         Guid? keyId = null;
         DateTimeOffset? tokenExpiresAt = null;
+        var sshAuth = await HttpContext.AuthenticateAsync(SshAuthenticationService.Scheme);
+        if (sshAuth.Succeeded && sshAuth.Properties?.Items.TryGetValue(SshAuthenticationService.SessionIdProperty, out var sessionValue) == true &&
+            Guid.TryParse(sessionValue, out var sessionId))
+        {
+            return await workflows.WaitForReviewUpdateAsync(Actor, null, null, after?.UtcDateTime, token, async ct =>
+            {
+                if (!await sshAuthentication.IsSessionValidAsync(sessionId, Actor, ct))
+                    throw new DmsException(401, "The SSH session has expired or been revoked.");
+            });
+        }
         var keyAuth = await HttpContext.AuthenticateAsync(DmsKeyAuthenticationHandler.SchemeName);
         if (keyAuth.Succeeded &&
             keyAuth.Properties?.Items.TryGetValue(DmsKeyAuthenticationHandler.PersonalKeyIdProperty, out var value) == true &&

@@ -90,6 +90,28 @@ dms access whoami
 
 The examples below that use `dotnet ./bin/client/dms.dll` also work with `dms` after installing the global tool. Output formats and the Lockbox approval flow apply equally to both forms.
 
+### Optional SSH-signature login
+
+Use `--zero-trust` explicitly to select SSH-signature authentication. Omitting it preserves the existing API-key behavior, even after an SSH login. The Controller must enable [SSH signature authentication](ssh-signature-authentication.md), and the public key must already be registered and verified on its SSH public keys page.
+
+```sh
+dms login --zero-trust --dms-server-endpoint https://dms.example.com/ \
+  --identity ~/.ssh/id_ed25519
+
+dms access whoami --zero-trust
+dms workflow status <workflow-id> --zero-trust
+```
+
+`--identity` is optional. It defaults to the previously selected identity for this Controller, or `~/.ssh/id_ed25519` on first use. For ssh-agent, pass the matching public key file and load its private identity into your agent beforehand. The CLI delegates signing and PIN/touch prompts to a recent OpenSSH `ssh-keygen` supporting `-Y sign`; it does not read or upload private key contents. The CLI reads the matching `.pub` file (or uses `ssh-keygen -y` to derive the public key when it is absent) and sends only the public key for server-side lookup. A unique verified, unrevoked registration is selected automatically; possession is still proved by signing the challenge. If the key has multiple verified registrations, explicitly select your registration with `--ssh-key-id <verified-registration-id>`. No account list is returned. An optional registration ID is also checked against the supplied public key. It is distinct from the `--key-id` used by temporary SSH lease commands.
+
+The CLI stores the short Bearer token, expiry, endpoint, registration ID and identity path in `~/.DMS/ssh-session.json`, separately from `auth.json`. Unix cache files are owner-readable/writable only; protect the user profile with appropriate ACLs on Windows. Treat this cache as a credential, never commit or share it. Deleting it removes the local SSH session. No SSH private key is copied into the cache.
+
+Only commands with `--zero-trust` read this cache. A missing or nearly expired session triggers a new login signature before the command is sent. `dms login --zero-trust` always requests a fresh session. Explicit `--identity` or `--ssh-key-id` without `--zero-trust` is rejected, as is combining `--zero-trust` with `--api-key`. `DMS_API_KEY` and saved API keys are ignored in this mode. Endpoint selection is the explicit option, then `DMS_SERVER`, then the SSH cache, then the default Controller. Cached registrations and tokens are never reused for another endpoint.
+
+SSH mode never falls back to an API key. If the server rejects a session, run `dms login --zero-trust` again; the CLI does not automatically renew and resubmit a failed business command. Existing DmsKey-only file and secret APIs remain unavailable through SSH sessions. Use HTTPS; HTTP is accepted only for local loopback development, whose configured audience must use the same host, port and path with an HTTPS scheme. There is no certificate-validation bypass option.
+
+Despite the flag name, this is a signed login followed by a short Bearer session, not per-command signing, mandatory touch for every operation or a complete zero-trust policy. Software SSH identities are allowed by the first-phase server policy.
+
 ### Manage Agent access and permissions
 
 Users with **Manage DMS access** can inspect inventory and manage Agent identities through the CLI or **DMS access** web page. Configure workflow permissions in **Administration → Directory → Roles → Edit**. See [role permissions](permissions.md) for the risk matrix and upgrade requirements. Permissions apply to every machine in the instance.

@@ -446,33 +446,48 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             DateTime.SpecifyKind(row.DecidedAt!.Value, DateTimeKind.Utc))).ToList(), page, rows.Count > pageSize);
     }
 
-    public async Task<LockboxReviewUpdate> WaitForReviewUpdateAsync(string user, Guid? keyId, DateTimeOffset? tokenExpiresAt, DateTime? after, CancellationToken token)
+    public async Task<LockboxReviewUpdate> WaitForReviewUpdateAsync(string user, Guid? keyId, DateTimeOffset? tokenExpiresAt, DateTime? after, CancellationToken token,
+        Func<CancellationToken, Task>? validateSession = null)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(20));
+        var elapsed = Stopwatch.StartNew();
+        var waitLimit = TimeSpan.FromSeconds(20);
         while (true)
         {
             // Observe the signal before the query so a submission racing the query cannot be missed.
             var changed = reviewSignal.Snapshot();
-            var now = DateTime.UtcNow;
-            if (keyId is { } personalKeyId)
-            {
-                if (!await db.PersonalApiKeys.AsNoTracking().NotCacheable()
-                    .AnyAsync(key => key.Id == personalKeyId && key.UserId == user && key.ExpiresAt > now, token))
-                    throw new DmsException(401, "The personal API Key has expired or been revoked.");
-            }
-            else if (tokenExpiresAt is { } expiresAt && expiresAt <= DateTimeOffset.UtcNow)
-            {
-                throw new DmsException(401, "The session token has expired.");
-            }
-            var query = await ReviewQueueAsync(user);
-            if (after is { } since) query = query.Where(box => box.CreatedAt > since);
-            var found = await query.OrderByDescending(box => box.CreatedAt).Select(box => (DateTime?)box.CreatedAt)
-                .NotCacheable().FirstOrDefaultAsync(token);
+            var found = await ReadReviewUpdateAsync(user, keyId, tokenExpiresAt, after, validateSession, token);
             if (found is { } latest) return new LockboxReviewUpdate(DateTime.SpecifyKind(latest, DateTimeKind.Utc));
-            try { await changed.WaitAsync(deadline.Token); }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested) { return new LockboxReviewUpdate(null); }
+            var remaining = waitLimit - elapsed.Elapsed;
+            if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+            try { await changed.WaitAsync(remaining, token); }
+            catch (TimeoutException)
+            {
+                if (validateSession != null) await validateSession(token);
+                return new LockboxReviewUpdate(null);
+            }
         }
+    }
+
+    private async Task<DateTime?> ReadReviewUpdateAsync(string user, Guid? keyId, DateTimeOffset? tokenExpiresAt,
+        DateTime? after, Func<CancellationToken, Task>? validateSession, CancellationToken token)
+    {
+        // 等待超时不取消最终认证重验；数据库查询使用请求取消令牌。
+        if (validateSession != null) await validateSession(token);
+        var now = DateTime.UtcNow;
+        if (keyId is { } personalKeyId)
+        {
+            if (!await db.PersonalApiKeys.AsNoTracking().NotCacheable()
+                .AnyAsync(key => key.Id == personalKeyId && key.UserId == user && key.ExpiresAt > now, token))
+                throw new DmsException(401, "The personal API Key has expired or been revoked.");
+        }
+        else if (tokenExpiresAt is { } expiresAt && expiresAt <= DateTimeOffset.UtcNow)
+        {
+            throw new DmsException(401, "The session token has expired.");
+        }
+        var query = await ReviewQueueAsync(user);
+        if (after is { } since) query = query.Where(box => box.CreatedAt > since);
+        return await query.OrderByDescending(box => box.CreatedAt).Select(box => (DateTime?)box.CreatedAt)
+            .NotCacheable().FirstOrDefaultAsync(token);
     }
 
     private async Task<IQueryable<LockboxRequest>> ReviewQueueAsync(string user)

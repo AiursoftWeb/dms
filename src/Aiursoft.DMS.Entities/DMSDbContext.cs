@@ -14,6 +14,8 @@ public abstract partial class TemplateDbContext(DbContextOptions options) : Iden
     public DbSet<Machine> Machines => Set<Machine>();
     public DbSet<PersonalApiKey> PersonalApiKeys => Set<PersonalApiKey>();
     public DbSet<PersonalSshKey> PersonalSshKeys => Set<PersonalSshKey>();
+    public DbSet<SshAuthenticationChallenge> SshAuthenticationChallenges => Set<SshAuthenticationChallenge>();
+    public DbSet<SshAuthenticationSession> SshAuthenticationSessions => Set<SshAuthenticationSession>();
     public DbSet<JoinKey> JoinKeys => Set<JoinKey>();
     public DbSet<AgentEnrollment> AgentEnrollments => Set<AgentEnrollment>();
     public DbSet<LockboxRequest> Lockboxes => Set<LockboxRequest>();
@@ -27,6 +29,13 @@ public abstract partial class TemplateDbContext(DbContextOptions options) : Iden
         base.OnModelCreating(builder);
         builder.Entity<WorkflowAuditOutbox>().HasIndex(x => x.EventId).IsUnique();
         builder.Entity<PersonalApiKey>().HasIndex(x => x.KeyHash).IsUnique();
+        builder.Entity<SshAuthenticationChallenge>().HasIndex(x => x.ExpiresAt);
+        builder.Entity<SshAuthenticationSession>().HasIndex(x => x.TokenHash).IsUnique();
+        builder.Entity<SshAuthenticationSession>().HasIndex(x => x.ExpiresAt);
+        builder.Entity<SshAuthenticationChallenge>().HasOne(x => x.Key).WithMany().OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SshAuthenticationChallenge>().HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SshAuthenticationSession>().HasOne(x => x.Key).WithMany().OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<SshAuthenticationSession>().HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
         builder.Entity<PersonalSshKey>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
         builder.Entity<PersonalSshKey>().HasIndex(x => new { x.UserId, x.Slot }).IsUnique();
         builder.Entity<Machine>().HasIndex(x => x.KeyHash).IsUnique();

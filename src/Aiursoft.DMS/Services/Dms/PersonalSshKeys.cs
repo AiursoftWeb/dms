@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -126,37 +125,9 @@ public sealed class PersonalSshKeys(TemplateDbContext db, ControllerGate gate, A
         return await db.SaveChangesAsync();
     });
 
-    private static async Task<bool> VerifySignatureAsync(PersonalSshKey key, string signature, CancellationToken token)
-    {
-        var dir = Directory.CreateTempSubdirectory("dms-verify-");
-        try
-        {
-            var signers = Path.Combine(dir.FullName, "signers");
-            var proof = Path.Combine(dir.FullName, "signature");
-            await File.WriteAllTextAsync(signers, $"employee {key.PublicKey}\n", token);
-            await File.WriteAllTextAsync(proof, signature.Trim() + "\n", token);
-            var start = new ProcessStartInfo("/usr/bin/ssh-keygen")
-            {
-                UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                ArgumentList = { "-Y", "verify", "-f", signers, "-I", "employee", "-n", SignatureNamespace, "-s", proof }
-            };
-            using var process = Process.Start(start) ?? throw new InvalidOperationException("Cannot start ssh-keygen.");
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            try
-            {
-                var stdout = process.StandardOutput.ReadToEndAsync(timeout.Token);
-                var stderr = process.StandardError.ReadToEndAsync(timeout.Token);
-                await process.StandardInput.WriteAsync(Challenge(key.Id));
-                process.StandardInput.Close();
-                await process.WaitForExitAsync(timeout.Token);
-                await Task.WhenAll(stdout, stderr);
-                return process.ExitCode == 0;
-            }
-            finally { if (!process.HasExited) process.Kill(); }
-        }
-        finally { dir.Delete(true); }
-    }
+    private static async Task<bool> VerifySignatureAsync(PersonalSshKey key, string signature, CancellationToken token) =>
+        await Authentication.SshSigVerifier.VerifyAsync(key.PublicKey, signature, Challenge(key.Id), SignatureNamespace,
+            requirePresence: false, token) != null;
 
     public Task<int> RevokeAsync(string user, Guid id) => gate.RunAsync(async () =>
     {
