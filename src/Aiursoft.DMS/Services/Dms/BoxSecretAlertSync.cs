@@ -135,6 +135,7 @@ public sealed class BoxSecretAlertSynchronizer(
                             Level = target.Level,
                             OccurredAtUtc = target.OccurredAtUtc,
                             Content = target.Content,
+                            ReferenceUrl = "https://worknote.aiursoft.com/AlertRunbooks/DmsBoxSecretExpiration.html",
                             Metadata = target.Metadata
                         }, token);
                     }
