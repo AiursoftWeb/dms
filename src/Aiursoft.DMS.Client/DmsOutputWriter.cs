@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Aiursoft.DMS.Contracts;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -227,15 +228,25 @@ public static class DmsOutputWriter
         }
     }
 
+    private sealed class TraceLogBlock(string timeText, DateTimeOffset? time, string source, string workflowId, string initialMessage)
+    {
+        public string TimeText { get; } = timeText;
+        public DateTimeOffset? LastTime { get; set; } = time;
+        public string Source { get; } = source;
+        public string WorkflowId { get; } = workflowId;
+        public StringBuilder Message { get; } = new(initialMessage);
+    }
+
     private static void WriteTraceLog(TextWriter output, JToken data)
     {
         if (data is not JObject page || page["Entries"] is not JArray entries)
             throw new ArgumentException("The Controller returned an invalid trace page.");
 
-        foreach (var entry in entries.OfType<JObject>())
+        var blocks = CoalesceTraceBlocks(entries);
+        foreach (var block in blocks)
         {
             // Archived events store the source instead of a separate severity.
-            var level = Cell(entry["Source"]).ToLowerInvariant() switch
+            var level = block.Source.ToLowerInvariant() switch
             {
                 "trace" => "TRACE",
                 "debug" => "DEBUG",
@@ -244,9 +255,158 @@ public static class DmsOutputWriter
                 "critical" or "fatal" => "FATAL",
                 _ => "INFO"
             };
-            var message = TerminalText(Cell(entry["Message"]).ReplaceLineEndings("\\n"));
-            output.WriteLine($"{Cell(entry["Time"])} [{level}] {message}");
+            var lines = FormatTraceLines(block.Message.ToString());
+            if (lines.Count == 1)
+            {
+                output.WriteLine(lines[0].Length == 0
+                    ? $"{block.TimeText} [{level}]"
+                    : $"{block.TimeText} [{level}] {lines[0]}");
+                continue;
+            }
+
+            output.WriteLine($"{block.TimeText} [{level}]");
+            foreach (var line in lines)
+            {
+                if (line.Length == 0) output.WriteLine();
+                else output.WriteLine($"  {line}");
+            }
         }
+    }
+
+    private static List<TraceLogBlock> CoalesceTraceBlocks(JArray entries)
+    {
+        var blocks = new List<TraceLogBlock>();
+        foreach (var entry in entries.OfType<JObject>())
+        {
+            var timeText = Cell(entry["Time"]);
+            var time = TryReadTime(entry["Time"]);
+            var source = Cell(entry["Source"]);
+            var workflowId = Cell(entry["WorkflowId"]);
+            var message = Cell(entry["Message"]);
+
+            if (blocks.Count > 0 && CanCoalesceTraceBlock(blocks[^1], source, workflowId, time))
+            {
+                blocks[^1].Message.Append(message);
+                if (time.HasValue) blocks[^1].LastTime = time;
+                continue;
+            }
+
+            blocks.Add(new TraceLogBlock(timeText, time, source, workflowId, message));
+        }
+
+        return blocks;
+    }
+
+    private static bool CanCoalesceTraceBlock(TraceLogBlock current, string nextSource, string nextWorkflowId, DateTimeOffset? nextTime)
+    {
+        if (!IsStreamTraceSource(current.Source)) return false;
+        if (!string.Equals(current.Source, nextSource, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!string.Equals(current.WorkflowId, nextWorkflowId, StringComparison.OrdinalIgnoreCase)) return false;
+        if (current.Message.Length > 0 && current.Message[^1] is not ('\n' or '\r')) return true;
+        return current.LastTime.HasValue && nextTime.HasValue &&
+               Math.Abs((nextTime.Value - current.LastTime.Value).TotalSeconds) <= 2.0;
+    }
+
+    private static bool IsStreamTraceSource(string source) =>
+        source.Equals("stdout", StringComparison.OrdinalIgnoreCase) ||
+        source.Equals("stderr", StringComparison.OrdinalIgnoreCase) ||
+        source.Equals("data", StringComparison.OrdinalIgnoreCase);
+
+    private static DateTimeOffset? TryReadTime(JToken? token)
+    {
+        if (token == null || token.Type == JTokenType.Null) return null;
+        if (token.Type == JTokenType.Date) return token.Value<DateTime>().ToUniversalTime();
+        return DateTimeOffset.TryParse(token.ToString(), CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed)
+            ? parsed
+            : null;
+    }
+
+    private static List<string> FormatTraceLines(string message)
+    {
+        var normalized = message.ReplaceLineEndings("\n");
+        var raw = normalized.Split('\n');
+        var count = raw.Length;
+        if (count > 1 && raw[count - 1].Length == 0) count--;
+
+        var nonEmptyCount = 0;
+        var columnCount = 0;
+        var uniformTsv = true;
+        for (var i = 0; i < count; i++)
+        {
+            if (raw[i].Length == 0) continue;
+            nonEmptyCount++;
+            var tabs = raw[i].Count(static c => c == '\t');
+            if (tabs == 0)
+            {
+                uniformTsv = false;
+                break;
+            }
+            var cols = tabs + 1;
+            if (columnCount == 0) columnCount = cols;
+            else if (columnCount != cols)
+            {
+                uniformTsv = false;
+                break;
+            }
+        }
+
+        if (uniformTsv && nonEmptyCount >= 2 && columnCount >= 2)
+        {
+            var parsed = new string[]?[count];
+            var widths = new int[columnCount];
+            for (var i = 0; i < count; i++)
+            {
+                if (raw[i].Length == 0) continue;
+                var cells = raw[i].Split('\t').Select(TerminalText).ToArray();
+                parsed[i] = cells;
+                for (var c = 0; c < columnCount - 1; c++)
+                    widths[c] = Math.Max(widths[c], cells[c].Length);
+            }
+
+            var aligned = new List<string>(count);
+            for (var i = 0; i < count; i++)
+            {
+                var cells = parsed[i];
+                if (cells == null)
+                {
+                    aligned.Add(string.Empty);
+                    continue;
+                }
+                var line = new StringBuilder();
+                for (var c = 0; c < columnCount; c++)
+                {
+                    if (c > 0) line.Append("  ");
+                    line.Append(c < columnCount - 1 ? cells[c].PadRight(widths[c]) : cells[c]);
+                }
+                aligned.Add(line.ToString().TrimEnd());
+            }
+            return aligned;
+        }
+
+        var formatted = new List<string>(count);
+        for (var i = 0; i < count; i++)
+            formatted.Add(SanitizeTraceLine(raw[i]));
+        return formatted;
+    }
+
+    private static string SanitizeTraceLine(string line)
+    {
+        if (line.Length == 0) return string.Empty;
+        var result = new StringBuilder(line.Length);
+        foreach (var character in line)
+        {
+            if (character == '\t')
+            {
+                var spaces = 4 - (result.Length % 4);
+                result.Append(' ', spaces);
+            }
+            else
+            {
+                result.Append(char.IsControl(character) ? ' ' : character);
+            }
+        }
+        return result.ToString().TrimEnd();
     }
 
     internal static void WriteEmptyTraceHint(TextWriter error, JObject page, Guid workflowId)

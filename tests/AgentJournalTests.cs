@@ -297,6 +297,59 @@ public class AgentJournalTests
     }
 
     [TestMethod]
+    [DataRow(12000, "x")]
+    [DataRow(4000, "中")]
+    public async Task BestEffortCapturedOutputStreamsOversizedQueriesToTraceAndSucceeds(int count, string character)
+    {
+        var expected = string.Concat(Enumerable.Repeat(character, count));
+        var events = new List<WorkflowEvent>();
+        var context = new MachineWorkflowContext(Guid.NewGuid(), null, item => { events.Add(item); return Task.CompletedTask; });
+        var raw = await context.RunAsync(
+            new ProcessWorkflow("/usr/bin/printf", ["%s", expected], captureOutput: true, failOnOutputLimit: false),
+            CancellationToken.None);
+        var result = JsonSerializer.Deserialize<ProcessResult>(raw)!;
+        Assert.AreEqual(0, result.ExitCode);
+        Assert.AreEqual("", result.Output);
+        Assert.AreEqual("", result.ErrorOutput);
+        var stdout = string.Concat(events.Where(e => e.IsTrace && e.Source == "stdout").Select(e => e.Message));
+        Assert.AreEqual(expected, stdout);
+        Assert.IsTrue(events.Any(e => !e.IsTrace && e.State == RunState.Succeeded));
+        Assert.IsFalse(events.Any(e => !e.IsTrace && e.State == RunState.Failed));
+        Assert.IsTrue(events.Any(e => e.IsTrace && e.Source == "engine" && e.Message.Contains("inline result limit", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task BestEffortCapturedOutputStillFailsOnNonZeroExitCodeWhileDrainingAllOutput()
+    {
+        var events = new List<WorkflowEvent>();
+        var context = new MachineWorkflowContext(Guid.NewGuid(), null, item => { events.Add(item); return Task.CompletedTask; });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => context.RunAsync(
+            new ProcessWorkflow("/bin/sh", ["-c", "python3 -c 'print(\"a\" * 10000)'; exit 7"], captureOutput: true, failOnOutputLimit: false),
+            CancellationToken.None));
+        var stdout = string.Concat(events.Where(e => e.IsTrace && e.Source == "stdout").Select(e => e.Message));
+        Assert.AreEqual(10000, stdout.Trim().Length);
+        var failure = events.Single(e => !e.IsTrace && e.State == RunState.Failed);
+        StringAssert.Contains(failure.Result, "code 7");
+    }
+
+    [TestMethod]
+    public async Task ProcessTraceFlushesOnLineBoundariesAcrossChunks()
+    {
+        var events = new List<WorkflowEvent>();
+        var context = new MachineWorkflowContext(Guid.NewGuid(), null, item => { events.Add(item); return Task.CompletedTask; });
+        await context.RunAsync(
+            new ProcessWorkflow("/bin/sh", ["-c", "python3 -c 'for i in range(120): print(f\"row-{i:03d} \" + \"x\" * 90)'"], captureOutput: false),
+            CancellationToken.None);
+        var chunks = events.Where(e => e.IsTrace && e.Source == "stdout").Select(e => e.Message).ToList();
+        Assert.IsGreaterThan(1, chunks.Count);
+        Assert.IsTrue(chunks.All(c => c.Length <= 4096 && c.EndsWith('\n')));
+        var lines = string.Concat(chunks).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.HasCount(120, lines);
+        Assert.AreEqual("row-000 " + new string('x', 90), lines[0]);
+        Assert.AreEqual("row-119 " + new string('x', 90), lines[119]);
+    }
+
+    [TestMethod]
     [DataRow("*.service")]
     [DataRow("--all")]
     [DataRow("ssh.service; reboot")]

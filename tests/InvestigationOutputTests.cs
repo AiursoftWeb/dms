@@ -132,7 +132,7 @@ public class InvestigationOutputTests
     }
 
     [TestMethod]
-    public void TraceLogWritesOnePlainLinePerEvent()
+    public void TraceLogFormatsSingleAndMultiLineEntriesReadably()
     {
         var data = new
         {
@@ -142,7 +142,7 @@ public class InvestigationOutputTests
                 new
                 {
                     Time = DateTime.UnixEpoch.AddMilliseconds(5), Source = "stdout",
-                    Message = "GPU, \"ready\"\r\nnext\n"
+                    Message = "GPU, \"ready\"\r\nnext\u001b[2J\n"
                 },
                 new { Time = DateTime.UnixEpoch.AddSeconds(1), Source = "stderr", Message = "Tool notice." },
                 new { Time = DateTime.UnixEpoch.AddSeconds(2), Source = "warning", Message = "Partial output." },
@@ -157,16 +157,56 @@ public class InvestigationOutputTests
 
         using var lines = new StringReader(output.ToString());
         Assert.AreEqual("1970-01-01T00:00:00.0000000Z [INFO] Starting operation.", lines.ReadLine());
-        Assert.AreEqual("1970-01-01T00:00:00.0050000Z [INFO] GPU, \"ready\"\\nnext\\n", lines.ReadLine());
+        Assert.AreEqual("1970-01-01T00:00:00.0050000Z [INFO]", lines.ReadLine());
+        Assert.AreEqual("  GPU, \"ready\"", lines.ReadLine());
+        Assert.AreEqual("  next [2J", lines.ReadLine());
         Assert.AreEqual("1970-01-01T00:00:01.0000000Z [WARN] Tool notice.", lines.ReadLine());
         Assert.AreEqual("1970-01-01T00:00:02.0000000Z [WARN] Partial output.", lines.ReadLine());
         Assert.AreEqual("1970-01-01T00:00:03.0000000Z [ERROR] Operation failed.", lines.ReadLine());
         Assert.IsNull(lines.ReadLine());
+        Assert.IsFalse(output.ToString().Contains("\u001b", StringComparison.Ordinal));
 
         using var empty = new StringWriter();
         response.Data = new { Entries = Array.Empty<object>(), PendingArchiveEvents = 3, NextOffset = 400 };
         DmsOutputWriter.Write(empty, response, OutputFormat.Log, false, true);
         Assert.AreEqual(string.Empty, empty.ToString());
+    }
+
+    [TestMethod]
+    public void TraceLogStitchesSplitStreamChunksAndAlignsTabSeparatedTables()
+    {
+        var workflowId = Guid.NewGuid();
+        var data = new
+        {
+            Entries = new[]
+            {
+                new { WorkflowId = workflowId, Time = DateTime.UnixEpoch, Source = "engine", Message = "Starting compiled process: tool=docker." },
+                new
+                {
+                    WorkflowId = workflowId, Time = DateTime.UnixEpoch.AddMilliseconds(10), Source = "stdout",
+                    Message = "aaaa\twarp_app.1\timage/warp:latest\tUp 6 "
+                },
+                new
+                {
+                    WorkflowId = workflowId, Time = DateTime.UnixEpoch.AddMilliseconds(11), Source = "stdout",
+                    Message = "hours (healthy)\nbbbbbbbb\tkanban\timage/kanban:latest\tUp 22 hours\n"
+                },
+                new { WorkflowId = workflowId, Time = DateTime.UnixEpoch.AddMilliseconds(12), Source = "engine", Message = "Process finished." }
+            },
+            PendingArchiveEvents = 0,
+            NextOffset = 200
+        };
+        var response = new DmsResponse { Message = "Request completed.", Data = data };
+        using var output = new StringWriter();
+        DmsOutputWriter.Write(output, response, OutputFormat.Log, false, false);
+
+        using var lines = new StringReader(output.ToString());
+        Assert.AreEqual("1970-01-01T00:00:00.0000000Z [INFO] Starting compiled process: tool=docker.", lines.ReadLine());
+        Assert.AreEqual("1970-01-01T00:00:00.0100000Z [INFO]", lines.ReadLine());
+        Assert.AreEqual("  aaaa      warp_app.1  image/warp:latest    Up 6 hours (healthy)", lines.ReadLine());
+        Assert.AreEqual("  bbbbbbbb  kanban      image/kanban:latest  Up 22 hours", lines.ReadLine());
+        Assert.AreEqual("1970-01-01T00:00:00.0120000Z [INFO] Process finished.", lines.ReadLine());
+        Assert.IsNull(lines.ReadLine());
     }
 
     [TestMethod]

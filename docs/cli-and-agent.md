@@ -135,7 +135,7 @@ Docker commands use the selected machine's local Docker socket and the existing 
 dotnet ./bin/client/dms.dll machine docker ps --grep-name nugetninja --reason "Find the bot container"
 ```
 
-`--grep-name` matches literal text contained in the container name. Add `--all` to include stopped containers. The result contains full container IDs, names, images and status. Copy the complete ID into subsequent commands: names and short IDs are rejected so approval cannot accidentally target a replacement container.
+`--grep-name` matches literal text contained in the container name. Add `--all` to include stopped containers. The result prints an aligned table of container names, status, full container IDs and images. Copy the complete ID into subsequent commands: names and short IDs are rejected so approval cannot accidentally target a replacement container. Large container listings that exceed the inline workflow result buffer still complete normally and stream the complete output to `workflow trace`.
 
 ```sh
 dotnet ./bin/client/dms.dll machine docker logs --container <full-container-id> --tail 100 --reason "Read recent bot logs"
