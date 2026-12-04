@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Aiursoft.AiurProtocol;
 using Aiursoft.DMS.Client;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Services.Dms;
@@ -405,5 +406,67 @@ public class DatabaseEnhancedOperationsTests
         Assert.IsTrue(parsed["Flag"].GetBoolean());
         Assert.Throws<ArgumentException>(() =>
             DmsCommandApp.ParseDatabaseUpsertValues(["Count=1"], "{\"Count\":2}"));
+    }
+
+    [TestMethod]
+    public void DatabaseUpsertSubmissionPreservesExactSecretColumnKeyCasingUnderAiurProtocolJsonSettings()
+    {
+        var submission = new DatabaseUpsertSubmission(
+            Guid.NewGuid(),
+            "Add provider token",
+            "{}",
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["BearerToken"] = "secret-bearer-1",
+                ["APIKey"] = "secret-api-2",
+                ["SMTP_Password"] = "secret-smtp-3"
+            });
+
+        var wireJson = Newtonsoft.Json.JsonConvert.SerializeObject(
+            submission,
+            ProtocolSettings.JsonSettings);
+
+        StringAssert.Contains(wireJson, "\"BearerToken\":\"secret-bearer-1\"");
+        StringAssert.Contains(wireJson, "\"APIKey\":\"secret-api-2\"");
+        StringAssert.Contains(wireJson, "\"SMTP_Password\":\"secret-smtp-3\"");
+        Assert.IsFalse(wireJson.Contains("\"bearerToken\"", StringComparison.Ordinal));
+        Assert.IsFalse(wireJson.Contains("\"apiKey\"", StringComparison.Ordinal));
+
+        var roundTripped = Newtonsoft.Json.JsonConvert.DeserializeObject<DatabaseUpsertSubmission>(wireJson);
+        Assert.IsNotNull(roundTripped);
+        Assert.AreEqual("secret-bearer-1", roundTripped.Secrets["BearerToken"]);
+        Assert.AreEqual("secret-api-2", roundTripped.Secrets["APIKey"]);
+        Assert.AreEqual("secret-smtp-3", roundTripped.Secrets["SMTP_Password"]);
+    }
+
+    [TestMethod]
+    public void DatabaseUpsertSecretsPayloadCanonicalizesLegacyCamelCaseAndRejectsCaseInsensitiveDuplicates()
+    {
+        string[] declared = ["BearerToken", "APIKey"];
+
+        var legacyPayload = new DatabaseUpsertSecretsPayload(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["bearerToken"] = "tok-1",
+            ["apiKey"] = "tok-2"
+        });
+        var canonical = legacyPayload.CanonicalizeAndValidate(declared);
+        Assert.AreEqual(2, canonical.Count);
+        Assert.AreEqual("tok-1", canonical["BearerToken"]);
+        Assert.AreEqual("tok-2", canonical["APIKey"]);
+        new DatabaseUpsertSecretsPayload(canonical).Validate(declared);
+
+        var duplicateCase = new DatabaseUpsertSecretsPayload(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["BearerToken"] = "tok-1",
+            ["bearerToken"] = "tok-2"
+        });
+        Assert.Throws<ArgumentException>(() => duplicateCase.CanonicalizeAndValidate(declared));
+
+        var emptyValue = new DatabaseUpsertSecretsPayload(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["BearerToken"] = "",
+            ["APIKey"] = "tok-2"
+        });
+        Assert.Throws<ArgumentException>(() => emptyValue.CanonicalizeAndValidate(declared));
     }
 }

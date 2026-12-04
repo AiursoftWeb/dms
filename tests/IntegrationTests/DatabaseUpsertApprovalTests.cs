@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Aiursoft.AiurProtocol;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Entities;
 using Aiursoft.DMS.Services.Authentication;
@@ -108,6 +109,137 @@ public sealed class DatabaseUpsertApprovalTests : TestBase
         Assert.AreEqual(HttpStatusCode.Gone, again.StatusCode);
     }
 
+    [TestMethod]
+    public async Task DatabaseUpsertPreservesPascalCaseSecretColumnsThroughAiurProtocolAndCanonicalizesLegacyCamelCase()
+    {
+        using var scope = Server!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+        var user = new User { UserName = "db-upsert-casing-user", DisplayName = "DB Upsert Casing User" };
+        db.Users.Add(user);
+        DmsTestPermissions.Risk(db, user.Id, RiskLevel.High, request: true, automatic: true);
+        var human = PersonalKey(db, user);
+        var agent = DmsKeyAuthenticationHandler.CreateKey(machine: true);
+        var target = new Machine { Name = "DB Upsert Casing Target", KeyHash = DmsKeyAuthenticationHandler.Hash(agent) };
+        db.Machines.Add(target);
+        await db.SaveChangesAsync();
+
+        var containerId = new string('b', 64);
+        var upsert = new DatabaseUpsertInput(
+            null,
+            "ollama_gateway",
+            "OllamaProviders",
+            ["Id"],
+            new Dictionary<string, JsonElement>
+            {
+                ["Id"] = JsonSerializer.SerializeToElement(25),
+                ["Name"] = JsonSerializer.SerializeToElement("aiursoft-agy")
+            },
+            SecretColumns: ["BearerToken", "APIKey"],
+            Container: containerId);
+        var upsertJson = OperationsWorkflows.DatabaseUpsert.Serialize(upsert);
+
+        const string endpoint = "/api/v1/dms/database-secrets/upsert";
+        const string bearerSecret = "cpa-secret-bearer-token-value";
+        const string apiKeySecret = "cpa-secret-api-key-value";
+
+        // 1. AiurProtocolClient (Newtonsoft CamelCasePropertyNamesContractResolver) must preserve exact dictionary key casing.
+        var submission = new DatabaseUpsertSubmission(
+            target.Id,
+            "Add aiursoft-agy provider",
+            upsertJson,
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["BearerToken"] = bearerSecret,
+                ["APIKey"] = apiKeySecret
+            });
+        var aiurWireJson = Newtonsoft.Json.JsonConvert.SerializeObject(
+            submission,
+            ProtocolSettings.JsonSettings);
+        using var aiurAccepted = await PostRawJsonAsync(endpoint, human, aiurWireJson);
+        Assert.AreEqual(HttpStatusCode.OK, aiurAccepted.StatusCode);
+
+        var firstBox = await db.Lockboxes
+            .Where(b => b.RequesterId == user.Id && b.Definition == OperationsWorkflows.DatabaseUpsert.Name)
+            .OrderByDescending(b => b.CreatedAt)
+            .FirstAsync();
+        var firstTask = new WorkflowRun
+        {
+            ParentId = firstBox.WorkflowId,
+            RootId = firstBox.WorkflowId!.Value,
+            LockboxId = firstBox.Id,
+            MachineId = target.Id,
+            IsMachineTask = true,
+            Definition = firstBox.Definition,
+            Version = firstBox.Version,
+            State = RunState.Running,
+            Input = JsonSerializer.Deserialize<OperationRequest>(firstBox.Parameters)!.Input
+        };
+        db.WorkflowRuns.Add(firstTask);
+        await db.SaveChangesAsync();
+
+        using var firstTake = await PostAsync($"/api/agent/database-secrets/{firstTask.Id:D}/take", agent);
+        Assert.AreEqual(HttpStatusCode.OK, firstTake.StatusCode);
+        var firstPayload = await firstTake.Content.ReadFromJsonAsync<DatabaseUpsertSecretsPayload>();
+        Assert.IsNotNull(firstPayload);
+        Assert.AreEqual(bearerSecret, firstPayload.Secrets["BearerToken"]);
+        Assert.AreEqual(apiKeySecret, firstPayload.Secrets["APIKey"]);
+
+        // 2. Legacy CLIs that camelCased dictionary keys on the wire still work and are canonicalized to declared column casing.
+        var legacyWireJson = JsonSerializer.Serialize(new
+        {
+            machineId = target.Id,
+            reason = "Legacy CLI camelCase payload",
+            upsertInputJson = upsertJson,
+            secrets = new Dictionary<string, string>
+            {
+                ["bearerToken"] = bearerSecret + "-legacy",
+                ["apiKey"] = apiKeySecret + "-legacy"
+            }
+        });
+        using var legacyAccepted = await PostRawJsonAsync(endpoint, human, legacyWireJson);
+        Assert.AreEqual(HttpStatusCode.OK, legacyAccepted.StatusCode);
+
+        var secondBox = await db.Lockboxes
+            .Where(b => b.RequesterId == user.Id && b.Id != firstBox.Id)
+            .SingleAsync();
+        var secondTask = new WorkflowRun
+        {
+            ParentId = secondBox.WorkflowId,
+            RootId = secondBox.WorkflowId!.Value,
+            LockboxId = secondBox.Id,
+            MachineId = target.Id,
+            IsMachineTask = true,
+            Definition = secondBox.Definition,
+            Version = secondBox.Version,
+            State = RunState.Running,
+            Input = JsonSerializer.Deserialize<OperationRequest>(secondBox.Parameters)!.Input
+        };
+        db.WorkflowRuns.Add(secondTask);
+        await db.SaveChangesAsync();
+
+        using var secondTake = await PostAsync($"/api/agent/database-secrets/{secondTask.Id:D}/take", agent);
+        Assert.AreEqual(HttpStatusCode.OK, secondTake.StatusCode);
+        var secondPayload = await secondTake.Content.ReadFromJsonAsync<DatabaseUpsertSecretsPayload>();
+        Assert.IsNotNull(secondPayload);
+        Assert.AreEqual(bearerSecret + "-legacy", secondPayload.Secrets["BearerToken"]);
+        Assert.AreEqual(apiKeySecret + "-legacy", secondPayload.Secrets["APIKey"]);
+
+        // 3. Duplicate case-insensitive keys in legacy or malformed payloads must be rejected.
+        var duplicateWireJson = JsonSerializer.Serialize(new
+        {
+            machineId = target.Id,
+            reason = "Duplicate case-insensitive keys",
+            upsertInputJson = upsertJson,
+            secrets = new Dictionary<string, string>
+            {
+                ["BearerToken"] = bearerSecret,
+                ["bearerToken"] = apiKeySecret
+            }
+        });
+        using var duplicateRejected = await PostRawJsonAsync(endpoint, human, duplicateWireJson);
+        Assert.AreEqual(HttpStatusCode.BadRequest, duplicateRejected.StatusCode);
+    }
+
     private static string PersonalKey(TemplateDbContext db, User user)
     {
         var key = DmsKeyAuthenticationHandler.CreateKey(machine: false);
@@ -125,6 +257,15 @@ public sealed class DatabaseUpsertApprovalTests : TestBase
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         if (secure) request.Headers.Add("X-Forwarded-Proto", "https");
         if (value != null) request.Content = JsonContent.Create(value);
+        return await Http.SendAsync(request);
+    }
+
+    private async Task<HttpResponseMessage> PostRawJsonAsync(string path, string key, string json, bool secure = true)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        if (secure) request.Headers.Add("X-Forwarded-Proto", "https");
+        request.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         return await Http.SendAsync(request);
     }
 }

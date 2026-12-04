@@ -53,18 +53,19 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         if (submission.MachineId == Guid.Empty || string.IsNullOrWhiteSpace(submission.UpsertInputJson))
             throw new DmsException(400, "Select one machine and provide a valid database upsert specification.");
         DatabaseUpsertInput upsert;
+        Dictionary<string, string> canonicalSecrets;
         try
         {
             upsert = OperationsWorkflows.DatabaseUpsert.ReadInput(submission.UpsertInputJson);
             upsert.Validate();
             if (upsert.SecretColumns is not { Length: > 0 })
                 throw new ArgumentException("Declare at least one --secret-column when using the secret upsert endpoint.");
-            new DatabaseUpsertSecretsPayload(submission.Secrets).Validate(upsert.SecretColumns);
+            canonicalSecrets = new DatabaseUpsertSecretsPayload(submission.Secrets).CanonicalizeAndValidate(upsert.SecretColumns);
         }
         catch (Exception exception) when (exception is ArgumentException or JsonException or InvalidDataException)
         { throw new DmsException(400, exception.Message); }
         return gate.RunAsync(() => SubmitCoreAsync(user, OperationsWorkflows.DatabaseUpsert.Request(
-            upsert, submission.Reason, [submission.MachineId]), databaseSecretsPayload: submission.Secrets));
+            upsert, submission.Reason, [submission.MachineId]), databaseSecretsPayload: canonicalSecrets));
     }
 
     private static bool CanAutoApprove(string definition, bool autoApprove) => autoApprove &&
