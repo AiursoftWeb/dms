@@ -51,6 +51,27 @@ public class DockerWorkflowTests
     }
 
     [TestMethod]
+    public async Task PsStreamsLargeContainerListingsToTraceWithoutFailingOrTruncating()
+    {
+        using var docker = new Docker();
+        File.WriteAllText(docker.PathOf("large-ps"), "");
+        var result = MachineWorkflows.DockerPs.ReadResult(await docker.RunAsync(new DockerPsWorkflow(new DockerPsInput(), docker.Executable)));
+        Assert.AreEqual(0, result.ExitCode);
+        Assert.AreEqual("", result.Output);
+        Assert.AreEqual("", result.ErrorOutput);
+        var stdout = string.Concat(docker.Events.Where(e => e.IsTrace && e.Source == "stdout").Select(e => e.Message));
+        Assert.IsGreaterThan(8192, stdout.Length);
+        StringAssert.Contains(stdout, "svc_000.1");
+        StringAssert.Contains(stdout, "svc_079.1");
+        var lines = stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.HasCount(80, lines);
+        var child = docker.Events.Single(e => !e.IsTrace && e.Definition == WorkflowNames.Process && e.State == RunState.Succeeded);
+        Assert.AreEqual(docker.Id, child.ParentId);
+        Assert.IsFalse(docker.Events.Any(e => !e.IsTrace && e.State == RunState.Failed));
+        Assert.IsTrue(docker.Events.Any(e => e.IsTrace && e.Source == "engine" && e.Message.Contains("inline result limit", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public async Task LogsAreBoundedAndStreamBothOutputsIntoTheWorkflowTrace()
     {
         using var docker = new Docker();
@@ -145,7 +166,14 @@ public class DockerWorkflowTests
                     print('command or transport failure', file=sys.stderr)
                     sys.exit(17)
                 operation = sys.argv[3]
-                if operation == 'ps': print('container listing')
+                if operation == 'ps':
+                    if (directory / 'large-ps').exists():
+                        for index in range(80):
+                            cid = f"{index:064x}"
+                            digest = f"{index:064x}"
+                            print(f"{cid}\tsvc_{index:03d}.1.task{index:020d}\thub.example.com/aiursoft/app:latest@sha256:{digest}\tUp 6 hours (healthy)")
+                    else:
+                        print('container listing')
                 if operation == 'logs':
                     print('log line')
                     print('error line', file=sys.stderr)

@@ -15,8 +15,9 @@ public sealed class DockerPsWorkflow(DockerPsInput input, string dockerExecutabl
             "--format", "{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}"];
         if (input.All) arguments.Add("--all");
         if (input.GrepName != null) arguments.AddRange(["--filter", $"name={Regex.Escape(input.GrepName)}"]);
+        // Return small listings inline and fall back to complete trace streaming on large hosts.
         return JsonSerializer.Deserialize<ProcessResult>(await context.CallAsync(
-            new ProcessWorkflow(dockerExecutable, arguments, captureOutput: true), token))!;
+            new ProcessWorkflow(dockerExecutable, arguments, captureOutput: true, failOnOutputLimit: false), token))!;
     }
 }
 

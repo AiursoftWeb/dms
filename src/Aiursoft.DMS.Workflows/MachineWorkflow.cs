@@ -160,8 +160,14 @@ public sealed class RestartServiceWorkflow(string service) : MachineWorkflow
 }
 
 // Only compiled workflows construct processes; this class is not an external dispatch target.
-public sealed class ProcessWorkflow(string executable, IReadOnlyList<string> arguments, bool captureOutput = false) : MachineWorkflow
+public sealed class ProcessWorkflow(
+    string executable,
+    IReadOnlyList<string> arguments,
+    bool captureOutput = false,
+    bool failOnOutputLimit = true) : MachineWorkflow
 {
+    private const int MaxCapturedStreamCharacters = 8192;
+    private const int MaxSerializedResultLength = 24000;
     private readonly ProcessInput _input = new(executable, arguments, captureOutput);
     public override string Name => MachineWorkflows.Process.Name;
     public override string Input => MachineWorkflows.Process.Serialize(_input);
@@ -191,10 +197,12 @@ public sealed class ProcessWorkflow(string executable, IReadOnlyList<string> arg
         using var registration = token.Register(static state => Kill((Process)state!), process);
         var output = _input.CaptureOutput ? new StringBuilder() : null;
         var errorOutput = _input.CaptureOutput ? new StringBuilder() : null;
-        var stdout = Drain(process.StandardOutput, "stdout", process, context, output);
-        var stderr = Drain(process.StandardError, "stderr", process, context, errorOutput);
-        await Task.WhenAll(stdout, stderr, process.WaitForExitAsync(CancellationToken.None));
-        await context.TraceAsync($"Process finished: tool={tool}; exit_code={process.ExitCode}; elapsed_ms={elapsed.ElapsedMilliseconds}; stdout_characters={await stdout}; stderr_characters={await stderr}; cancellation_requested={token.IsCancellationRequested}.");
+        var stdoutTask = Drain(process.StandardOutput, "stdout", process, context, output, failOnOutputLimit);
+        var stderrTask = Drain(process.StandardError, "stderr", process, context, errorOutput, failOnOutputLimit);
+        await Task.WhenAll(stdoutTask, stderrTask, process.WaitForExitAsync(CancellationToken.None));
+        var stdout = await stdoutTask;
+        var stderr = await stderrTask;
+        await context.TraceAsync($"Process finished: tool={tool}; exit_code={process.ExitCode}; elapsed_ms={elapsed.ElapsedMilliseconds}; stdout_characters={stdout.Characters}; stderr_characters={stderr.Characters}; cancellation_requested={token.IsCancellationRequested}.");
         token.ThrowIfCancellationRequested();
         if (process.ExitCode != 0)
         {
@@ -202,8 +210,18 @@ public sealed class ProcessWorkflow(string executable, IReadOnlyList<string> arg
             throw new InvalidOperationException($"Process exited with code {process.ExitCode}.");
         }
         if (!_input.CaptureOutput) return JsonSerializer.Serialize(new { process.ExitCode });
+        if (stdout.Overflowed || stderr.Overflowed)
+        {
+            await context.TraceAsync($"Process output exceeded the {MaxCapturedStreamCharacters} character inline result limit; complete stdout/stderr was streamed to this workflow trace.");
+            return JsonSerializer.Serialize(new { process.ExitCode });
+        }
         var result = JsonSerializer.Serialize(new ProcessResult(process.ExitCode, output!.ToString(), errorOutput!.ToString()));
-        if (result.Length > 24000) throw new InvalidOperationException("Query result exceeds the serialized output limit.");
+        if (result.Length > MaxSerializedResultLength)
+        {
+            if (failOnOutputLimit) throw new InvalidOperationException("Query result exceeds the serialized output limit.");
+            await context.TraceAsync($"Process output exceeded the {MaxSerializedResultLength} character serialized inline result limit; complete stdout/stderr was streamed to this workflow trace.");
+            return JsonSerializer.Serialize(new { process.ExitCode });
+        }
         return result;
     }
 
@@ -213,10 +231,13 @@ public sealed class ProcessWorkflow(string executable, IReadOnlyList<string> arg
         catch (InvalidOperationException) { } // The process may have exited while cancellation was delivered.
     }
 
-    private static async Task<long> Drain(StreamReader reader, string source, Process process, MachineWorkflowContext context, StringBuilder? captured)
+    private readonly record struct DrainOutcome(long Characters, bool Overflowed);
+
+    private static async Task<DrainOutcome> Drain(StreamReader reader, string source, Process process, MachineWorkflowContext context, StringBuilder? captured, bool failOnOutputLimit)
     {
         var buffer = new char[4096];
         long characters = 0;
+        var overflowed = false;
         int read;
         try
         {
@@ -224,12 +245,18 @@ public sealed class ProcessWorkflow(string executable, IReadOnlyList<string> arg
             {
                 await context.TraceAsync(new string(buffer, 0, read), source);
                 characters += read;
-                if (captured == null) continue;
-                if (captured.Length + read > 8192) throw new InvalidOperationException("Query output exceeds the 8192 character stream limit.");
+                if (captured == null || overflowed) continue;
+                if (captured.Length + read > MaxCapturedStreamCharacters)
+                {
+                    if (failOnOutputLimit) throw new InvalidOperationException($"Query output exceeds the {MaxCapturedStreamCharacters} character stream limit.");
+                    overflowed = true;
+                    captured.Clear();
+                    continue;
+                }
                 captured.Append(buffer, 0, read);
             }
         }
         catch { Kill(process); throw; }
-        return characters;
+        return new DrainOutcome(characters, overflowed);
     }
 }
