@@ -744,6 +744,28 @@ public class OperationsWorkflowTests
         }
     }
 
+    [TestMethod]
+    public async Task SwarmServiceQueriesAndNvidiaSmiEmitHumanReadableFormats()
+    {
+        var recorded = new List<NativeCommand>();
+        var host = new OperationHost(native: (command, _) =>
+        {
+            recorded.Add(command);
+            return Task.FromResult(new NativeResult(0, "NAME   REPLICAS\nwarp   1/1\n", ""));
+        });
+        var environment = EnvironmentFor(host);
+
+        await RunAsync(OperationsWorkflows.SwarmServiceList, new EmptyInput(), environment);
+        await RunAsync(OperationsWorkflows.SwarmServicePs, new SwarmServiceInput("warp_app"), environment);
+        await RunAsync(OperationsWorkflows.NvidiaSmi, new EmptyInput(), environment);
+
+        Assert.HasCount(3, recorded);
+        Assert.AreEqual("table {{.Name}}\t{{.Replicas}}\t{{.Mode}}\t{{.ID}}\t{{.Ports}}\t{{.Image}}", recorded[0].Arguments[^1]);
+        CollectionAssert.Contains(recorded[1].Arguments.ToList(), "table {{.Name}}\t{{.Node}}\t{{.DesiredState}}\t{{.CurrentState}}\t{{.ID}}\t{{.Error}}\t{{.Image}}");
+        Assert.AreEqual("warp_app", recorded[1].Arguments[^1]);
+        CollectionAssert.Contains(recorded[2].Arguments.ToList(), "--format=csv");
+    }
+
     private sealed class MemoryArtifacts : IAgentArtifactTransport
     {
         private readonly Dictionary<Guid, byte[]> _data = [];

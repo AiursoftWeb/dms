@@ -46,8 +46,8 @@ dms workflow trace "$WORKFLOW_ID" > a.log
 Single-line events print in the form `2026-11-23T06:38:42.0000000Z [INFO] Starting operation`.
 The severity comes from the trace source. Engine messages and stdout use `INFO`, warnings and stderr use
 `WARN`, and errors use `ERROR`. Consecutive chunks from the same stream (`stdout`, `stderr`, `data`) are
-reassembled and printed with real line breaks indented under their timestamp header (uniform tab-separated
-rows are aligned into columns, and terminal control characters are sanitized). Empty pages produce no output.
+reassembled and printed with real line breaks indented under their timestamp header (JSON payloads are indented, flat JSON/NDJSON/TSV and headered CSV outputs are
+aligned into tables, and terminal control characters are sanitized). Empty pages produce no output.
 Use `--output-format Json` or `--output-format Csv` when raw per-event records are required, and use the
 same `--skip` and `--recursive` options when exporting additional pages.
 

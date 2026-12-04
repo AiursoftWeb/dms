@@ -69,7 +69,7 @@ public static partial class SwarmOperations
 
     public static async Task<OperationResult> ServiceListAsync(MachineWorkflowContext context, EmptyInput input, AgentEnvironment agent, CancellationToken token)
     {
-        await OperationOutput.CommandAsync(context, agent, "docker", DockerOperations.Arguments("service", "ls", "--format", "{{json .}}"), token);
+        await OperationOutput.CommandAsync(context, agent, "docker", DockerOperations.Arguments("service", "ls", "--format", "table {{.Name}}\t{{.Replicas}}\t{{.Mode}}\t{{.ID}}\t{{.Ports}}\t{{.Image}}"), token);
         return new OperationResult("Swarm services and replica counts collected.");
     }
 
@@ -210,7 +210,7 @@ public static partial class SwarmOperations
     public static async Task<OperationResult> ServicePsAsync(MachineWorkflowContext context, SwarmServiceInput input, AgentEnvironment agent, CancellationToken token)
     {
         input.Validate();
-        await OperationOutput.CommandAsync(context, agent, "docker", DockerOperations.Arguments("service", "ps", "--no-trunc", "--format", "{{json .}}", input.Service), token);
+        await OperationOutput.CommandAsync(context, agent, "docker", DockerOperations.Arguments("service", "ps", "--no-trunc", "--format", "table {{.Name}}\t{{.Node}}\t{{.DesiredState}}\t{{.CurrentState}}\t{{.ID}}\t{{.Error}}\t{{.Image}}", input.Service), token);
         return new OperationResult("Service task placement and scheduling errors collected.");
     }
 

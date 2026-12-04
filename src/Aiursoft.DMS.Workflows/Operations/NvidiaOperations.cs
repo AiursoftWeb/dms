@@ -8,12 +8,14 @@ namespace Aiursoft.DMS.Workflows.Operations;
 
 public static partial class NvidiaOperations
 {
-    private static readonly string[] SnapshotArguments = ["--query-gpu=index,uuid,name,driver_version,memory.total,memory.used,utilization.gpu,utilization.memory,temperature.gpu,power.draw", "--format=csv,noheader,nounits"];
+    private const string SnapshotQuery = "--query-gpu=index,uuid,name,driver_version,memory.total,memory.used,utilization.gpu,utilization.memory,temperature.gpu,power.draw";
+    private static readonly string[] SmiArguments = [SnapshotQuery, "--format=csv"];
+    private static readonly string[] SnapshotArguments = [SnapshotQuery, "--format=csv,noheader,nounits"];
     private static readonly string[] TopologyArguments = ["topo", "--matrix"];
 
     public static async Task<OperationResult> SmiAsync(MachineWorkflowContext context, EmptyInput input, AgentEnvironment agent, CancellationToken token)
     {
-        await OperationOutput.CommandAsync(context, agent, "nvidia-smi", SnapshotArguments, token);
+        await OperationOutput.CommandAsync(context, agent, "nvidia-smi", SmiArguments, token);
         return new OperationResult("GPU snapshot collected; N/A fields are unsupported or unavailable, not zero.");
     }
     private static async Task<XDocument> ReadXmlAsync(MachineWorkflowContext context, AgentEnvironment agent, CancellationToken token)
