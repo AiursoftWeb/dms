@@ -36,6 +36,9 @@
   <data name="Preview APT package changes" xml:space="preserve">
     <value>Pratinjau perubahan paket APT</value>
   </data>
+  <data name="Prune unused Docker images" xml:space="preserve">
+    <value>Buang gambar Docker yang tidak digunakan</value>
+  </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>Perbarui indeks paket APT</value>
   </data>
@@ -65,6 +68,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>Tingkatkan paket APT yang tersedia</value>
+  </data>
+  <data name="Vacuum systemd journal logs" xml:space="preserve">
+    <value>Bersihkan log jurnal systemd</value>
   </data>
 
 </root>

@@ -36,6 +36,9 @@
   <data name="Preview APT package changes" xml:space="preserve">
     <value>Podgląd zmian pakietów APT</value>
   </data>
+  <data name="Prune unused Docker images" xml:space="preserve">
+    <value>Usuń nieużywane obrazy Docker</value>
+  </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>Odśwież indeksy pakietów APT</value>
   </data>
@@ -65,6 +68,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>Aktualizuj dostępne pakiety APT</value>
+  </data>
+  <data name="Vacuum systemd journal logs" xml:space="preserve">
+    <value>Opróżnij dzienniki systemd journal</value>
   </data>
 
 </root>
