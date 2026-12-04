@@ -324,70 +324,250 @@ public static class DmsOutputWriter
 
     private static List<string> FormatTraceLines(string message)
     {
+        if (TryFormatJsonTrace(message) is { } jsonLines) return jsonLines;
+
         var normalized = message.ReplaceLineEndings("\n");
         var raw = normalized.Split('\n');
         var count = raw.Length;
         if (count > 1 && raw[count - 1].Length == 0) count--;
 
-        var nonEmptyCount = 0;
-        var columnCount = 0;
-        var uniformTsv = true;
-        for (var i = 0; i < count; i++)
-        {
-            if (raw[i].Length == 0) continue;
-            nonEmptyCount++;
-            var tabs = raw[i].Count(static c => c == '\t');
-            if (tabs == 0)
-            {
-                uniformTsv = false;
-                break;
-            }
-            var cols = tabs + 1;
-            if (columnCount == 0) columnCount = cols;
-            else if (columnCount != cols)
-            {
-                uniformTsv = false;
-                break;
-            }
-        }
-
-        if (uniformTsv && nonEmptyCount >= 2 && columnCount >= 2)
-        {
-            var parsed = new string[]?[count];
-            var widths = new int[columnCount];
-            for (var i = 0; i < count; i++)
-            {
-                if (raw[i].Length == 0) continue;
-                var cells = raw[i].Split('\t').Select(TerminalText).ToArray();
-                parsed[i] = cells;
-                for (var c = 0; c < columnCount - 1; c++)
-                    widths[c] = Math.Max(widths[c], cells[c].Length);
-            }
-
-            var aligned = new List<string>(count);
-            for (var i = 0; i < count; i++)
-            {
-                var cells = parsed[i];
-                if (cells == null)
-                {
-                    aligned.Add(string.Empty);
-                    continue;
-                }
-                var line = new StringBuilder();
-                for (var c = 0; c < columnCount; c++)
-                {
-                    if (c > 0) line.Append("  ");
-                    line.Append(c < columnCount - 1 ? cells[c].PadRight(widths[c]) : cells[c]);
-                }
-                aligned.Add(line.ToString().TrimEnd());
-            }
-            return aligned;
-        }
+        if (TryFormatNdjsonTrace(raw, count) is { } ndjsonLines) return ndjsonLines;
+        if (TryFormatTsvTrace(raw, count) is { } tsvLines) return tsvLines;
+        if (TryFormatCsvTrace(raw, count) is { } csvLines) return csvLines;
 
         var formatted = new List<string>(count);
         for (var i = 0; i < count; i++)
             formatted.Add(SanitizeTraceLine(raw[i]));
         return formatted;
+    }
+
+    private static List<string>? TryFormatJsonTrace(string message)
+    {
+        var trimmed = message.Trim();
+        if (trimmed.Length < 2) return null;
+        var isObject = trimmed[0] == '{' && trimmed[^1] == '}';
+        var isArray = trimmed[0] == '[' && trimmed[^1] == ']';
+        if (!isObject && !isArray) return null;
+
+        JToken token;
+        try { token = JToken.Parse(trimmed); }
+        catch (JsonReaderException) { return null; }
+
+        if (token is JArray array && TryFormatJsonObjectTable(array.OfType<JObject>().ToList(), array.Count) is { } table)
+            return table;
+
+        return token.ToString(Formatting.Indented)
+            .ReplaceLineEndings("\n")
+            .Split('\n')
+            .Select(SanitizeTraceLine)
+            .ToList();
+    }
+
+    private static List<string>? TryFormatNdjsonTrace(string[] raw, int count)
+    {
+        var nonEmpty = new List<string>();
+        for (var i = 0; i < count; i++)
+        {
+            var trimmed = raw[i].Trim();
+            if (trimmed.Length == 0) continue;
+            if (trimmed.Length < 2 || trimmed[0] != '{' || trimmed[^1] != '}') return null;
+            nonEmpty.Add(trimmed);
+        }
+        if (nonEmpty.Count < 2) return null;
+
+        var objects = new List<JObject>(nonEmpty.Count);
+        foreach (var line in nonEmpty)
+        {
+            try { objects.Add(JObject.Parse(line)); }
+            catch (JsonReaderException) { return null; }
+        }
+
+        if (TryFormatJsonObjectTable(objects, objects.Count) is { } table) return table;
+
+        var lines = new List<string>();
+        for (var i = 0; i < objects.Count; i++)
+        {
+            if (i > 0) lines.Add(string.Empty);
+            foreach (var part in objects[i].ToString(Formatting.Indented).ReplaceLineEndings("\n").Split('\n'))
+                lines.Add(SanitizeTraceLine(part));
+        }
+        return lines;
+    }
+
+    private static List<string>? TryFormatJsonObjectTable(List<JObject> objects, int expectedCount)
+    {
+        if (objects.Count == 0 || objects.Count != expectedCount) return null;
+
+        var headers = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var obj in objects)
+        {
+            foreach (var prop in obj.Properties())
+            {
+                if (prop.Value.Type is JTokenType.Object or JTokenType.Array) return null;
+                if (seen.Add(prop.Name)) headers.Add(prop.Name);
+                if (headers.Count > 12) return null;
+            }
+        }
+        if (headers.Count == 0) return null;
+
+        var rows = new List<string[]>(objects.Count);
+        foreach (var obj in objects)
+        {
+            var row = new string[headers.Count];
+            for (var c = 0; c < headers.Count; c++)
+            {
+                var value = obj[headers[c]];
+                row[c] = value == null || value.Type == JTokenType.Null ? "-" : TerminalText(Cell(value));
+            }
+            rows.Add(row);
+        }
+        return RenderAlignedTraceTable(headers.Select(TerminalText).ToArray(), rows);
+    }
+
+    private static List<string>? TryFormatTsvTrace(string[] raw, int count)
+    {
+        var nonEmptyCount = 0;
+        var columnCount = 0;
+        for (var i = 0; i < count; i++)
+        {
+            if (raw[i].Length == 0) continue;
+            nonEmptyCount++;
+            var tabs = raw[i].Count(static c => c == '\t');
+            if (tabs == 0) return null;
+            var cols = tabs + 1;
+            if (columnCount == 0) columnCount = cols;
+            else if (columnCount != cols) return null;
+        }
+        if (nonEmptyCount < 2 || columnCount < 2) return null;
+
+        var parsed = new string[]?[count];
+        var widths = new int[columnCount];
+        for (var i = 0; i < count; i++)
+        {
+            if (raw[i].Length == 0) continue;
+            var cells = raw[i].Split('\t').Select(TerminalText).ToArray();
+            parsed[i] = cells;
+            for (var c = 0; c < columnCount - 1; c++)
+                widths[c] = Math.Max(widths[c], cells[c].Length);
+        }
+
+        var aligned = new List<string>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var cells = parsed[i];
+            if (cells == null)
+            {
+                aligned.Add(string.Empty);
+                continue;
+            }
+            aligned.Add(JoinAlignedColumns(cells, widths));
+        }
+        return aligned;
+    }
+
+    private static List<string>? TryFormatCsvTrace(string[] raw, int count)
+    {
+        var rows = new List<string[]>();
+        var columnCount = 0;
+        for (var i = 0; i < count; i++)
+        {
+            if (raw[i].Length == 0) continue;
+            if (raw[i].Contains('\t')) return null;
+            var fields = TrySplitCsvLine(raw[i]);
+            if (fields == null || fields.Length < 3) return null;
+            if (columnCount == 0) columnCount = fields.Length;
+            else if (columnCount != fields.Length) return null;
+            rows.Add(fields);
+        }
+        if (rows.Count < 2) return null;
+
+        // Require a concise header row so prose lines that happen to contain commas stay untouched.
+        var headers = rows[0];
+        foreach (var header in headers)
+        {
+            if (header.Length == 0 || header.Length > 40 || header[^1] is '.' or '!' or '?')
+                return null;
+        }
+        return RenderAlignedTraceTable(headers, rows.Skip(1).ToList());
+    }
+
+    private static string[]? TrySplitCsvLine(string line)
+    {
+        var fields = new List<string>();
+        var current = new StringBuilder();
+        var inQuotes = false;
+        for (var i = 0; i < line.Length; i++)
+        {
+            var c = line[i];
+            if (inQuotes)
+            {
+                if (c == '"')
+                {
+                    if (i + 1 < line.Length && line[i + 1] == '"')
+                    {
+                        current.Append('"');
+                        i++;
+                    }
+                    else
+                    {
+                        inQuotes = false;
+                    }
+                }
+                else
+                {
+                    current.Append(c);
+                }
+            }
+            else if (c == ',')
+            {
+                fields.Add(TerminalText(current.ToString().Trim()));
+                current.Clear();
+            }
+            else if (c == '"' && current.Length == 0)
+            {
+                inQuotes = true;
+            }
+            else
+            {
+                current.Append(c);
+            }
+        }
+        if (inQuotes) return null;
+        fields.Add(TerminalText(current.ToString().Trim()));
+        return fields.ToArray();
+    }
+
+    private static List<string> RenderAlignedTraceTable(string[] headers, List<string[]> rows)
+    {
+        var widths = new int[headers.Length];
+        for (var c = 0; c < headers.Length; c++)
+            widths[c] = headers[c].Length;
+        foreach (var row in rows)
+        {
+            for (var c = 0; c < headers.Length - 1; c++)
+                widths[c] = Math.Max(widths[c], row[c].Length);
+        }
+
+        var lines = new List<string>(rows.Count + 2)
+        {
+            JoinAlignedColumns(headers, widths),
+            string.Join("  ", widths.Select(w => new string('-', w)))
+        };
+        foreach (var row in rows)
+            lines.Add(JoinAlignedColumns(row, widths));
+        return lines;
+    }
+
+    private static string JoinAlignedColumns(string[] cells, int[] widths)
+    {
+        var line = new StringBuilder();
+        for (var c = 0; c < cells.Length; c++)
+        {
+            if (c > 0) line.Append("  ");
+            line.Append(c < cells.Length - 1 ? cells[c].PadRight(widths[c]) : cells[c]);
+        }
+        return line.ToString().TrimEnd();
     }
 
     private static string SanitizeTraceLine(string line)

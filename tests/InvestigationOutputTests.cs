@@ -210,6 +210,104 @@ public class InvestigationOutputTests
     }
 
     [TestMethod]
+    public void TraceLogPrettyPrintsCoalescedDataJsonAndStdoutJson()
+    {
+        var workflowId = Guid.NewGuid();
+        var data = new
+        {
+            Entries = new[]
+            {
+                new { WorkflowId = workflowId, Time = DateTime.UnixEpoch, Source = "data", Message = "{\"Host\":\"hlart\"," },
+                new { WorkflowId = workflowId, Time = DateTime.UnixEpoch.AddMilliseconds(1), Source = "data", Message = "\"Healthy\":true}" },
+                new { WorkflowId = workflowId, Time = DateTime.UnixEpoch.AddSeconds(5), Source = "stdout", Message = "[{\"ifname\":\"eth0\",\"addr_info\":[{\"local\":\"10.0.0.1\"}]}]\n" }
+            },
+            PendingArchiveEvents = 0,
+            NextOffset = 200
+        };
+        var response = new DmsResponse { Message = "Request completed.", Data = data };
+        using var output = new StringWriter();
+        DmsOutputWriter.Write(output, response, OutputFormat.Log, false, false);
+
+        using var lines = new StringReader(output.ToString());
+        Assert.AreEqual("1970-01-01T00:00:00.0000000Z [INFO]", lines.ReadLine());
+        Assert.AreEqual("  {", lines.ReadLine());
+        Assert.AreEqual("    \"Host\": \"hlart\",", lines.ReadLine());
+        Assert.AreEqual("    \"Healthy\": true", lines.ReadLine());
+        Assert.AreEqual("  }", lines.ReadLine());
+        Assert.AreEqual("1970-01-01T00:00:05.0000000Z [INFO]", lines.ReadLine());
+        Assert.AreEqual("  [", lines.ReadLine());
+        Assert.AreEqual("    {", lines.ReadLine());
+        Assert.AreEqual("      \"ifname\": \"eth0\",", lines.ReadLine());
+        StringAssert.Contains(output.ToString(), "\"local\": \"10.0.0.1\"");
+    }
+
+    [TestMethod]
+    public void TraceLogFormatsNdjsonAndFlatJsonArraysAsAlignedTables()
+    {
+        var workflowId = Guid.NewGuid();
+        var ndjson = "{\"ID\":\"svc1\",\"Name\":\"warp_app\",\"Replicas\":\"1/1\"}\n" +
+                     "{\"ID\":\"svc222\",\"Name\":\"kanban\",\"Replicas\":\"2/2\"}\n";
+        var flatArray = "[{\"Table\":\"logs\",\"Rows\":42},{\"Table\":\"metrics\",\"Rows\":1000}]";
+        var data = new
+        {
+            Entries = new[]
+            {
+                new { WorkflowId = workflowId, Time = DateTime.UnixEpoch, Source = "stdout", Message = ndjson },
+                new { WorkflowId = workflowId, Time = DateTime.UnixEpoch.AddSeconds(5), Source = "data", Message = flatArray }
+            },
+            PendingArchiveEvents = 0,
+            NextOffset = 200
+        };
+        var response = new DmsResponse { Message = "Request completed.", Data = data };
+        using var output = new StringWriter();
+        DmsOutputWriter.Write(output, response, OutputFormat.Log, false, false);
+
+        using var lines = new StringReader(output.ToString());
+        Assert.AreEqual("1970-01-01T00:00:00.0000000Z [INFO]", lines.ReadLine());
+        Assert.AreEqual("  ID      Name      Replicas", lines.ReadLine());
+        Assert.AreEqual("  ------  --------  --------", lines.ReadLine());
+        Assert.AreEqual("  svc1    warp_app  1/1", lines.ReadLine());
+        Assert.AreEqual("  svc222  kanban    2/2", lines.ReadLine());
+        Assert.AreEqual("1970-01-01T00:00:05.0000000Z [INFO]", lines.ReadLine());
+        Assert.AreEqual("  Table    Rows", lines.ReadLine());
+        Assert.AreEqual("  -------  ----", lines.ReadLine());
+        Assert.AreEqual("  logs     42", lines.ReadLine());
+        Assert.AreEqual("  metrics  1000", lines.ReadLine());
+        Assert.IsNull(lines.ReadLine());
+    }
+
+    [TestMethod]
+    public void TraceLogFormatsHeaderedCsvAsAlignedTableWithoutTouchingProse()
+    {
+        var csv = "index, name, memory.used [MiB], temperature.gpu\n" +
+                  "0, NVIDIA RTX 4090, 1234 MiB, 42\n";
+        var prose = "First step, check disk, wait for sync.\nSecond step, restart service, verify health.\n";
+        var data = new
+        {
+            Entries = new[]
+            {
+                new { Time = DateTime.UnixEpoch, Source = "stdout", Message = csv },
+                new { Time = DateTime.UnixEpoch.AddSeconds(5), Source = "stdout", Message = prose }
+            },
+            PendingArchiveEvents = 0,
+            NextOffset = 200
+        };
+        var response = new DmsResponse { Message = "Request completed.", Data = data };
+        using var output = new StringWriter();
+        DmsOutputWriter.Write(output, response, OutputFormat.Log, false, false);
+
+        using var lines = new StringReader(output.ToString());
+        Assert.AreEqual("1970-01-01T00:00:00.0000000Z [INFO]", lines.ReadLine());
+        Assert.AreEqual("  index  name             memory.used [MiB]  temperature.gpu", lines.ReadLine());
+        Assert.AreEqual("  -----  ---------------  -----------------  ---------------", lines.ReadLine());
+        Assert.AreEqual("  0      NVIDIA RTX 4090  1234 MiB           42", lines.ReadLine());
+        Assert.AreEqual("1970-01-01T00:00:05.0000000Z [INFO]", lines.ReadLine());
+        Assert.AreEqual("  First step, check disk, wait for sync.", lines.ReadLine());
+        Assert.AreEqual("  Second step, restart service, verify health.", lines.ReadLine());
+        Assert.IsNull(lines.ReadLine());
+    }
+
+    [TestMethod]
     public async Task EmptyRecursiveTracePointsToStatusWithoutWritingToStdout()
     {
         var id = Guid.NewGuid();
