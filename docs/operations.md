@@ -181,7 +181,7 @@ driver-reported compute and graphics processes, and the topology matrix. The GB1
 separately. Unavailable GPU readings are shown as `N/A`. An unavailable process list or topology is reported as a
 warning and collected information remains in the trace. Update the Controller, CLI and target Agent for this command.
 
-### Docker containers and files (10)
+### Docker containers and files (11)
 
 Runtime/health/image evidence excludes raw container environment and secret contents. Lifecycle commands accept complete container IDs and refuse Swarm tasks. File copy commands stay on the selected machine and its local Docker socket.
 
@@ -194,6 +194,7 @@ Runtime/health/image evidence excludes raw container environment and secret cont
 | `docker stop` | Medium | `--container` required; `--timeout-seconds=30` |
 | `docker start` | Medium | `--container` required |
 | `docker restart` | Medium | `--container` required; `--timeout-seconds=30` |
+| `docker image prune` | Medium | `--all=false`; `--until` |
 | `docker filesystem export` | High | `--container` required; `--path` required; `--recursive`; `--max-bytes=268435456` |
 | `docker filesystem cp-to` | VeryHigh | `--container` required; `--source` required; `--destination` required; `--recursive`; `--overwrite` |
 | `docker filesystem cp-from` | VeryHigh | `--container` required; `--source` required; `--destination` required; `--recursive`; `--overwrite` |
@@ -216,7 +217,7 @@ Manager-local operations. `swarm service rolling-restart` increments `ForceUpdat
 | `swarm service update` | High | `--service` required; `--expected-version` required; `--node-id` required; `--image` required; `--timeout-seconds=120` |
 | `swarm service rollback` | Medium | `--service` required; `--expected-version` required; `--node-id` required; `--timeout-seconds=120` |
 
-### System, systemd and APT (15)
+### System, systemd and APT (16)
 
 System/clock/boot observations, systemd state/journal/timers, package inspection and approved changes. Agent lifecycle uses its dedicated workflow. Reboot confirmation and arbitrary script execution have the additional rules below.
 
@@ -228,6 +229,7 @@ System/clock/boot observations, systemd state/journal/timers, package inspection
 | `systemctl start` | Medium | `--service` required |
 | `systemctl stop` | Medium | `--service` required |
 | `system journal` | Low | `--service`; `--boot`; `--level`; `--since`; `--until`; `--limit=200`; `--kernel`; `--before-cursor` |
+| `system journal-vacuum` | Medium | at least one of `--vacuum-size`, `--vacuum-time`, `--vacuum-files`; `--no-rotate` |
 | `system timers` | Medium | — |
 | `apt inspect` | Low | — |
 | `apt install` | Medium | `--package` required |

@@ -2,7 +2,7 @@
 
 [Discover workflows and permissions](workflow-discovery.md) · [CLI and Agent setup](cli-and-agent.md) · [Operation options](operations.md)
 
-Each row shows the workflow ID you will see in execution history, how it starts, its schedule in UTC, and what it does. DMS has 139 requestable entries in this catalog and 9 scheduled or internal entries, including the Controller’s dispatch workflow.
+Each row shows the workflow ID you will see in execution history, how it starts, its schedule in UTC, and what it does. DMS has 141 requestable entries in this catalog and 9 scheduled or internal entries, including the Controller’s dispatch workflow.
 
 Enter a CLI command with `--help` to see its options. Workflow requests generally need a reason and, where applicable, a machine target. The `Open` inventory workflow uses the **Run open workflows** permission. For other risk levels, request, automatic approval, and manual approval are separate role permissions. Self-approval requires its own permission. Internal and scheduled entries show their registered risk and run through their parent or schedule. See [Role permissions](permissions.md).
 
@@ -55,6 +55,7 @@ Run `dms operation list-definitions` to check the public definitions and your pe
 | Copy files out of a container | `machine.docker.filesystem.cp-from` | `dms machine docker filesystem cp-from` (VeryHigh) | — | Copy a file or directory from a container to its host. |
 | Copy files into a container | `machine.docker.filesystem.cp-to` | `dms machine docker filesystem cp-to` (VeryHigh) | — | Copy a file or directory from the host into a container. |
 | Export container files | `machine.docker.filesystem.export` | `dms machine docker filesystem export` (High) | — | Export a container file or directory as a downloadable artifact. |
+| Prune unused Docker images | `machine.docker.image.prune` | `dms machine docker image prune` (Medium) | — | Removes dangling (`<none>`) images by default, or all unused images with `--all` and optional `--until` age/timestamp filter, without touching containers or volumes. |
 | Inspect a Docker container | `machine.docker.inspect` | `dms machine docker inspect` (Low) | — | Show container image, state, health, and mounts. |
 | Kill a Docker container | `machine.docker.kill` | `dms machine docker kill` (Medium) | — | Send SIGKILL to a running Docker container. |
 | Read Docker logs | `machine.docker.logs` | `dms machine docker logs` (Low) | — | Read recent stdout and stderr from a Docker container. |
@@ -156,6 +157,7 @@ Run `dms operation list-definitions` to check the public definitions and your pe
 | Run an uploaded script | `machine.system.execute-script` | `dms machine system execute-script` (High) | — | Runs the approved Bash or Python file within the workflow’s time limit. |
 | Inspect operating system information | `machine.system.info` | `dms machine system info` (Safe) | — | Show operating system, kernel, architecture, and time settings. |
 | Read the system journal | `machine.system.journal` | `dms machine system journal` (Low) | — | Read systemd journal entries by unit, boot, or priority. |
+| Vacuum systemd journal logs | `machine.system.journal-vacuum` | `dms machine system journal-vacuum` (Medium) | — | Rotates active journals by default (disable with `--no-rotate`) and vacuums archived systemd journal files down to the approved `--vacuum-size`, `--vacuum-time`, or `--vacuum-files` retention limit. |
 | Read kernel events | `machine.system.kernel-events` | `dms machine system kernel-events` (Low) | — | Read kernel events with time, boot, and category filters. |
 | Reboot a machine | `machine.system.reboot` | `dms machine system reboot` (Medium) | — | Requests a machine reboot and verifies that the Agent reconnects after the boot changes. |
 | Shut down and power off a machine | `machine.system.poweroff` | `dms machine system poweroff` (Medium). Alias `shutdown` | — | Schedules a machine poweroff with a countdown and shuts down the system. |

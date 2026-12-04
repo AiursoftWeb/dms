@@ -62,6 +62,10 @@ public static partial class DmsCommandApp
                     NewDockerFilesystemCpToCommand(),
                     NewDockerFilesystemCpFromCommand()
                 ]),
+                new Group("image", "Manage Docker images on the machine.",
+                [
+                    NewDockerImagePruneCommand()
+                ]),
                 new Group("system", "Inspect Docker storage usage.",
                 [
                     StandardCommand("df",
@@ -221,6 +225,7 @@ public static partial class DmsCommandApp
                 NewSystemInfoCommand(),
                 NewSystemUptimeCommand(),
                 NewSystemJournalCommand(),
+                NewSystemJournalVacuumCommand(),
                 NewSystemTimersCommand(),
                 NewSystemRebootCommand(),
                 NewSystemPoweroffCommand(),

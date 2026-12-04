@@ -124,6 +124,9 @@ public class DmsCliHelpTests
     [DataRow("machine box set-secret-meta", "--set")]
     [DataRow("machine box set-secret-meta", "--file")]
     [DataRow("machine box audit-secrets", "--all-machines")]
+    [DataRow("machine docker image prune", "--until")]
+    [DataRow("machine system journal-vacuum", "--vacuum-size")]
+    [DataRow("machine system journal-vacuum", "--no-rotate")]
     public async Task HelpLetsUsersFindDirectoryAndArtifactCommands(string path, string guidance)
     {
         var args = path.Split(' ', StringSplitOptions.RemoveEmptyEntries);

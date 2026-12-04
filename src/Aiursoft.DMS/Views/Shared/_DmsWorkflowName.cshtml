@@ -19,6 +19,8 @@
         var name when name == OperationsWorkflows.AptPlan.Name => @Localizer["Preview APT package changes"].Value,
         var name when name == OperationsWorkflows.AptUpgradeAll.Name => @Localizer["Upgrade available APT packages"].Value,
         var name when name == OperationsWorkflows.AptAutoremove.Name => @Localizer["Remove unused APT packages"].Value,
+        var name when name == OperationsWorkflows.DockerImagePrune.Name => @Localizer["Prune unused Docker images"].Value,
+        var name when name == OperationsWorkflows.SystemJournalVacuum.Name => @Localizer["Vacuum systemd journal logs"].Value,
         _ => Model
     };
 }

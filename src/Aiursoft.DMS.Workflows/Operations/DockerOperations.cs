@@ -95,6 +95,86 @@ public static partial class DockerOperations
     {
         input.Validate(); return ChangeAsync(context, input.Container, "restart", input.TimeoutSeconds, agent, token);
     }
+    public static async Task<OperationResult> ImagePruneAsync(MachineWorkflowContext context,
+        DockerImagePruneInput input,
+        AgentEnvironment agent,
+        CancellationToken token)
+    {
+        input.Validate();
+        var before = await ReadImageDiskUsageAsync(context, agent, token);
+        List<string> args = ["image", "prune", "--force"];
+        if (input.All) args.Add("--all");
+        if (input.Until != null)
+        {
+            args.Add("--filter");
+            args.Add("until=" + input.Until);
+        }
+
+        var prune = await OperationOutput.CommandAsync(context,
+            agent,
+            "docker",
+            Arguments(args.ToArray()),
+            token,
+            change: true,
+            seconds: 300);
+        var after = await ReadImageDiskUsageAsync(context, agent, token);
+
+        var deletedCount = 0;
+        var untaggedCount = 0;
+        string? reclaimedSpace = null;
+        foreach (var rawLine in prune.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            if (line.StartsWith("deleted:", StringComparison.OrdinalIgnoreCase)) deletedCount++;
+            else if (line.StartsWith("untagged:", StringComparison.OrdinalIgnoreCase)) untaggedCount++;
+            else if (line.StartsWith("Total reclaimed space:", StringComparison.OrdinalIgnoreCase))
+                reclaimedSpace = line["Total reclaimed space:".Length..].Trim();
+        }
+
+        var summary = string.IsNullOrWhiteSpace(reclaimedSpace)
+            ? "Docker image prune completed."
+            : $"Docker image prune completed; reclaimed {reclaimedSpace}.";
+        return await OperationOutput.ReportAsync(context,
+            summary,
+            new
+            {
+                input.All,
+                input.Until,
+                DeletedCount = deletedCount,
+                UntaggedCount = untaggedCount,
+                ReclaimedSpace = reclaimedSpace,
+                ImagesBefore = before,
+                ImagesAfter = after
+            });
+    }
+    private static async Task<JsonElement?> ReadImageDiskUsageAsync(MachineWorkflowContext context,
+        AgentEnvironment agent,
+        CancellationToken token)
+    {
+        var result = await OperationOutput.CommandAsync(context,
+            agent,
+            "docker",
+            Arguments("system", "df", "--format", "{{json .}}"),
+            token,
+            traceOutput: false);
+        foreach (var line in result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(line);
+                if (document.RootElement.ValueKind == JsonValueKind.Object &&
+                    document.RootElement.TryGetProperty("Type", out var type) &&
+                    string.Equals(type.GetString(), "Images", StringComparison.OrdinalIgnoreCase))
+                    return document.RootElement.Clone();
+            }
+            catch (JsonException)
+            {
+                // Ignore non-JSON diagnostic lines and fall back to null if unavailable.
+            }
+        }
+
+        return null;
+    }
     private static async Task<OperationResult> ChangeAsync(MachineWorkflowContext context, string container, string action, int timeout, AgentEnvironment agent, CancellationToken token)
     {
         var before = await ReadContainerAsync(context, container, agent, token);

@@ -115,6 +115,8 @@ public class OperationsApprovalTests : TestBase
             "machine docker start");
         yield return (OperationsWorkflows.DockerRestart, new ContainerActionInput(new string('1', 64)), RiskLevel.Medium,
             "machine docker restart");
+        yield return (OperationsWorkflows.DockerImagePrune, new DockerImagePruneInput(All: false, Until: "24h"),
+            RiskLevel.Medium, "machine docker image prune");
         yield return (OperationsWorkflows.DockerFilesystemExport,
             new ContainerExportInput(new string('1', 64), "/tmp/file"), RiskLevel.High,
             "machine docker filesystem export");
@@ -157,6 +159,8 @@ public class OperationsApprovalTests : TestBase
             "machine systemctl stop");
         yield return (OperationsWorkflows.SystemJournal, new JournalInput(Service: "dms-fixture.service"),
             RiskLevel.Low, "machine system journal");
+        yield return (OperationsWorkflows.SystemJournalVacuum, new JournalVacuumInput(VacuumSize: "500M"),
+            RiskLevel.Medium, "machine system journal-vacuum");
         yield return (OperationsWorkflows.SystemTimers, new EmptyInput(), RiskLevel.Medium, "machine system timers");
         yield return (OperationsWorkflows.AptInspect, new EmptyInput(), RiskLevel.Low, "machine apt inspect");
         yield return (OperationsWorkflows.AptInstall, new PackageInput(["fixture-package=1.0"]), RiskLevel.Medium,
@@ -275,8 +279,8 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("2", OperationsWorkflows.FilesystemDownload.Version);
         Assert.AreEqual("1", OperationsWorkflows.FilesystemTailAsRoot.Version);
         Assert.AreEqual("1", OperationsWorkflows.FilesystemDownloadAsRoot.Version);
-        Assert.HasCount(106, cases);
-        Assert.AreEqual(106, cases.Select(c => c.Definition.Name).Distinct().Count());
+        Assert.HasCount(108, cases);
+        Assert.AreEqual(108, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
         var allMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", allMachines: true);
         var multipleMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", [machine.Id, Guid.NewGuid()]);
