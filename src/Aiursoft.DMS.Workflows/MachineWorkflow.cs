@@ -233,9 +233,12 @@ public sealed class ProcessWorkflow(
 
     private readonly record struct DrainOutcome(long Characters, bool Overflowed);
 
+    private const int MaxTraceChunkCharacters = 4096;
+
     private static async Task<DrainOutcome> Drain(StreamReader reader, string source, Process process, MachineWorkflowContext context, StringBuilder? captured, bool failOnOutputLimit)
     {
-        var buffer = new char[4096];
+        var buffer = new char[MaxTraceChunkCharacters];
+        var pending = new StringBuilder();
         long characters = 0;
         var overflowed = false;
         int read;
@@ -243,20 +246,61 @@ public sealed class ProcessWorkflow(
         {
             while ((read = await reader.ReadAsync(buffer.AsMemory(), CancellationToken.None)) > 0)
             {
-                await context.TraceAsync(new string(buffer, 0, read), source);
+                pending.Append(buffer, 0, read);
+                await FlushPendingTraceAsync(pending, source, context, flushRemainder: false);
                 characters += read;
                 if (captured == null || overflowed) continue;
                 if (captured.Length + read > MaxCapturedStreamCharacters)
                 {
-                    if (failOnOutputLimit) throw new InvalidOperationException($"Query output exceeds the {MaxCapturedStreamCharacters} character stream limit.");
+                    if (failOnOutputLimit)
+                    {
+                        await FlushPendingTraceAsync(pending, source, context, flushRemainder: true);
+                        throw new InvalidOperationException($"Query output exceeds the {MaxCapturedStreamCharacters} character stream limit.");
+                    }
                     overflowed = true;
                     captured.Clear();
                     continue;
                 }
                 captured.Append(buffer, 0, read);
             }
+            await FlushPendingTraceAsync(pending, source, context, flushRemainder: true);
         }
         catch { Kill(process); throw; }
         return new DrainOutcome(characters, overflowed);
+    }
+
+    private static async Task FlushPendingTraceAsync(StringBuilder pending, string source, MachineWorkflowContext context, bool flushRemainder)
+    {
+        while (pending.Length > 0)
+        {
+            var limit = Math.Min(pending.Length, MaxTraceChunkCharacters);
+            var lastNewline = LastIndexOf(pending, '\n', limit - 1);
+            if (lastNewline >= 0)
+            {
+                var length = lastNewline + 1;
+                await context.TraceAsync(pending.ToString(0, length), source);
+                pending.Remove(0, length);
+                continue;
+            }
+            if (pending.Length >= MaxTraceChunkCharacters)
+            {
+                await context.TraceAsync(pending.ToString(0, MaxTraceChunkCharacters), source);
+                pending.Remove(0, MaxTraceChunkCharacters);
+                continue;
+            }
+            if (flushRemainder)
+            {
+                await context.TraceAsync(pending.ToString(), source);
+                pending.Clear();
+            }
+            break;
+        }
+    }
+
+    private static int LastIndexOf(StringBuilder builder, char value, int startIndex)
+    {
+        for (var index = startIndex; index >= 0; index--)
+            if (builder[index] == value) return index;
+        return -1;
     }
 }

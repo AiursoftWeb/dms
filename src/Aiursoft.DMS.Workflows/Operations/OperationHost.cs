@@ -304,7 +304,18 @@ public static class OperationOutput
     }
     public static async Task TraceTextAsync(MachineWorkflowContext context, string value, string source = "stdout")
     {
-        for (var offset = 0; offset < value.Length; offset += 4096)
-            await context.TraceAsync(value.Substring(offset, Math.Min(4096, value.Length - offset)), source);
+        var offset = 0;
+        while (offset < value.Length)
+        {
+            var maxLength = Math.Min(4096, value.Length - offset);
+            var length = maxLength;
+            if (offset + maxLength < value.Length)
+            {
+                var lastNewline = value.LastIndexOf('\n', offset + maxLength - 1, maxLength);
+                if (lastNewline >= offset) length = lastNewline - offset + 1;
+            }
+            await context.TraceAsync(value.Substring(offset, length), source);
+            offset += length;
+        }
     }
 }

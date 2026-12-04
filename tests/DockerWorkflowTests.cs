@@ -47,7 +47,7 @@ public class DockerWorkflowTests
         var result = MachineWorkflows.DockerPs.ReadResult(await docker.RunAsync(new DockerPsWorkflow(new DockerPsInput(true, "bot.worker-1"), docker.Executable)));
         Assert.AreEqual("container listing", result.Output.Trim());
         CollectionAssert.AreEqual(new[] { "--host", "unix:///var/run/docker.sock", "ps", "--no-trunc", "--format",
-            "{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}", "--all", "--filter", @"name=bot\.worker-1" }, docker.Arguments());
+            "table {{.Names}}\t{{.Status}}\t{{.ID}}\t{{.Image}}", "--all", "--filter", @"name=bot\.worker-1" }, docker.Arguments());
     }
 
     [TestMethod]
@@ -59,12 +59,15 @@ public class DockerWorkflowTests
         Assert.AreEqual(0, result.ExitCode);
         Assert.AreEqual("", result.Output);
         Assert.AreEqual("", result.ErrorOutput);
-        var stdout = string.Concat(docker.Events.Where(e => e.IsTrace && e.Source == "stdout").Select(e => e.Message));
+        var stdoutChunks = docker.Events.Where(e => e.IsTrace && e.Source == "stdout").Select(e => e.Message).ToList();
+        Assert.IsTrue(stdoutChunks.All(chunk => chunk.EndsWith('\n')), "Line-buffered stdout chunks must not split container rows mid-line.");
+        var stdout = string.Concat(stdoutChunks);
         Assert.IsGreaterThan(8192, stdout.Length);
+        StringAssert.Contains(stdout, "NAMES");
         StringAssert.Contains(stdout, "svc_000.1");
         StringAssert.Contains(stdout, "svc_079.1");
         var lines = stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        Assert.HasCount(80, lines);
+        Assert.HasCount(81, lines);
         var child = docker.Events.Single(e => !e.IsTrace && e.Definition == WorkflowNames.Process && e.State == RunState.Succeeded);
         Assert.AreEqual(docker.Id, child.ParentId);
         Assert.IsFalse(docker.Events.Any(e => !e.IsTrace && e.State == RunState.Failed));
@@ -168,10 +171,12 @@ public class DockerWorkflowTests
                 operation = sys.argv[3]
                 if operation == 'ps':
                     if (directory / 'large-ps').exists():
+                        print(f"{'NAMES':<34}   {'STATUS':<22}   {'CONTAINER ID':<64}   IMAGE")
                         for index in range(80):
                             cid = f"{index:064x}"
                             digest = f"{index:064x}"
-                            print(f"{cid}\tsvc_{index:03d}.1.task{index:020d}\thub.example.com/aiursoft/app:latest@sha256:{digest}\tUp 6 hours (healthy)")
+                            name = f"svc_{index:03d}.1.task{index:020d}"
+                            print(f"{name:<34}   {'Up 6 hours (healthy)':<22}   {cid}   hub.example.com/aiursoft/app:latest@sha256:{digest}")
                     else:
                         print('container listing')
                 if operation == 'logs':

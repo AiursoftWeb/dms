@@ -43,10 +43,13 @@ dms workflow trace "$WORKFLOW_ID" | code -
 dms workflow trace "$WORKFLOW_ID" > a.log
 ```
 
-Each archived event occupies one line in the form `2026-11-23T06:38:42.0000000Z [INFO] Starting operation`.
+Single-line events print in the form `2026-11-23T06:38:42.0000000Z [INFO] Starting operation`.
 The severity comes from the trace source. Engine messages and stdout use `INFO`, warnings and stderr use
-`WARN`, and errors use `ERROR`. Embedded line breaks appear as `\n`. Empty pages produce no output.
-Use the same `--skip` and `--recursive` options when exporting additional pages.
+`WARN`, and errors use `ERROR`. Consecutive chunks from the same stream (`stdout`, `stderr`, `data`) are
+reassembled and printed with real line breaks indented under their timestamp header (uniform tab-separated
+rows are aligned into columns, and terminal control characters are sanitized). Empty pages produce no output.
+Use `--output-format Json` or `--output-format Csv` when raw per-event records are required, and use the
+same `--skip` and `--recursive` options when exporting additional pages.
 
 For disk investigations, `filesystem du` records the actual path, depth, one-filesystem scope and 60-second limit. Exit code 124 means that limit was reached. An unreadable mount or a file disappearing during a live scan can also fail `du`; earlier byte counts remain partial evidence. `layout df` and `layout inodes` explain that one unreadable mount can fail the entire query even when other filesystem rows are present. Read the native stderr for the affected path. Failed queries stay failed; their trace must not be interpreted as a complete inventory. Several Btrfs subvolume rows can represent the same filesystem and must not be added as independent capacity.
 
