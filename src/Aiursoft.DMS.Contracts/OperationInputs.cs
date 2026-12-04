@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -392,6 +393,49 @@ public sealed record JournalInput(
             throw new ArgumentException("Invalid journal priority.");
         new EventWindowInput(Since, Until, Limit).Validate();
     }
+}
+
+public sealed partial record JournalVacuumInput(
+    string? VacuumSize = null,
+    string? VacuumTime = null,
+    int? VacuumFiles = null,
+    bool Rotate = true) : IOperationInput
+{
+    public void Validate()
+    {
+        if (VacuumSize == null && VacuumTime == null && VacuumFiles == null)
+            throw new ArgumentException(
+                "Specify at least one retention limit: --vacuum-size, --vacuum-time, or --vacuum-files.");
+
+        if (VacuumSize != null)
+        {
+            var sizeMatch = JournalSize().Match(VacuumSize);
+            if (!sizeMatch.Success ||
+                !long.TryParse(sizeMatch.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var bytes) ||
+                bytes <= 0)
+                throw new ArgumentException(
+                    "VacuumSize must be a positive size with an optional uppercase unit (B, K, M, G, T), such as 500M or 1G.");
+        }
+
+        if (VacuumTime != null)
+        {
+            var timeMatch = JournalTime().Match(VacuumTime);
+            if (!timeMatch.Success ||
+                !long.TryParse(timeMatch.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount) ||
+                amount <= 0)
+                throw new ArgumentException(
+                    "VacuumTime must be a positive systemd duration such as 7d, 48h, 2weeks, or 1month.");
+        }
+
+        if (VacuumFiles is < 1 or > 10000)
+            throw new ArgumentException("VacuumFiles must be between 1 and 10000.");
+    }
+
+    [GeneratedRegex(@"\A(\d{1,12})([BKMGT])?\z")]
+    private static partial Regex JournalSize();
+
+    [GeneratedRegex(@"\A(\d{1,6})(s|sec|second|seconds|min|minute|minutes|h|hr|hour|hours|d|day|days|w|week|weeks|month|months|y|year|years)\z")]
+    private static partial Regex JournalTime();
 }
 
 public sealed record PackageInput(string[] Packages) : IOperationInput

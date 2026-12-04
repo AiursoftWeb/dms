@@ -327,6 +327,14 @@ public static class OperationsWorkflows
     public static readonly MachineWorkflowDefinition<ContainerActionInput, OperationResult> DockerRestart =
         new("machine.docker.restart", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerRestart)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<DockerImagePruneInput, OperationResult> DockerImagePrune =
+        new("machine.docker.image.prune",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerImagePrune)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
     [WorkflowRisk(RiskLevel.High)]
     public static readonly MachineWorkflowDefinition<ContainerExportInput, OperationResult> DockerFilesystemExport =
         new("machine.docker.filesystem.export",
@@ -463,6 +471,14 @@ public static class OperationsWorkflows
     public static readonly MachineWorkflowDefinition<JournalInput, OperationResult> SystemJournal =
         new("machine.system.journal",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemJournal)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<JournalVacuumInput, OperationResult> SystemJournalVacuum =
+        new("machine.system.journal-vacuum",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemJournalVacuum)),
             "1",
             ValidateInput: input => input.Validate(),
             PublicEntry: true);

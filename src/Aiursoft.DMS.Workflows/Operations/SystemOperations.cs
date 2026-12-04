@@ -131,6 +131,71 @@ public static partial class SystemOperations
         CancellationToken token) =>
         JournalDiagnostics.ReadAsync(context, input, agent, token);
 
+    public static async Task<OperationResult> SystemJournalVacuumAsync(MachineWorkflowContext context,
+        JournalVacuumInput input,
+        AgentEnvironment agent,
+        CancellationToken token)
+    {
+        input.Validate();
+        var before = await OperationOutput.CommandAsync(context,
+            agent,
+            "journalctl",
+            ["--disk-usage"],
+            token,
+            traceOutput: false);
+
+        List<string> args = [];
+        if (input.Rotate) args.Add("--rotate");
+        if (input.VacuumSize != null) args.Add("--vacuum-size=" + input.VacuumSize);
+        if (input.VacuumTime != null) args.Add("--vacuum-time=" + input.VacuumTime);
+        if (input.VacuumFiles != null)
+            args.Add("--vacuum-files=" + input.VacuumFiles.Value.ToString(CultureInfo.InvariantCulture));
+
+        var vacuum = await OperationOutput.CommandAsync(context,
+            agent,
+            "journalctl",
+            args,
+            token,
+            change: true,
+            seconds: 300);
+
+        var after = await OperationOutput.CommandAsync(context,
+            agent,
+            "journalctl",
+            ["--disk-usage"],
+            token,
+            traceOutput: false);
+
+        var deletedFiles = 0;
+        string? vacuumSummary = null;
+        foreach (var source in new[] { vacuum.Output, vacuum.Error })
+        {
+            foreach (var rawLine in source.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var line = rawLine.Trim();
+                if (line.StartsWith("Deleted archived journal ", StringComparison.Ordinal)) deletedFiles++;
+                else if (line.StartsWith("Vacuuming done", StringComparison.Ordinal)) vacuumSummary = line;
+            }
+        }
+
+        var summary = string.IsNullOrWhiteSpace(vacuumSummary)
+            ? "Systemd journal vacuum completed."
+            : vacuumSummary;
+        return await OperationOutput.ReportAsync(context,
+            summary,
+            new
+            {
+                input.Rotate,
+                input.VacuumSize,
+                input.VacuumTime,
+                input.VacuumFiles,
+                DeletedFiles = deletedFiles,
+                VacuumSummary = vacuumSummary,
+                UsageBefore = before.Output.Trim(),
+                UsageAfter = after.Output.Trim()
+            });
+    }
+
     public static async Task<OperationResult> SystemTimersAsync(MachineWorkflowContext context,
         EmptyInput input,
         AgentEnvironment agent,

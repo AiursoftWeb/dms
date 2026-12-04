@@ -278,6 +278,11 @@ public sealed partial class MachineWorkflowRegistry
                 input,
                 DockerOperations.RestartAsync,
                 agent));
+        Register(OperationsWorkflows.DockerImagePrune,
+            (input, agent) => new OperationWorkflow<DockerImagePruneInput>(OperationsWorkflows.DockerImagePrune,
+                input,
+                DockerOperations.ImagePruneAsync,
+                agent));
         Register(OperationsWorkflows.DockerFilesystemExport,
             (input, agent) => new OperationWorkflow<ContainerExportInput>(OperationsWorkflows.DockerFilesystemExport,
                 input,
@@ -377,6 +382,11 @@ public sealed partial class MachineWorkflowRegistry
             (input, agent) => new OperationWorkflow<JournalInput>(OperationsWorkflows.SystemJournal,
                 input,
                 SystemOperations.SystemJournalAsync,
+                agent));
+        Register(OperationsWorkflows.SystemJournalVacuum,
+            (input, agent) => new OperationWorkflow<JournalVacuumInput>(OperationsWorkflows.SystemJournalVacuum,
+                input,
+                SystemOperations.SystemJournalVacuumAsync,
                 agent));
         Register(OperationsWorkflows.SystemTimers,
             (input, agent) => new OperationWorkflow<EmptyInput>(OperationsWorkflows.SystemTimers,

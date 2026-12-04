@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Aiursoft.DMS.Contracts;
@@ -48,4 +49,44 @@ public sealed record DockerExecInput(string Container, string[] Command)
             Command.Sum(argument => (long)argument.Length) > 16384)
             throw new ArgumentException("Supply an executable and up to 255 arguments (maximum 16384 characters, no NUL characters).");
     }
+}
+
+public sealed partial record DockerImagePruneInput(bool All = false, string? Until = null) : IOperationInput
+{
+    public void Validate()
+    {
+        if (Until == null) return;
+        if (Until.Length is 0 or > 64)
+            throw new ArgumentException("Until must be a positive Docker duration such as 24h or 1h30m, or an ISO 8601 date/timestamp such as 2026-12-01T00:00:00Z.");
+
+        if (DurationFilter().IsMatch(Until))
+        {
+            var hasPositivePart = false;
+            foreach (Match part in DurationPart().Matches(Until))
+            {
+                if (long.TryParse(part.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0)
+                {
+                    hasPositivePart = true;
+                    break;
+                }
+            }
+
+            if (hasPositivePart) return;
+        }
+
+        if (TimestampFilter().IsMatch(Until) &&
+            DateTimeOffset.TryParse(Until, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AllowWhiteSpaces, out _))
+            return;
+
+        throw new ArgumentException("Until must be a positive Docker duration such as 24h or 1h30m, or an ISO 8601 date/timestamp such as 2026-12-01T00:00:00Z.");
+    }
+
+    [GeneratedRegex(@"\A(?:\d{1,6}(?:ms|h|m|s))+\z")]
+    private static partial Regex DurationFilter();
+
+    [GeneratedRegex(@"(\d{1,6})(?:ms|h|m|s)")]
+    private static partial Regex DurationPart();
+
+    [GeneratedRegex(@"\A\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2}))?\z")]
+    private static partial Regex TimestampFilter();
 }

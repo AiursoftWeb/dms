@@ -635,6 +635,25 @@ public static partial class DmsCommandApp
             timeoutSeconds);
     }
 
+    private static ActionCommand NewDockerImagePruneCommand()
+    {
+        var all = new Option<bool>("--all")
+        {
+            DefaultValueFactory = _ => false,
+            Description = "Remove all unused images, not just dangling (<none>) images."
+        };
+        var until = new Option<string?>("--until")
+        {
+            Description = "Only remove images created before this Docker duration (e.g. 24h, 168h) or ISO 8601 timestamp."
+        };
+        return StandardCommand("prune",
+            "Remove unused Docker images on the machine without touching containers or volumes.",
+            OperationsWorkflows.DockerImagePrune,
+            p => new DockerImagePruneInput(p.GetValue(all), p.GetValue(until)),
+            all,
+            until);
+    }
+
     private static ActionCommand NewDockerFilesystemExportCommand()
     {
         var container = new Option<string>("--container")
@@ -1002,6 +1021,39 @@ public static partial class DmsCommandApp
             limit,
             kernel,
             cursor);
+    }
+
+    private static ActionCommand NewSystemJournalVacuumCommand()
+    {
+        var vacuumSize = new Option<string?>("--vacuum-size")
+        {
+            Description = "Reduce journal disk usage below this size (uppercase B, K, M, G, or T suffix, e.g. 500M, 1G)."
+        };
+        var vacuumTime = new Option<string?>("--vacuum-time")
+        {
+            Description = "Remove archived journal files older than this duration (e.g. 7d, 48h, 2weeks, 1month)."
+        };
+        var vacuumFiles = new Option<int?>("--vacuum-files")
+        {
+            Description = "Keep at most this many archived journal files (1 to 10000)."
+        };
+        var noRotate = new Option<bool>("--no-rotate")
+        {
+            DefaultValueFactory = _ => false,
+            Description = "Skip rotating active journal files before vacuuming."
+        };
+        return StandardCommand("journal-vacuum",
+            "Vacuum archived systemd journal logs down to the approved size, time, or file count limit.",
+            OperationsWorkflows.SystemJournalVacuum,
+            p => new JournalVacuumInput(
+                p.GetValue(vacuumSize),
+                p.GetValue(vacuumTime),
+                p.GetValue(vacuumFiles),
+                !p.GetValue(noRotate)),
+            vacuumSize,
+            vacuumTime,
+            vacuumFiles,
+            noRotate);
     }
 
     private static ActionCommand NewSystemTimersCommand()
