@@ -30,6 +30,12 @@
   <data name="Disable SSH access" xml:space="preserve">
     <value>SSH erişimini devre dışı bırak</value>
   </data>
+  <data name="Disable machine" xml:space="preserve">
+    <value>Makineyi devre dışı bırak</value>
+  </data>
+  <data name="Enable machine" xml:space="preserve">
+    <value>Makineyi etkinleştir</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Bir SSH kiralama aç</value>
   </data>

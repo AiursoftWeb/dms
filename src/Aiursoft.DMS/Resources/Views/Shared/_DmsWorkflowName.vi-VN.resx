@@ -30,6 +30,12 @@
   <data name="Disable SSH access" xml:space="preserve">
     <value>Vô hiệu hóa quyền truy cập SSH</value>
   </data>
+  <data name="Disable machine" xml:space="preserve">
+    <value>Vô hiệu hóa máy</value>
+  </data>
+  <data name="Enable machine" xml:space="preserve">
+    <value>Bật máy</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Mở một thuê bao SSH</value>
   </data>

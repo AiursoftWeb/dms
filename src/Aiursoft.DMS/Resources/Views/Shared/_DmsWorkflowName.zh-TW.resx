@@ -30,6 +30,12 @@
   <data name="Disable SSH access" xml:space="preserve">
     <value>停用 SSH 存取</value>
   </data>
+  <data name="Disable machine" xml:space="preserve">
+    <value>停用機器</value>
+  </data>
+  <data name="Enable machine" xml:space="preserve">
+    <value>啟用機器</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>開啟 SSH 租約</value>
   </data>
