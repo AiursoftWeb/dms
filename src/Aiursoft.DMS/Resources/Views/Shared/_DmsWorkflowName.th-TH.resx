@@ -30,6 +30,12 @@
   <data name="Disable SSH access" xml:space="preserve">
     <value>ปิดการเข้าถึง SSH</value>
   </data>
+  <data name="Disable machine" xml:space="preserve">
+    <value>ปิดใช้งานเครื่อง</value>
+  </data>
+  <data name="Enable machine" xml:space="preserve">
+    <value>เปิดใช้งานเครื่อง</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>เปิดการเช่า SSH</value>
   </data>

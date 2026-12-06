@@ -30,6 +30,12 @@
   <data name="Disable SSH access" xml:space="preserve">
     <value>Onemogući SSH pristup</value>
   </data>
+  <data name="Disable machine" xml:space="preserve">
+    <value>Onemogući stroj</value>
+  </data>
+  <data name="Enable machine" xml:space="preserve">
+    <value>Omogući stroj</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Otvori SSH najam</value>
   </data>

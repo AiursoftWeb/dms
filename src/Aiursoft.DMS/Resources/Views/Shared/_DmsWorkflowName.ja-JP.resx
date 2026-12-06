@@ -30,6 +30,12 @@
   <data name="Disable SSH access" xml:space="preserve">
     <value>SSHアクセスを無効にする</value>
   </data>
+  <data name="Disable machine" xml:space="preserve">
+    <value>マシンの無効化</value>
+  </data>
+  <data name="Enable machine" xml:space="preserve">
+    <value>マシンの有効化</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>SSHリースを開く</value>
   </data>

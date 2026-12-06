@@ -30,6 +30,12 @@
   <data name="Disable SSH access" xml:space="preserve">
     <value>Poista SSH-pääsy</value>
   </data>
+  <data name="Disable machine" xml:space="preserve">
+    <value>Poista kone käytöstä</value>
+  </data>
+  <data name="Enable machine" xml:space="preserve">
+    <value>Ota kone käyttöön</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Avaa SSH-vuokraus</value>
   </data>

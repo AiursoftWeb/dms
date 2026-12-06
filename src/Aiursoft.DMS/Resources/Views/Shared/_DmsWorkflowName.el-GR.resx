@@ -30,6 +30,12 @@
   <data name="Disable SSH access" xml:space="preserve">
     <value>Απενεργοποίηση πρόσβασης SSH</value>
   </data>
+  <data name="Disable machine" xml:space="preserve">
+    <value>Απενεργοποίηση μηχανής</value>
+  </data>
+  <data name="Enable machine" xml:space="preserve">
+    <value>Ενεργοποίηση μηχανής</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Άνοιγμα SSH lease</value>
   </data>

@@ -30,6 +30,12 @@
   <data name="Disable SSH access" xml:space="preserve">
     <value>تعطيل الوصول عبر SSH</value>
   </data>
+  <data name="Disable machine" xml:space="preserve">
+    <value>تعطيل الجهاز</value>
+  </data>
+  <data name="Enable machine" xml:space="preserve">
+    <value>تفعيل الجهاز</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>فتح عقد SSH</value>
   </data>
