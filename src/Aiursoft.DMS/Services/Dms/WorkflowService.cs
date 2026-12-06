@@ -220,6 +220,22 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             var target = ClusterWorkflows.Cancel.ReadInput(request.Input).TargetWorkflowId;
             if (!await db.WorkflowRuns.AnyAsync(r => r.Id == target)) throw new DmsException(404, "Target workflow not found.");
         }
+        if (request.Workflow == WorkflowNames.DisableMachine)
+        {
+            var machineId = ClusterWorkflows.DisableMachine.ReadInput(request.Input).MachineId;
+            var machine = await db.Machines.AsNoTracking().SingleOrDefaultAsync(m => m.Id == machineId)
+                ?? throw new DmsException(404, "Target machine not found.");
+            if (machine.Disabled)
+                throw new DmsException(409, "Target machine is already disabled.");
+        }
+        if (request.Workflow == WorkflowNames.EnableMachine)
+        {
+            var machineId = ClusterWorkflows.EnableMachine.ReadInput(request.Input).MachineId;
+            var machine = await db.Machines.AsNoTracking().SingleOrDefaultAsync(m => m.Id == machineId)
+                ?? throw new DmsException(404, "Target machine not found.");
+            if (!machine.Disabled)
+                throw new DmsException(409, "Target machine is already enabled.");
+        }
         if (request.Workflow == WorkflowNames.AgentUpgrade) releases.RequireCurrent(MachineWorkflows.AgentUpgrade.ReadInput(request.Input));
         if (request.Workflow == OperationsWorkflows.SshOpen.Name)
         {

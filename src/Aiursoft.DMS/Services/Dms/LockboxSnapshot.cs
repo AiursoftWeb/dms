@@ -66,7 +66,26 @@ public sealed record LockboxSnapshot(
 
     private static LockboxCommand? ReadEquivalentCommand(LockboxRequest item, string input, IReadOnlyList<Guid> targets)
     {
-        if (targets.Count == 0 || item.Reason.Contains('\0')) return null;
+        if (item.Reason.Contains('\0')) return null;
+
+        // Keep values that resemble an option or a response file in the option token.
+        var reasonSeparator = item.Reason.StartsWith('-') || item.Reason.StartsWith('@') ? "=" : " ";
+        if (item.Definition == ClusterWorkflows.DisableMachine.Name && item.Version == "1" && ClusterWorkflows.DisableMachine.Version == "1")
+        {
+            var disable = ClusterWorkflows.DisableMachine.ReadInput(input);
+            return new LockboxCommand($"dms {Client.MachineWorkflowCli.Machine} disable",
+                [$"{MachineIdOption} {disable.MachineId}", ReasonOption + reasonSeparator + Quote(item.Reason)],
+                IsEquivalentCli: true);
+        }
+        if (item.Definition == ClusterWorkflows.EnableMachine.Name && item.Version == "1" && ClusterWorkflows.EnableMachine.Version == "1")
+        {
+            var enable = ClusterWorkflows.EnableMachine.ReadInput(input);
+            return new LockboxCommand($"dms {Client.MachineWorkflowCli.Machine} enable",
+                [$"{MachineIdOption} {enable.MachineId}", ReasonOption + reasonSeparator + Quote(item.Reason)],
+                IsEquivalentCli: true);
+        }
+
+        if (targets.Count == 0) return null;
 
         var options = new List<string> { MachineIdOption + " " + string.Join(' ', targets) };
         string invocation;
@@ -99,8 +118,6 @@ public sealed record LockboxSnapshot(
         {
             return null;
         }
-        // Keep values that resemble an option or a response file in the option token.
-        var reasonSeparator = item.Reason.StartsWith('-') || item.Reason.StartsWith('@') ? "=" : " ";
         options.Add(ReasonOption + reasonSeparator + Quote(item.Reason));
         return new LockboxCommand(invocation, options, IsEquivalentCli: true);
     }

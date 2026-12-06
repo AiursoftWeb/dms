@@ -41,6 +41,8 @@ public static partial class DmsCommandApp
                 "Summarize filesystem capacity and usage across selected machines.",
                 ClusterWorkflows.DiskUsage, _ => new EmptyInput()),
             AddMachineCommand(),
+            DisableMachineCommand(),
+            EnableMachineCommand(),
             new Group("soap", "Fetch a registered contract or call an approved SOAP operation.",
                 [SoapFetchCommand(), SoapCallCommand(test: false), SoapCallCommand(test: true)]),
             new Group("docker", "Inspect and control standalone Docker containers.",
@@ -341,6 +343,24 @@ public static partial class DmsCommandApp
             { Required = true, Description = "Name to give the new machine in the Controller inventory." };
         return StandardCommand("add", "Add a machine record to the Controller inventory.",
             ClusterWorkflows.AddMachine, p => new AddMachineInput(p.GetValue(name)!), name);
+    }
+
+    private static ActionCommand DisableMachineCommand()
+    {
+        var machineId = new Option<Guid>(MachineWorkflowCli.MachineIdOption)
+            { Required = true, Description = "ID of the machine to disable in the Controller inventory." };
+        return StandardCommand("disable",
+            "Disable a machine, disconnect its active Agent session, and cancel its unstarted tasks.",
+            ClusterWorkflows.DisableMachine, p => new DisableMachineInput(p.GetValue(machineId)), machineId);
+    }
+
+    private static ActionCommand EnableMachineCommand()
+    {
+        var machineId = new Option<Guid>(MachineWorkflowCli.MachineIdOption)
+            { Required = true, Description = "ID of the disabled machine to re-enable in the Controller inventory." };
+        return StandardCommand("enable",
+            "Re-enable a previously disabled machine in the Controller inventory.",
+            ClusterWorkflows.EnableMachine, p => new EnableMachineInput(p.GetValue(machineId)), machineId);
     }
 
     private static ActionCommand StandardCommand<TInput, TResult>(string name,

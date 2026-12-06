@@ -179,6 +179,14 @@ public static class ClusterWorkflows
     public static readonly ClusterWorkflowDefinition<AddMachineInput, AddMachineResult> AddMachine =
         new(WorkflowNames.AddMachine, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(AddMachine)),
             ValidateInput: input => input.Validate(), PublicEntry: true);
+    [WorkflowRisk(RiskLevel.High)]
+    public static readonly ClusterWorkflowDefinition<DisableMachineInput, DisableMachineResult> DisableMachine =
+        new(WorkflowNames.DisableMachine, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(DisableMachine)),
+            "1", input => input.Validate(), PublicEntry: true);
+    [WorkflowRisk(RiskLevel.High)]
+    public static readonly ClusterWorkflowDefinition<EnableMachineInput, EnableMachineResult> EnableMachine =
+        new(WorkflowNames.EnableMachine, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(EnableMachine)),
+            "1", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Medium)]
     public static readonly ClusterWorkflowDefinition<CancelWorkflowInput, CancelWorkflowResult> Cancel =
         new(WorkflowNames.Kill, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(Cancel)),
@@ -195,6 +203,34 @@ public sealed record AddMachineInput(string Name)
 }
 
 public sealed record AddMachineResult(Guid Id, string Name);
+
+public sealed record DisableMachineInput(Guid MachineId)
+{
+    public void Validate()
+    {
+        if (MachineId == Guid.Empty)
+            throw new ArgumentException("A target machine ID is required.");
+    }
+}
+
+public sealed record DisableMachineResult(
+    Guid Id,
+    string Name,
+    bool Disabled,
+    bool SessionAborted,
+    int CancelledPendingTasks,
+    int TasksMarkedNeedsVerification);
+
+public sealed record EnableMachineInput(Guid MachineId)
+{
+    public void Validate()
+    {
+        if (MachineId == Guid.Empty)
+            throw new ArgumentException("A target machine ID is required.");
+    }
+}
+
+public sealed record EnableMachineResult(Guid Id, string Name, bool Disabled);
 
 public sealed record CancelWorkflowInput(Guid TargetWorkflowId)
 {
