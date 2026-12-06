@@ -36,6 +36,8 @@ public sealed class ClusterWorkflowRegistry
         Register(ClusterWorkflows.ListArtifacts, () => new ListArtifactsWorkflow(artifacts));
         Register(ClusterWorkflows.DiskUsage, () => new ClusterDiskUsageWorkflow());
         Register(ClusterWorkflows.AddMachine, () => new AddMachineWorkflow());
+        Register(ClusterWorkflows.DisableMachine, () => new DisableMachineWorkflow());
+        Register(ClusterWorkflows.EnableMachine, () => new EnableMachineWorkflow());
         Register(ClusterWorkflows.Cancel, () => new CancelWorkflow());
         new SoapArtifactWorkflows(artifacts).Register(this);
     }

@@ -7,13 +7,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Aiursoft.DMS.Services.Dms;
 
 public sealed class ClusterWorkflowContext(TemplateDbContext db, WorkflowRun run, WorkflowLaunch launch,
-    WorkflowDefinition? definition = null, LockboxContext? lockbox = null)
+    WorkflowDefinition? definition = null, LockboxContext? lockbox = null, AgentSessions? sessions = null)
 {
     public WorkflowDefinition? Definition => definition;
     public TemplateDbContext Inventory => db;
     public WorkflowRun Run => run;
     public WorkflowLaunch Launch => launch;
     public OperationRequest Parameters => launch.ReadParameters();
+    public AgentSessions? Sessions => sessions;
     public LockboxContext? Lockbox => lockbox ?? (run.LockboxId == null ? null : new LockboxContext(
         run.LockboxId.Value,
         launch.RequesterId,
@@ -128,6 +129,76 @@ public sealed class AddMachineWorkflow() : TransactionalClusterWorkflow<AddMachi
         context.Inventory.Machines.Add(machine);
         if (enrollment != null) enrollment.MachineId = machine.Id;
         return new AddMachineResult(machine.Id, machine.Name);
+    }
+}
+
+public sealed class DisableMachineWorkflow() : TransactionalClusterWorkflow<DisableMachineInput, DisableMachineResult>(ClusterWorkflows.DisableMachine)
+{
+    private static readonly RunState[] ActiveMachineRunStates =
+    [
+        RunState.WaitingApproval,
+        RunState.Queued,
+        RunState.Offered,
+        RunState.Accepted,
+        RunState.Running,
+        RunState.CancelRequested
+    ];
+
+    protected override async Task<DisableMachineResult> ExecuteAsync(ClusterWorkflowContext context, DisableMachineInput input)
+    {
+        var machine = await context.Inventory.Machines.SingleOrDefaultAsync(m => m.Id == input.MachineId)
+            ?? throw new InvalidOperationException("Target machine no longer exists.");
+        machine.Disabled = true;
+
+        var sessionAborted = false;
+        if (context.Sessions?.Get(machine.Id) is { } session)
+        {
+            session.Abort();
+            sessionAborted = true;
+        }
+
+        var now = DateTime.UtcNow;
+        var activeRuns = await context.Inventory.WorkflowRuns
+            .Where(r => r.MachineId == machine.Id && ActiveMachineRunStates.Contains(r.State))
+            .ToListAsync();
+        var cancelledPendingTasks = 0;
+        var tasksMarkedNeedsVerification = 0;
+        foreach (var run in activeRuns)
+        {
+            if (run.State is RunState.Queued or RunState.WaitingApproval
+                || (run.IsMachineTask && run.StartedAt == null && run.State is RunState.Offered or RunState.CancelRequested))
+            {
+                run.State = RunState.Cancelled;
+                run.FinishedAt = now;
+                cancelledPendingTasks++;
+            }
+            else
+            {
+                run.State = RunState.NeedsVerification;
+                if (string.IsNullOrEmpty(run.Result))
+                    run.Result = JsonSerializer.Serialize(new { Error = "Machine was disabled while the task was in progress." });
+                tasksMarkedNeedsVerification++;
+            }
+        }
+
+        return new DisableMachineResult(
+            machine.Id,
+            machine.Name,
+            machine.Disabled,
+            sessionAborted,
+            cancelledPendingTasks,
+            tasksMarkedNeedsVerification);
+    }
+}
+
+public sealed class EnableMachineWorkflow() : TransactionalClusterWorkflow<EnableMachineInput, EnableMachineResult>(ClusterWorkflows.EnableMachine)
+{
+    protected override async Task<EnableMachineResult> ExecuteAsync(ClusterWorkflowContext context, EnableMachineInput input)
+    {
+        var machine = await context.Inventory.Machines.SingleOrDefaultAsync(m => m.Id == input.MachineId)
+            ?? throw new InvalidOperationException("Target machine no longer exists.");
+        machine.Disabled = false;
+        return new EnableMachineResult(machine.Id, machine.Name, machine.Disabled);
     }
 }
 

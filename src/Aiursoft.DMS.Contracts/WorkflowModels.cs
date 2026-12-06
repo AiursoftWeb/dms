@@ -25,6 +25,8 @@ public static class WorkflowNames
     public const string ListMachines = "cluster.get-machines";
     public const string ListArtifacts = "cluster.artifact.ls";
     public const string AddMachine = "cluster.add-machine";
+    public const string DisableMachine = "cluster.disable-machine";
+    public const string EnableMachine = "cluster.enable-machine";
     public const string Kill = "operation.kill-workflow";
     public const string Version = "2";
 

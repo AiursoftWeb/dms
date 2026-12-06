@@ -93,7 +93,7 @@ public sealed class WorkflowScheduler(IServiceScopeFactory scopes, ControllerGat
                         : workflows.CreateTransactional(run.Definition, launch.Version)
                             ?? throw new InvalidOperationException("The approved cluster workflow version is no longer available.");
                     var lockbox = BuildLockboxContext(run, launch, queuedRequesters);
-                    await workflow.ExecuteAsync(new ClusterWorkflowContext(db, run, launch, catalog.Find(launch.Definition), lockbox));
+                    await workflow.ExecuteAsync(new ClusterWorkflowContext(db, run, launch, catalog.Find(launch.Definition), lockbox, sessions));
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or JsonException or InvalidDataException or ArgumentException)
                 { Fail(run, exception.Message); }
