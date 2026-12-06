@@ -126,7 +126,11 @@ public sealed class AgentClient(Uri controller, string key, TaskJournal journal,
                     }
                 }
             }
-            catch (Exception exception) when (!stopping.IsCancellationRequested)
+            catch (Exception) when (stopping.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception exception)
             {
                 Console.Error.WriteLine($"Controller connection interrupted: {exception.GetType().Name}. Reconnecting in {delay}s.");
             }

@@ -157,20 +157,38 @@ public static class DmsOutputWriter
 
     public static void WriteResult(TextWriter output, object result, OutputFormat format, bool color, int width)
     {
-        var data = JToken.FromObject(result);
+        var data = result is System.Text.Json.JsonElement element
+            ? JToken.Parse(element.GetRawText())
+            : result as JToken ?? JToken.FromObject(result);
         if (format == OutputFormat.Json)
             output.WriteLine(data.ToString(Formatting.Indented));
         else if (format == OutputFormat.Csv)
         {
-            var emptyListType = data is JArray { Count: 0 }
+            var emptyListType = data is JArray { Count: 0 } && result is not JToken and not System.Text.Json.JsonElement
                 ? result.GetType().GetInterfaces().FirstOrDefault(type =>
                     type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IEnumerable<>))
                 : null;
-            var headers = emptyListType?.GetGenericArguments()[0].GetProperties().Select(property => property.Name);
+            var itemType = emptyListType?.GetGenericArguments()[0];
+            var headers = itemType is not null && IsRecordElementType(itemType)
+                ? itemType.GetProperties().Select(property => property.Name)
+                : null;
             WriteCsv(output, data, headers);
         }
         else WriteHuman(output, data, width, color);
     }
+
+    private static bool IsRecordElementType(Type type) =>
+        !type.IsPrimitive &&
+        !type.IsEnum &&
+        type != typeof(object) &&
+        type != typeof(string) &&
+        type != typeof(decimal) &&
+        type != typeof(Guid) &&
+        type != typeof(DateTime) &&
+        type != typeof(DateTimeOffset) &&
+        type != typeof(TimeSpan) &&
+        type != typeof(System.Text.Json.JsonElement) &&
+        !typeof(JToken).IsAssignableFrom(type);
 
     public static void WriteFilesystemResult(TextWriter output, TextWriter error, FilesystemListResult result,
         OutputFormat format, bool color, int width)
