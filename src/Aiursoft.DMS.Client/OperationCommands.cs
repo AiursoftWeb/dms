@@ -814,7 +814,7 @@ public static partial class DmsCommandApp
             Description = "Seconds to wait for replacement tasks to converge (10 to 600)."
         };
         return StandardCommand("rolling-restart",
-            "Force a same-image rolling restart of a replicated Swarm service and wait for convergence.",
+            "Force a same-image rolling restart of a replicated or global Swarm service and wait for convergence.",
             OperationsWorkflows.SwarmServiceRollingRestart,
             p => new SwarmRollingRestartInput(p.GetValue(service)!, p.GetValue(allowDowntime), p.GetValue(timeoutSeconds)),
             service,

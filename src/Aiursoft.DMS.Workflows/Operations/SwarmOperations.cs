@@ -249,17 +249,54 @@ public static partial class SwarmOperations
     private static bool IsTerminalTaskState(string? state) =>
         state is "shutdown" or "complete" or "failed" or "rejected" or "remove" or "orphaned";
 
+    private readonly record struct UpdateStatusSnapshot(string? State, string? StartedAt, string? CompletedAt);
+
+    private static bool TryGetServiceMode(JsonElement spec, out bool isGlobal, out int replicas)
+    {
+        var mode = spec.GetProperty("Mode");
+        if (mode.TryGetProperty("Replicated", out var replicated))
+        {
+            isGlobal = false;
+            replicas = replicated.GetProperty("Replicas").GetInt32();
+            return true;
+        }
+        if (mode.TryGetProperty("Global", out _))
+        {
+            isGlobal = true;
+            replicas = 0;
+            return true;
+        }
+        isGlobal = false;
+        replicas = 0;
+        return false;
+    }
+
+    private static UpdateStatusSnapshot ReadUpdateStatusSnapshot(JsonElement service)
+    {
+        if (!service.TryGetProperty("UpdateStatus", out var updateStatus) || updateStatus.ValueKind != JsonValueKind.Object)
+            return default;
+        var state = updateStatus.TryGetProperty("State", out var stateEl) && stateEl.ValueKind == JsonValueKind.String
+            ? stateEl.GetString()
+            : null;
+        var startedAt = updateStatus.TryGetProperty("StartedAt", out var startedEl) && startedEl.ValueKind == JsonValueKind.String
+            ? startedEl.GetString()
+            : null;
+        var completedAt = updateStatus.TryGetProperty("CompletedAt", out var completedEl) && completedEl.ValueKind == JsonValueKind.String
+            ? completedEl.GetString()
+            : null;
+        return new UpdateStatusSnapshot(state, startedAt, completedAt);
+    }
+
     private static bool Converged(JsonElement service, JsonElement[] tasks)
     {
         var spec = service.GetProperty("Spec");
-        var mode = spec.GetProperty("Mode");
-        if (!mode.TryGetProperty("Replicated", out var replicated)) return false;
-        var replicas = replicated.GetProperty("Replicas").GetInt32();
+        if (!TryGetServiceMode(spec, out var isGlobal, out var replicas)) return false;
         var active = tasks.Where(t => t.GetProperty("DesiredState").GetString() == "running").ToArray();
+        var expectedCountMatched = isGlobal ? active.Length > 0 : active.Length == replicas;
         var image = spec.GetProperty("TaskTemplate").GetProperty("ContainerSpec").GetProperty("Image").GetString();
         var stopped = tasks.Where(t => t.GetProperty("DesiredState").GetString() != "running")
             .All(t => IsTerminalTaskState(t.GetProperty("Status").GetProperty("State").GetString()));
-        return active.Length == replicas && stopped && active.All(t => t.GetProperty("Status").GetProperty("State").GetString() == "running"
+        return expectedCountMatched && stopped && active.All(t => t.GetProperty("Status").GetProperty("State").GetString() == "running"
             && t.GetProperty("Spec").GetProperty("ContainerSpec").GetProperty("Image").GetString() == image)
             && (!service.TryGetProperty("UpdateStatus", out var update) || update.GetProperty("State").GetString() is "completed" or "rollback_completed");
     }
@@ -278,9 +315,8 @@ public static partial class SwarmOperations
             ? specFu.GetInt64()
             : 0L;
         if (currentForceUpdate != targetForceUpdate) return false;
-        if (!spec.GetProperty("Mode").TryGetProperty("Replicated", out var replicated)) return false;
-        var replicas = replicated.GetProperty("Replicas").GetInt32();
-        if (replicas < 1) return false;
+        if (!TryGetServiceMode(spec, out var isGlobal, out var replicas)) return false;
+        if (!isGlobal && replicas < 1) return false;
         if (service.TryGetProperty("UpdateStatus", out var updateStatus)
             && updateStatus.ValueKind == JsonValueKind.Object
             && updateStatus.TryGetProperty("State", out var stateEl)
@@ -291,7 +327,8 @@ public static partial class SwarmOperations
         var active = tasks.Where(t => t.GetProperty("DesiredState").GetString() == "running").ToArray();
         var stopped = tasks.Where(t => t.GetProperty("DesiredState").GetString() != "running")
             .All(t => IsTerminalTaskState(t.GetProperty("Status").GetProperty("State").GetString()));
-        if (active.Length != replicas || !stopped) return false;
+        var expectedCountMatched = isGlobal ? active.Length >= 1 : active.Length == replicas;
+        if (!expectedCountMatched || !stopped) return false;
 
         return active.All(t =>
         {
@@ -326,10 +363,9 @@ public static partial class SwarmOperations
         var id = service.GetProperty("ID").GetString()!;
         var previousVersion = service.GetProperty("Version").GetProperty("Index").GetInt64();
         var spec = service.GetProperty("Spec");
-        if (!spec.GetProperty("Mode").TryGetProperty("Replicated", out var replicated))
-            throw new ArgumentException("Rolling restart supports replicated Swarm services.");
-        var replicas = replicated.GetProperty("Replicas").GetInt32();
-        if (replicas < 1)
+        if (!TryGetServiceMode(spec, out var isGlobal, out var replicas))
+            throw new ArgumentException("Rolling restart supports replicated and global Swarm services.");
+        if (!isGlobal && replicas < 1)
             throw new ArgumentException("Cannot rolling-restart a service scaled to 0 replicas.");
 
         var updateOrder = spec.TryGetProperty("UpdateConfig", out var updateCfg)
@@ -348,6 +384,7 @@ public static partial class SwarmOperations
             ? fu.GetInt64()
             : 0L;
         var targetForceUpdate = checked(currentForceUpdate + 1);
+        var preRestartUpdateStatus = ReadUpdateStatusSnapshot(service);
 
         using var http = OperationOutput.Host(agent).CreateDockerClient();
         var initialTasks = await ReadTasksAsync(http, id, token);
@@ -355,16 +392,19 @@ public static partial class SwarmOperations
             .Where(t => t.GetProperty("DesiredState").GetString() == "running")
             .Select(t => t.GetProperty("ID").GetString()!)
             .ToHashSet(StringComparer.Ordinal);
+        if (isGlobal && preRestartRunningTaskIds.Count < 1)
+            throw new ArgumentException("Cannot rolling-restart a global Swarm service with no active desired tasks.");
 
         await OperationOutput.ReportAsync(context, "Service specification before same-image rolling restart.", ServiceProjection(service));
 
         var specNode = JsonNode.Parse(spec.GetRawText())!.AsObject();
         specNode["TaskTemplate"]!.AsObject()["ForceUpdate"] = targetForceUpdate;
+        var serviceMode = isGlobal ? "global" : "replicated";
 
         var affected = false;
         try
         {
-            await context.TraceAsync($"Triggering same-image rolling restart for service {id} (version {previousVersion}, ForceUpdate {currentForceUpdate} -> {targetForceUpdate}, order={updateOrder}).");
+            await context.TraceAsync($"Triggering same-image rolling restart for {serviceMode} service {id} (version {previousVersion}, ForceUpdate {currentForceUpdate} -> {targetForceUpdate}, order={updateOrder}).");
             token.ThrowIfCancellationRequested();
             affected = true;
             using var response = await http.PostAsJsonAsync($"services/{id}/update?version={previousVersion}", specNode, token);
@@ -375,11 +415,11 @@ public static partial class SwarmOperations
             {
                 var current = await ReadServiceAsync(context, id, agent, token);
                 var currentTasks = await ReadTasksAsync(http, id, token);
-                if (current.TryGetProperty("UpdateStatus", out var updateStatus)
-                    && updateStatus.ValueKind == JsonValueKind.Object
-                    && updateStatus.TryGetProperty("State", out var stateEl)
-                    && stateEl.GetString() is "paused" or "rollback_started" or "rollback_paused" or "rollback_completed")
-                    throw new IOException($"Swarm rolling restart halted with UpdateStatus.State='{stateEl.GetString()}'.");
+                var currentUpdateStatus = ReadUpdateStatusSnapshot(current);
+                var isStalePreRestartStatus = preRestartUpdateStatus.State != null && currentUpdateStatus == preRestartUpdateStatus;
+                if (!isStalePreRestartStatus
+                    && currentUpdateStatus.State is "paused" or "rollback_started" or "rollback_paused" or "rollback_completed")
+                    throw new IOException($"Swarm rolling restart halted with UpdateStatus.State='{currentUpdateStatus.State}'.");
 
                 if (RollingRestartConverged(current, currentTasks, previousVersion, targetForceUpdate, preRestartRunningTaskIds))
                 {
@@ -388,6 +428,7 @@ public static partial class SwarmOperations
                         new
                         {
                             Service = ServiceProjection(current),
+                            ServiceMode = serviceMode,
                             PreviousVersion = previousVersion,
                             TargetForceUpdate = targetForceUpdate,
                             UpdateOrder = updateOrder,
