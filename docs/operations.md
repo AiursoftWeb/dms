@@ -201,7 +201,7 @@ Runtime/health/image evidence excludes raw container environment and secret cont
 
 ### Swarm services (11)
 
-Manager-local operations. `swarm service rolling-restart` increments `ForceUpdate` in place (preserving image and config), refuses `stop-first` services unless `--allow-downtime` is explicitly set, and waits for rollout convergence. `swarm service env-summary` reports spec and running task environment variables while redacting sensitive values as `[redacted len=N]`. Other Swarm mutations require an expected service version and the explicit Swarm node IDs displayed by service inspect. Replicated services are supported; global/job services are rejected before changing them.
+Manager-local operations. `swarm service rolling-restart` supports both `replicated` and `global` Swarm services, increments `ForceUpdate` in place (preserving image and config), refuses `stop-first` services unless `--allow-downtime` is explicitly set, and waits for rollout convergence. `swarm service rollout-status` likewise evaluates convergence for both `replicated` and `global` services. `swarm service env-summary` reports spec and running task environment variables while redacting sensitive values as `[redacted len=N]`. Other Swarm mutations (`stop`, `start`, `update`, `rollback`) require an expected service version and the explicit Swarm node IDs displayed by service inspect; they support replicated services only and reject global/job services before changing them.
 
 | Command | Risk | Options |
 | --- | --- | --- |

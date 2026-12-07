@@ -33,12 +33,18 @@ public class SwarmEnhancedOperationsTests
     }
 
     private static string ServiceJson(string id, string name, long version, long forceUpdate, string? updateOrder = "start-first",
-        string? updateState = null, string[]? env = null)
+        string? updateState = null, string[]? env = null, bool global = false, string? customMode = null,
+        string? updateStartedAt = null, string? updateCompletedAt = null)
     {
+        JsonObject modeObj = customMode != null
+            ? new JsonObject { [customMode] = new JsonObject() }
+            : global
+                ? new JsonObject { ["Global"] = new JsonObject() }
+                : new JsonObject { ["Replicated"] = new JsonObject { ["Replicas"] = 1 } };
         var spec = new JsonObject
         {
             ["Name"] = name,
-            ["Mode"] = new JsonObject { ["Replicated"] = new JsonObject { ["Replicas"] = 1 } },
+            ["Mode"] = modeObj,
             ["TaskTemplate"] = new JsonObject
             {
                 ["ForceUpdate"] = forceUpdate,
@@ -58,7 +64,12 @@ public class SwarmEnhancedOperationsTests
             ["Spec"] = spec
         };
         if (updateState != null)
-            service["UpdateStatus"] = new JsonObject { ["State"] = updateState };
+        {
+            var statusObj = new JsonObject { ["State"] = updateState };
+            if (updateStartedAt != null) statusObj["StartedAt"] = updateStartedAt;
+            if (updateCompletedAt != null) statusObj["CompletedAt"] = updateCompletedAt;
+            service["UpdateStatus"] = statusObj;
+        }
         return new JsonArray(service).ToJsonString();
     }
 
@@ -283,5 +294,189 @@ public class SwarmEnhancedOperationsTests
         var envHelp = await cli.TestRunAsync(["machine", "swarm", "service", "env-summary", "--help"]);
         Assert.AreEqual(0, envHelp.ProgramReturn, envHelp.StdErr);
         StringAssert.Contains(envHelp.StdOut, "redacted");
+    }
+
+    [TestMethod]
+    public async Task RollingRestartSupportsGlobalModeAndWaitsForReplacementTask()
+    {
+        var inspectCount = 0;
+        long? postedForceUpdate = null;
+        string? postedUri = null;
+        var pollCount = 0;
+
+        var host = new OperationHost(
+            native: (_, _) =>
+            {
+                inspectCount++;
+                var json = inspectCount == 1
+                    ? ServiceJson("svc-g1", "caddy_caddy", 20, 4, updateOrder: "start-first", global: true)
+                    : ServiceJson("svc-g1", "caddy_caddy", 21, 5, updateOrder: "start-first",
+                        updateState: pollCount == 0 ? "updating" : "completed", global: true);
+                return Task.FromResult(new NativeResult(0, json, ""));
+            },
+            dockerHttp: () => new HttpClient(new StubHandler(async req =>
+            {
+                if (req.Method == HttpMethod.Post)
+                {
+                    postedUri = req.RequestUri!.PathAndQuery;
+                    var body = JsonNode.Parse(await req.Content!.ReadAsStringAsync())!;
+                    postedForceUpdate = body["TaskTemplate"]!["ForceUpdate"]!.GetValue<long>();
+                    Assert.IsNotNull(body["Mode"]!["Global"]);
+                    return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") };
+                }
+                if (req.RequestUri!.AbsolutePath.EndsWith("/tasks", StringComparison.Ordinal))
+                {
+                    string tasks;
+                    if (postedForceUpdate == null)
+                    {
+                        tasks = TasksJson(("global-old-1", "running", "running", 4, "cg1"));
+                    }
+                    else if (pollCount++ == 0)
+                    {
+                        tasks = TasksJson(("global-old-1", "running", "running", 4, "cg1"));
+                    }
+                    else
+                    {
+                        tasks = TasksJson(
+                            ("global-old-1", "shutdown", "shutdown", 4, "cg1"),
+                            ("global-new-2", "running", "running", 5, "cg2"));
+                    }
+                    return new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new StringContent(tasks, Encoding.UTF8, "application/json")
+                    };
+                }
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
+            })) { BaseAddress = new Uri("http://docker/") });
+
+        var (result, _) = await RunAsync(OperationsWorkflows.SwarmServiceRollingRestart,
+            new SwarmRollingRestartInput("caddy_caddy", AllowDowntime: false, TimeoutSeconds: 30), host);
+
+        Assert.AreEqual("/services/svc-g1/update?version=20", postedUri);
+        Assert.AreEqual(5L, postedForceUpdate);
+        Assert.IsTrue(result.Complete);
+        Assert.AreEqual("global", result.Facts!.Value.GetProperty("ServiceMode").GetString());
+        Assert.AreEqual(5L, result.Facts!.Value.GetProperty("TargetForceUpdate").GetInt64());
+    }
+
+    [TestMethod]
+    public async Task RollingRestartGlobalModeRefusesStopFirstWithoutAllowDowntime()
+    {
+        var posted = false;
+        var host = new OperationHost(
+            native: (_, _) => Task.FromResult(new NativeResult(0,
+                ServiceJson("svc-g2", "watchdog_app", 5, 0, updateOrder: "stop-first", global: true), "")),
+            dockerHttp: () => new HttpClient(new StubHandler(req =>
+            {
+                if (req.Method == HttpMethod.Post) posted = true;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(TasksJson(("g-old", "running", "running", 0, null)), Encoding.UTF8, "application/json")
+                });
+            })) { BaseAddress = new Uri("http://docker/") });
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            RunAsync(OperationsWorkflows.SwarmServiceRollingRestart, new SwarmRollingRestartInput("watchdog_app"), host));
+        StringAssert.Contains(ex.Message, "stop-first");
+        Assert.IsFalse(posted);
+    }
+
+    [TestMethod]
+    public async Task RollingRestartGlobalModeRefusesZeroActiveTasks()
+    {
+        var posted = false;
+        var host = new OperationHost(
+            native: (_, _) => Task.FromResult(new NativeResult(0,
+                ServiceJson("svc-g3", "empty_global", 5, 0, updateOrder: "start-first", global: true), "")),
+            dockerHttp: () => new HttpClient(new StubHandler(req =>
+            {
+                if (req.Method == HttpMethod.Post) posted = true;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(TasksJson(), Encoding.UTF8, "application/json")
+                });
+            })) { BaseAddress = new Uri("http://docker/") });
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            RunAsync(OperationsWorkflows.SwarmServiceRollingRestart, new SwarmRollingRestartInput("empty_global"), host));
+        StringAssert.Contains(ex.Message, "no active desired tasks");
+        Assert.IsFalse(posted);
+    }
+
+    [TestMethod]
+    public async Task RollingRestartRejectsReplicatedJobMode()
+    {
+        var host = new OperationHost(
+            native: (_, _) => Task.FromResult(new NativeResult(0,
+                ServiceJson("svc-job", "batch_job", 5, 0, updateOrder: "start-first", customMode: "ReplicatedJob"), "")),
+            dockerHttp: () => new HttpClient(new StubHandler(_ =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[]") })))
+            { BaseAddress = new Uri("http://docker/") });
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            RunAsync(OperationsWorkflows.SwarmServiceRollingRestart, new SwarmRollingRestartInput("batch_job"), host));
+        StringAssert.Contains(ex.Message, "replicated and global");
+    }
+
+    [TestMethod]
+    public async Task RollingRestartIgnoresStalePreExistingPausedUpdateStatusUntilSwarmUpdates()
+    {
+        var inspectCount = 0;
+        var pollCount = 0;
+
+        var host = new OperationHost(
+            native: (_, _) =>
+            {
+                inspectCount++;
+                string json = inspectCount switch
+                {
+                    1 => ServiceJson("svc-p1", "employee_app", 10, 1, updateOrder: "start-first",
+                        updateState: "paused", updateStartedAt: "2026-12-05T10:00:00Z", updateCompletedAt: "2026-12-05T10:01:00Z"),
+                    2 => ServiceJson("svc-p1", "employee_app", 11, 2, updateOrder: "start-first",
+                        updateState: "paused", updateStartedAt: "2026-12-05T10:00:00Z", updateCompletedAt: "2026-12-05T10:01:00Z"),
+                    _ => ServiceJson("svc-p1", "employee_app", 11, 2, updateOrder: "start-first",
+                        updateState: "completed", updateStartedAt: "2026-12-07T17:00:00Z", updateCompletedAt: "2026-12-07T17:00:05Z")
+                };
+                return Task.FromResult(new NativeResult(0, json, ""));
+            },
+            dockerHttp: () => new HttpClient(new StubHandler(req =>
+            {
+                if (req.Method == HttpMethod.Post)
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });
+                string tasks = inspectCount <= 2
+                    ? TasksJson(("old-1", "running", "running", 1, "c1"))
+                    : TasksJson(("old-1", "shutdown", "shutdown", 1, "c1"), ("new-2", "running", "running", 2, "c2"));
+                if (inspectCount >= 2) pollCount++;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(tasks, Encoding.UTF8, "application/json")
+                });
+            })) { BaseAddress = new Uri("http://docker/") });
+
+        var (result, _) = await RunAsync(OperationsWorkflows.SwarmServiceRollingRestart,
+            new SwarmRollingRestartInput("employee_app", AllowDowntime: false, TimeoutSeconds: 30), host);
+
+        Assert.IsTrue(result.Complete);
+        Assert.IsTrue(pollCount >= 2);
+        Assert.AreEqual(2L, result.Facts!.Value.GetProperty("TargetForceUpdate").GetInt64());
+    }
+
+    [TestMethod]
+    public async Task RolloutStatusReportsConvergedForHealthyGlobalService()
+    {
+        var host = new OperationHost(
+            native: (_, _) => Task.FromResult(new NativeResult(0,
+                ServiceJson("svc-g4", "caddy_caddy", 12, 1, updateOrder: "start-first", updateState: "completed", global: true), "")),
+            dockerHttp: () => new HttpClient(new StubHandler(_ =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(TasksJson(("g-1", "running", "running", 1, "c1")), Encoding.UTF8, "application/json")
+                }))) { BaseAddress = new Uri("http://docker/") });
+
+        var (result, _) = await RunAsync(OperationsWorkflows.SwarmServiceUpdateStatus,
+            new SwarmServiceInput("caddy_caddy"), host);
+
+        Assert.IsTrue(result.Complete);
+        Assert.IsTrue(result.Facts!.Value.GetProperty("RolloutConverged").GetBoolean());
     }
 }
