@@ -32,6 +32,7 @@ public class DmsCliHelpTests
     [DataRow("lockbox", "eligible approvers")]
     [DataRow("machine filesystem", "Permanently remove")]
     [DataRow("machine box", "set-git-ssh-identity")]
+    [DataRow("machine mailcow", "mark-as-junk")]
     [DataRow("machine swarm service", "Scale a replicated Swarm service to zero")]
     public async Task NavigationShowsHelpWithoutRequiringASubcommand(string path, string description)
     {
@@ -132,6 +133,11 @@ public class DmsCliHelpTests
     [DataRow("machine layout bcache-tune", "--cache-replacement-policy")]
     [DataRow("machine layout bcache-flush", "--switch-to-writethrough")]
     [DataRow("machine layout bcache-flush", "--temporary-writeback-rate-minimum")]
+    [DataRow("machine mailcow sieve-get", "--mailbox")]
+    [DataRow("machine mailcow inspect-sender", "--no-links")]
+    [DataRow("machine mailcow mark-as-junk", "INBOX/From annoying person")]
+    [DataRow("machine mailcow unmark-junk", "--move-back")]
+    [DataRow("machine mailcow folder-rule", "--subject-contains")]
     public async Task HelpLetsUsersFindDirectoryAndArtifactCommands(string path, string guidance)
     {
         var args = path.Split(' ', StringSplitOptions.RemoveEmptyEntries);
