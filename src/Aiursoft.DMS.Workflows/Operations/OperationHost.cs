@@ -37,6 +37,13 @@ public sealed class OperationHost(string root = "/", Func<NativeCommand, Cancell
         if (value.Length > maximum) throw new IOException("The metadata grew beyond its bounded read limit.");
         return value;
     }
+    public async Task WriteSysfsAsync(string path, string value, CancellationToken token)
+    {
+        var bytes = Encoding.UTF8.GetBytes(value + "\n");
+        await using var file = new FileStream(FilePath(path), FileMode.Truncate, FileAccess.Write, FileShare.ReadWrite);
+        await file.WriteAsync(bytes, token);
+        await file.FlushAsync(token);
+    }
     public bool Exists(string path) => File.Exists(FilePath(path)) || Directory.Exists(FilePath(path));
     public Task<NativeResult> RunAsync(NativeCommand command, CancellationToken token) => native != null ? native(command, token) : RunNativeAsync(command, token);
 
@@ -215,6 +222,7 @@ public sealed class OperationWorkflow<TInput>(MachineWorkflowDefinition<TInput, 
         var seconds = value switch
         {
             SampleInput sample => sample.Seconds + 10, SmartTestInput smart => smart.WaitSeconds + 90,
+            BcacheFlushInput flush => flush.WaitSeconds + 90,
             ScriptInput script => script.TimeoutSeconds + 10, DatabaseSqlInput sql => sql.TimeoutSeconds + 30,
             DatabaseUpsertInput upsert => upsert.TimeoutSeconds + 30,
             SwarmChangeInput service => service.TimeoutSeconds + 90,

@@ -202,14 +202,34 @@ public static class OperationsWorkflows
             ValidateInput: input => input.Validate(),
             PublicEntry: true);
 
+    // Use the v2 default for expanded bcache topology, full sysfs details, and artifact export.
     [WorkflowRisk(RiskLevel.Low)]
-    public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> LayoutBcacheInfo =
-        new("machine.layout.bcache-info", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutBcacheInfo)), "1", PublicEntry: true);
+    public static readonly MachineWorkflowDefinition<BcacheInfoInput, OperationResult> LayoutBcacheInfo =
+        new("machine.layout.bcache-info",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutBcacheInfo)),
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<BaselineInput, OperationResult> LayoutBcacheAudit =
         new("machine.layout.bcache-audit",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutBcacheAudit)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<BcacheTuneInput, OperationResult> LayoutBcacheTune =
+        new("machine.layout.bcache-tune",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutBcacheTune)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<BcacheFlushInput, OperationResult> LayoutBcacheFlush =
+        new("machine.layout.bcache-flush",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutBcacheFlush)),
             "1",
             ValidateInput: input => input.Validate(),
             PublicEntry: true);

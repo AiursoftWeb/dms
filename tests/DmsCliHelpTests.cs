@@ -127,6 +127,11 @@ public class DmsCliHelpTests
     [DataRow("machine docker image prune", "--until")]
     [DataRow("machine system journal-vacuum", "--vacuum-size")]
     [DataRow("machine system journal-vacuum", "--no-rotate")]
+    [DataRow("machine layout bcache-info", "--export-artifact")]
+    [DataRow("machine layout bcache-tune", "--cache-mode")]
+    [DataRow("machine layout bcache-tune", "--cache-replacement-policy")]
+    [DataRow("machine layout bcache-flush", "--switch-to-writethrough")]
+    [DataRow("machine layout bcache-flush", "--temporary-writeback-rate-minimum")]
     public async Task HelpLetsUsersFindDirectoryAndArtifactCommands(string path, string guidance)
     {
         var args = path.Split(' ', StringSplitOptions.RemoveEmptyEntries);

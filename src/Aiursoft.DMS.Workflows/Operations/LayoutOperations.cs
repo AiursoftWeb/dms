@@ -114,11 +114,8 @@ public static class LayoutOperations
         }
         return devices;
     }
-    public static async Task<OperationResult> BcacheInfoAsync(MachineWorkflowContext context, EmptyInput input, AgentEnvironment agent, CancellationToken token)
-    {
-        var devices = await ReadBcacheAsync(OperationOutput.Host(agent), token);
-        return await OperationOutput.ReportAsync(context, devices.Count == 0 ? "No bcache block devices are present." : "Bcache device state collected.", devices);
-    }
+    public static Task<OperationResult> BcacheInfoAsync(MachineWorkflowContext context, BcacheInfoInput input, AgentEnvironment agent, CancellationToken token) =>
+        BcacheOperations.BcacheInfoAsync(context, input, agent, token);
     public static async Task<OperationResult> BcacheAuditAsync(MachineWorkflowContext context, BaselineInput input, AgentEnvironment agent, CancellationToken token)
     {
         input.Validate();

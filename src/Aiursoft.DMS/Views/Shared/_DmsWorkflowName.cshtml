@@ -23,6 +23,9 @@
         var name when name == OperationsWorkflows.AptAutoremove.Name => @Localizer["Remove unused APT packages"].Value,
         var name when name == OperationsWorkflows.DockerImagePrune.Name => @Localizer["Prune unused Docker images"].Value,
         var name when name == OperationsWorkflows.SystemJournalVacuum.Name => @Localizer["Vacuum systemd journal logs"].Value,
+        var name when name == OperationsWorkflows.LayoutBcacheInfo.Name => @Localizer["Inspect bcache topology and parameters"].Value,
+        var name when name == OperationsWorkflows.LayoutBcacheTune.Name => @Localizer["Tune bcache runtime parameters"].Value,
+        var name when name == OperationsWorkflows.LayoutBcacheFlush.Name => @Localizer["Flush bcache dirty writeback data"].Value,
         _ => Model
     };
 }

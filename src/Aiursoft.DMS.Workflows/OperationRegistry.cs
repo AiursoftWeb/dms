@@ -163,14 +163,24 @@ public sealed partial class MachineWorkflowRegistry
                 LayoutOperations.SmartTestAsync,
                 agent));
         Register(OperationsWorkflows.LayoutBcacheInfo,
-            (input, agent) => new OperationWorkflow<EmptyInput>(OperationsWorkflows.LayoutBcacheInfo,
+            (input, agent) => new OperationWorkflow<BcacheInfoInput>(OperationsWorkflows.LayoutBcacheInfo,
                 input,
-                LayoutOperations.BcacheInfoAsync,
+                BcacheOperations.BcacheInfoAsync,
                 agent));
         Register(OperationsWorkflows.LayoutBcacheAudit,
             (input, agent) => new OperationWorkflow<BaselineInput>(OperationsWorkflows.LayoutBcacheAudit,
                 input,
                 LayoutOperations.BcacheAuditAsync,
+                agent));
+        Register(OperationsWorkflows.LayoutBcacheTune,
+            (input, agent) => new OperationWorkflow<BcacheTuneInput>(OperationsWorkflows.LayoutBcacheTune,
+                input,
+                BcacheOperations.BcacheTuneAsync,
+                agent));
+        Register(OperationsWorkflows.LayoutBcacheFlush,
+            (input, agent) => new OperationWorkflow<BcacheFlushInput>(OperationsWorkflows.LayoutBcacheFlush,
+                input,
+                BcacheOperations.BcacheFlushAsync,
                 agent));
         Register(OperationsWorkflows.PerformanceProcesses,
             (input, agent) => new OperationWorkflow<ProcessListInput>(OperationsWorkflows.PerformanceProcesses,
