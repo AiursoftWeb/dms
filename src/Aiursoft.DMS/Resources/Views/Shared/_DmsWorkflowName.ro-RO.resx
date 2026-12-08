@@ -36,6 +36,21 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Activează mașina</value>
   </data>
+  <data name="Flush bcache dirty writeback data" xml:space="preserve">
+    <value>Golește datele murdare de scriere inversă din bcache</value>
+  </data>
+  <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
+    <value>Inspeccionează regulile Sieve Mailcow</value>
+  </data>
+  <data name="Inspect Mailcow sender messages" xml:space="preserve">
+    <value>Inspectează mesajurile de la expeditorii Mailcow</value>
+  </data>
+  <data name="Inspect bcache topology and parameters" xml:space="preserve">
+    <value>Inspeccionează topologia și parametrii bcache</value>
+  </data>
+  <data name="Mark Mailcow sender as junk" xml:space="preserve">
+    <value>Marchează expeditorul Mailcow ca fiind nedorit</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Deschide o rezervare SSH</value>
   </data>
@@ -66,6 +81,12 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Setează secretul Box</value>
   </data>
+  <data name="Tune bcache runtime parameters" xml:space="preserve">
+    <value>Ajustare parametri runtime bcache</value>
+  </data>
+  <data name="Unmark Mailcow junk sender" xml:space="preserve">
+    <value>Retrage marcarele de spam pentru trimiterile Mailcow</value>
+  </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>Actualiza metadatele secretului Box</value>
   </data>
@@ -74,6 +95,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>Actualizare pachete APT disponibile</value>
+  </data>
+  <data name="Upsert Mailcow folder routing rule" xml:space="preserve">
+    <value>Adăugare/actualizare regulă de rutare folder Mailcow</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
     <value>Curățare jurnalul systemd</value>

@@ -36,6 +36,21 @@
   <data name="Enable machine" xml:space="preserve">
     <value>머신 활성화</value>
   </data>
+  <data name="Flush bcache dirty writeback data" xml:space="preserve">
+    <value>bcache의 디렉티 쓰기백 데이터를 플러시합니다</value>
+  </data>
+  <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
+    <value>Mailcow Sieve 규칙 검사</value>
+  </data>
+  <data name="Inspect Mailcow sender messages" xml:space="preserve">
+    <value>Mailcow 발신자 메시지 검사</value>
+  </data>
+  <data name="Inspect bcache topology and parameters" xml:space="preserve">
+    <value>bcache 토폴로지 및 매개변수 검사</value>
+  </data>
+  <data name="Mark Mailcow sender as junk" xml:space="preserve">
+    <value>Mailcow 발신자를 스팸으로 표시</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>SSH 리즈 열기</value>
   </data>
@@ -66,6 +81,12 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Box 시크릿 설정</value>
   </data>
+  <data name="Tune bcache runtime parameters" xml:space="preserve">
+    <value>bcache 런타임 파라미터 조정</value>
+  </data>
+  <data name="Unmark Mailcow junk sender" xml:space="preserve">
+    <value>Mailcow 스팸 발신자 해제</value>
+  </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>Box 비밀 메타데이터 업데이트</value>
   </data>
@@ -74,6 +95,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>사용 가능한 APT 패키지 업그레이드</value>
+  </data>
+  <data name="Upsert Mailcow folder routing rule" xml:space="preserve">
+    <value>Mailcow 폴더 라우팅 규칙 생성 또는 업데이트</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
     <value>systemd 저널 로그 정리</value>
