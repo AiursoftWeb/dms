@@ -2,7 +2,7 @@
 
 [Discover workflows and permissions](workflow-discovery.md) · [CLI and Agent setup](cli-and-agent.md) · [Operation options](operations.md)
 
-Each row shows the workflow ID you will see in execution history, how it starts, its schedule in UTC, and what it does. DMS has 162 requestable entries in this catalog and 10 scheduled or internal entries, including the Controller’s dispatch workflow.
+Each row shows the workflow ID you will see in execution history, how it starts, its schedule in UTC, and what it does. DMS has 164 requestable entries in this catalog and 10 scheduled or internal entries, including the Controller’s dispatch workflow.
 
 Enter a CLI command with `--help` to see its options. Workflow requests generally need a reason and, where applicable, a machine target. The `Open` inventory workflow uses the **Run open workflows** permission. For other risk levels, request, automatic approval, and manual approval are separate role permissions. Self-approval requires its own permission. Internal and scheduled entries show their registered risk and run through their parent or schedule. See [Role permissions](permissions.md).
 
@@ -95,7 +95,9 @@ Run `dms operation list-definitions` to check the public definitions and your pe
 | Read the end of a public file | `machine.filesystem.tail` | `dms machine filesystem tail` (Low) | — | Read the last lines of a file readable by other users. |
 | Read the end of a file with Agent privileges | `machine.filesystem.tail-as-root` | `dms machine filesystem tail-as-root` (VeryHigh) | — | Read the last lines of a file using the Agent's privileges. |
 | Audit bcache settings | `machine.layout.bcache-audit` | `dms machine layout bcache-audit` (Low) | — | Compare the machine's bcache configuration with a baseline. |
-| Inspect bcache | `machine.layout.bcache-info` | `dms machine layout bcache-info` (Low) | — | Show bcache devices, modes, and counters. |
+| Flush bcache dirty data | `machine.layout.bcache-flush` | `dms machine layout bcache-flush` (Medium) | — | Drains dirty bcache writeback data with optional writethrough switch and temporary pacing boost, restoring temporary settings when finished or timed out. |
+| Inspect bcache | `machine.layout.bcache-info` | `dms machine layout bcache-info` (Low) | — | Inspects full bcache topology (cache sets, cache devices, backing devices, holders, mounts, optional superblocks), sysfs parameters, windowed stats, and exports `bcache-info.json` artifact when requested or over 8 KB. |
+| Tune bcache runtime parameters | `machine.layout.bcache-tune` | `dms machine layout bcache-tune` (Medium) | — | Updates whitelisted reversible bcache sysfs parameters on a backing device, cache set, or cache device slot with preflight checks and before/after readback. |
 | Inspect filesystem capacity | `machine.layout.df` | `dms machine layout df` (Safe) | — | Show used and available space on mounted filesystems. |
 | Inspect disk partition tables | `machine.layout.fdisk-query` | `dms machine layout fdisk-query` (Safe) | — | Read partition tables and disk geometry. |
 | Inspect inode usage | `machine.layout.inodes` | `dms machine layout inodes` (Safe) | — | Show used and available inodes on mounted filesystems. |

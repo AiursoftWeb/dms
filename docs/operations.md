@@ -85,9 +85,9 @@ Literal paths, bounded text reads and explicit directory recursion. File transfe
 
 A root Agent drops privileges for `filesystem cat`, `filesystem tail`, `filesystem export`, and `filesystem download`. Files such as `0600` and `0700` require `filesystem cat-as-root`, `filesystem tail-as-root`, or `filesystem download-as-root`. All `*-as-root` requests require independent approval by another user. These commands direct Box `.env.prod` reads to the dedicated `box get-secret-raw` workflow.
 
-### Layout and storage (8)
+### Layout and storage (10)
 
-Read partition, mount, inode and open-deleted-file evidence; query SMART and bcache. SMART short tests wait for a new completed result. A started or still-running test is a warning, rather than a healthy-disk conclusion.
+Read partition, mount, inode and open-deleted-file evidence; query SMART and bcache; safely tune or flush bcache devices. SMART short tests wait for a new completed result. `layout bcache-info` collects full cache-set, cache-device, backing-device, holder, mount, optional superblock, and multi-window stat details, uploading a downloadable `bcache-info.json` artifact when `--export-artifact` is passed or the JSON exceeds 8 KB. `layout bcache-tune` modifies only whitelisted reversible sysfs attributes with before/after readback. `layout bcache-flush` temporarily drives `writeback_percent=0` (and optional `writeback_rate_minimum`), polls until `dirty_data` reaches zero within `--wait-seconds`, and restores temporary pacing overrides even on timeout or cancellation.
 
 | Command | Risk | Options |
 | --- | --- | --- |
@@ -97,8 +97,10 @@ Read partition, mount, inode and open-deleted-file evidence; query SMART and bca
 | `layout open-deleted` | Low | — |
 | `layout smart` | Low | `--device` required |
 | `layout smart-test` | Low | `--device` required; `--wait-seconds=120` |
-| `layout bcache-info` | Low | — |
+| `layout bcache-info` | Low | `--export-artifact` |
 | `layout bcache-audit` | Low | `--baseline-path` |
+| `layout bcache-tune` | Medium | `--device`; `--cache-set`; `--cache-slot`; `--cache-mode`; `--sequential-cutoff`; `--writeback-percent`; `--writeback-delay`; `--writeback-rate-minimum`; `--writeback-running`; `--readahead`; `--congested-read-threshold-us`; `--congested-write-threshold-us`; `--journal-delay-ms`; `--discard`; `--cache-replacement-policy` |
+| `layout bcache-flush` | Medium | `--device` required; `--wait-seconds=120`; `--switch-to-writethrough`; `--temporary-writeback-rate-minimum`; `--poll-interval-seconds=2` |
 
 ### Processes and performance (7)
 

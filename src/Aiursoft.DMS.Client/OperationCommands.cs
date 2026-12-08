@@ -333,10 +333,16 @@ public static partial class DmsCommandApp
 
     private static ActionCommand NewLayoutBcacheInfoCommand()
     {
+        var exportArtifact = new Option<bool>("--export-artifact")
+        {
+            DefaultValueFactory = _ => false,
+            Description = "Always export the full bcache JSON report as a downloadable DMS artifact."
+        };
         return StandardCommand("bcache-info",
-            "Show bcache devices, modes, and counters.",
+            "Show full bcache topology, cache and backing devices, parameters, stats, and optional JSON export.",
             OperationsWorkflows.LayoutBcacheInfo,
-            _ => new EmptyInput());
+            p => new BcacheInfoInput(p.GetValue(exportArtifact)),
+            exportArtifact);
     }
 
     private static ActionCommand NewLayoutBcacheAuditCommand()
@@ -351,6 +357,102 @@ public static partial class DmsCommandApp
             OperationsWorkflows.LayoutBcacheAudit,
             p => new BaselineInput(p.GetValue(baselinePath)),
             baselinePath);
+    }
+
+    private static ActionCommand NewLayoutBcacheTuneCommand()
+    {
+        var device = new Option<string?>("--device")
+            { DefaultValueFactory = _ => null, Description = "Target bcache backing device, such as bcache0 or /dev/bcache0." };
+        var cacheSet = new Option<string?>("--cache-set")
+            { DefaultValueFactory = _ => null, Description = "Target bcache cache set UUID under /sys/fs/bcache." };
+        var cacheSlot = new Option<string?>("--cache-slot")
+            { DefaultValueFactory = _ => null, Description = "Target cache device slot under the cache set, such as cache0." };
+        var cacheMode = new Option<string?>("--cache-mode")
+            { DefaultValueFactory = _ => null, Description = "Backing cache mode: writethrough, writeback, writearound, or none." };
+        var sequentialCutoff = new Option<string?>("--sequential-cutoff")
+            { DefaultValueFactory = _ => null, Description = "Sequential I/O bypass threshold (e.g. 0, 4M, 16M)." };
+        var writebackPercent = new Option<int?>("--writeback-percent")
+            { DefaultValueFactory = _ => null, Description = "Target dirty cache percentage for writeback (0 to 40)." };
+        var writebackDelay = new Option<int?>("--writeback-delay")
+            { DefaultValueFactory = _ => null, Description = "Seconds before dirty data writeback starts (0 to 3600)." };
+        var writebackRateMinimum = new Option<int?>("--writeback-rate-minimum")
+            { DefaultValueFactory = _ => null, Description = "Minimum writeback rate in sectors/sec (1 to 1000000)." };
+        var writebackRunning = new Option<bool?>("--writeback-running")
+            { DefaultValueFactory = _ => null, Description = "Enable (true) or pause (false) the writeback thread." };
+        var readahead = new Option<string?>("--readahead")
+            { DefaultValueFactory = _ => null, Description = "Backing device readahead size (e.g. 0, 128k, 4M)." };
+        var congestedReadThresholdUs = new Option<int?>("--congested-read-threshold-us")
+            { DefaultValueFactory = _ => null, Description = "Cache set read congestion threshold in microseconds (0 to 10000000)." };
+        var congestedWriteThresholdUs = new Option<int?>("--congested-write-threshold-us")
+            { DefaultValueFactory = _ => null, Description = "Cache set write congestion threshold in microseconds (0 to 10000000)." };
+        var journalDelayMs = new Option<int?>("--journal-delay-ms")
+            { DefaultValueFactory = _ => null, Description = "Cache set journal flush delay in milliseconds (0 to 60000)." };
+        var discard = new Option<bool?>("--discard")
+            { DefaultValueFactory = _ => null, Description = "Enable (true) or disable (false) TRIM/discard on the cache device slot." };
+        var cacheReplacementPolicy = new Option<string?>("--cache-replacement-policy")
+            { DefaultValueFactory = _ => null, Description = "Cache replacement policy on the cache slot: lru, fifo, or random." };
+        return StandardCommand("bcache-tune",
+            "Tune whitelisted runtime bcache parameters with before/after readback verification.",
+            OperationsWorkflows.LayoutBcacheTune,
+            p => new BcacheTuneInput(
+                p.GetValue(device),
+                p.GetValue(cacheSet),
+                p.GetValue(cacheSlot),
+                p.GetValue(cacheMode),
+                p.GetValue(sequentialCutoff),
+                p.GetValue(writebackPercent),
+                p.GetValue(writebackDelay),
+                p.GetValue(writebackRateMinimum),
+                p.GetValue(writebackRunning),
+                p.GetValue(readahead),
+                p.GetValue(congestedReadThresholdUs),
+                p.GetValue(congestedWriteThresholdUs),
+                p.GetValue(journalDelayMs),
+                p.GetValue(discard),
+                p.GetValue(cacheReplacementPolicy)),
+            device,
+            cacheSet,
+            cacheSlot,
+            cacheMode,
+            sequentialCutoff,
+            writebackPercent,
+            writebackDelay,
+            writebackRateMinimum,
+            writebackRunning,
+            readahead,
+            congestedReadThresholdUs,
+            congestedWriteThresholdUs,
+            journalDelayMs,
+            discard,
+            cacheReplacementPolicy);
+    }
+
+    private static ActionCommand NewLayoutBcacheFlushCommand()
+    {
+        var device = new Option<string>("--device")
+            { Required = true, Description = "Target bcache backing device, such as bcache0 or /dev/bcache0." };
+        var waitSeconds = new Option<int>("--wait-seconds")
+            { DefaultValueFactory = _ => 120, Description = "How long to wait for dirty_data to reach zero, in seconds (0 to 900)." };
+        var switchToWritethrough = new Option<bool>("--switch-to-writethrough")
+            { DefaultValueFactory = _ => false, Description = "Switch cache_mode to writethrough before draining dirty data." };
+        var tempWritebackRateMin = new Option<int?>("--temporary-writeback-rate-minimum")
+            { DefaultValueFactory = _ => null, Description = "Temporarily boost writeback_rate_minimum (1 to 1000000) during flush, then restore it." };
+        var pollIntervalSeconds = new Option<int>("--poll-interval-seconds")
+            { DefaultValueFactory = _ => 2, Description = "Seconds between dirty_data progress polls (1 to 30)." };
+        return StandardCommand("bcache-flush",
+            "Flush dirty bcache writeback data and wait for dirty_data to reach zero.",
+            OperationsWorkflows.LayoutBcacheFlush,
+            p => new BcacheFlushInput(
+                p.GetValue(device)!,
+                p.GetValue(waitSeconds),
+                p.GetValue(switchToWritethrough),
+                p.GetValue(tempWritebackRateMin),
+                p.GetValue(pollIntervalSeconds)),
+            device,
+            waitSeconds,
+            switchToWritethrough,
+            tempWritebackRateMin,
+            pollIntervalSeconds);
     }
 
     private static ActionCommand NewPerformanceProcessesCommand()

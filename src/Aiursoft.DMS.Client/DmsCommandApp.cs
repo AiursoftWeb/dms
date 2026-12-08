@@ -194,7 +194,9 @@ public static partial class DmsCommandApp
                 NewLayoutSmartCommand(),
                 NewLayoutSmartTestCommand(),
                 NewLayoutBcacheInfoCommand(),
-                NewLayoutBcacheAuditCommand()
+                NewLayoutBcacheAuditCommand(),
+                NewLayoutBcacheTuneCommand(),
+                NewLayoutBcacheFlushCommand()
             ]),
             new Group("nvidia", "Inspect NVIDIA GPUs, drivers, and workload usage.",
             [
