@@ -273,6 +273,18 @@ The Agent finds the unique local ClickHouse server container and runs its native
 | `clickhouse sql` (read) | Low | `--sql`, `--sql-file`, or standard input; `--timeout-seconds=30`; `--max-rows=100` |
 | `clickhouse sql` (write) | High | Same SQL sources; `--reason` required |
 
+### Mailcow mailbox administration (5)
+
+Single-machine Mailcow Dovecot administration (`--machine-id` targeting the Mailcow host). The Agent auto-discovers the unique running Mailcow Dovecot container (or uses an explicit full 64-hex `--container`) and executes `doveadm` directly without shell interpolation. Mutating Sieve workflows compile and dry-run candidate scripts inside the container as `vmail` using `sievec` and `sieve-test` before activating them, enforce optimistic concurrency via SHA-256 (`--expected-sha256` plus a pre-write live re-check), verify exact parsed RFC-5322 headers before moving messages by UID, and never return raw message bodies or unredacted URL tokens during `inspect-sender`.
+
+| Command | Risk | Options |
+| --- | --- | --- |
+| `mailcow sieve-get` | Low | `--mailbox` required; `--script`; `--container` |
+| `mailcow inspect-sender` | Low | `--mailbox` required; `--sender` required; `--folder`; `--limit=10`; `--no-links`; `--container` |
+| `mailcow mark-as-junk` | Medium | `--mailbox` required; `--sender` required (repeatable); `--folder="INBOX/From annoying person"`; `--source-folder=INBOX`; `--no-move`; `--create-folder`; `--script=sogo`; `--expected-sha256`; `--container`. Alias `block-sender`. |
+| `mailcow unmark-junk` | Medium | `--mailbox` required; `--sender` required (repeatable); `--folder="INBOX/From annoying person"`; `--restore-folder=INBOX`; `--move-back`; `--script=sogo`; `--expected-sha256`; `--container`. Alias `unblock-sender`. |
+| `mailcow folder-rule` | Medium | `--mailbox` required; `--folder` required; `--from` (repeatable) and/or `--subject-contains` (repeatable); `--no-create-folder`; `--no-move`; `--source-folder=INBOX`; `--script=sogo`; `--expected-sha256`; `--container` |
+
 ### Networking (8)
 
 Machine-local routes, interface/socket ownership, resolver answers, bounded endpoint probes and traffic metadata, firewall rules/counters and TLS validation. Traffic samples do not capture application payloads.

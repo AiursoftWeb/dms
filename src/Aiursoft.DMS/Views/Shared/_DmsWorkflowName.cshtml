@@ -26,6 +26,11 @@
         var name when name == OperationsWorkflows.LayoutBcacheInfo.Name => @Localizer["Inspect bcache topology and parameters"].Value,
         var name when name == OperationsWorkflows.LayoutBcacheTune.Name => @Localizer["Tune bcache runtime parameters"].Value,
         var name when name == OperationsWorkflows.LayoutBcacheFlush.Name => @Localizer["Flush bcache dirty writeback data"].Value,
+        var name when name == OperationsWorkflows.MailcowSieveGet.Name => @Localizer["Inspect Mailcow Sieve rules"].Value,
+        var name when name == OperationsWorkflows.MailcowInspectSender.Name => @Localizer["Inspect Mailcow sender messages"].Value,
+        var name when name == OperationsWorkflows.MailcowMarkAsJunk.Name => @Localizer["Mark Mailcow sender as junk"].Value,
+        var name when name == OperationsWorkflows.MailcowUnmarkJunk.Name => @Localizer["Unmark Mailcow junk sender"].Value,
+        var name when name == OperationsWorkflows.MailcowFolderRule.Name => @Localizer["Upsert Mailcow folder routing rule"].Value,
         _ => Model
     };
 }

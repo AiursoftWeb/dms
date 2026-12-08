@@ -587,5 +587,30 @@ public sealed partial class MachineWorkflowRegistry
                 input,
                 SecurityOperations.BaselineAuditAsync,
                 agent));
+        Register(OperationsWorkflows.MailcowSieveGet,
+            (input, agent) => new OperationWorkflow<MailcowSieveGetInput>(OperationsWorkflows.MailcowSieveGet,
+                input,
+                MailcowOperations.SieveGetAsync,
+                agent));
+        Register(OperationsWorkflows.MailcowInspectSender,
+            (input, agent) => new OperationWorkflow<MailcowInspectSenderInput>(OperationsWorkflows.MailcowInspectSender,
+                input,
+                MailcowOperations.InspectSenderAsync,
+                agent));
+        Register(OperationsWorkflows.MailcowMarkAsJunk,
+            (input, agent) => new OperationWorkflow<MailcowMarkAsJunkInput>(OperationsWorkflows.MailcowMarkAsJunk,
+                input,
+                MailcowOperations.MarkAsJunkAsync,
+                agent));
+        Register(OperationsWorkflows.MailcowUnmarkJunk,
+            (input, agent) => new OperationWorkflow<MailcowUnmarkJunkInput>(OperationsWorkflows.MailcowUnmarkJunk,
+                input,
+                MailcowOperations.UnmarkJunkAsync,
+                agent));
+        Register(OperationsWorkflows.MailcowFolderRule,
+            (input, agent) => new OperationWorkflow<MailcowFolderRuleInput>(OperationsWorkflows.MailcowFolderRule,
+                input,
+                MailcowOperations.FolderRuleAsync,
+                agent));
     }
 }

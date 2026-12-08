@@ -737,4 +737,49 @@ public static class OperationsWorkflows
             "1",
             ValidateInput: input => input.Validate(),
             PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<MailcowSieveGetInput, OperationResult> MailcowSieveGet =
+        new("machine.mailcow.sieve-get",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowSieveGet)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true)
+        { SingleMachineOnly = true };
+
+    [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<MailcowInspectSenderInput, OperationResult> MailcowInspectSender =
+        new("machine.mailcow.inspect-sender",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowInspectSender)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true)
+        { SingleMachineOnly = true };
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<MailcowMarkAsJunkInput, OperationResult> MailcowMarkAsJunk =
+        new("machine.mailcow.mark-as-junk",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowMarkAsJunk)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true)
+        { SingleMachineOnly = true };
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<MailcowUnmarkJunkInput, OperationResult> MailcowUnmarkJunk =
+        new("machine.mailcow.unmark-junk",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowUnmarkJunk)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true)
+        { SingleMachineOnly = true };
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<MailcowFolderRuleInput, OperationResult> MailcowFolderRule =
+        new("machine.mailcow.folder-rule",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowFolderRule)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true)
+        { SingleMachineOnly = true };
 }

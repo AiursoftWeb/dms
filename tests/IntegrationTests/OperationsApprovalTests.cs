@@ -237,6 +237,20 @@ public class OperationsApprovalTests : TestBase
             "machine security accounts-audit");
         yield return (OperationsWorkflows.SecurityBaselineAudit, new BaselineInput(), RiskLevel.Low,
             "machine security baseline-audit");
+        yield return (OperationsWorkflows.MailcowSieveGet, new MailcowSieveGetInput("user@example.com"), RiskLevel.Low,
+            "machine mailcow sieve-get");
+        yield return (OperationsWorkflows.MailcowInspectSender,
+            new MailcowInspectSenderInput("user@example.com", "sender@example.net"), RiskLevel.Low,
+            "machine mailcow inspect-sender");
+        yield return (OperationsWorkflows.MailcowMarkAsJunk,
+            new MailcowMarkAsJunkInput("user@example.com", ["spam@example.net"]), RiskLevel.Medium,
+            "machine mailcow mark-as-junk");
+        yield return (OperationsWorkflows.MailcowUnmarkJunk,
+            new MailcowUnmarkJunkInput("user@example.com", ["spam@example.net"]), RiskLevel.Medium,
+            "machine mailcow unmark-junk");
+        yield return (OperationsWorkflows.MailcowFolderRule,
+            new MailcowFolderRuleInput("user@example.com", "INBOX/Lockbox", SubjectContains: ["[DMS Lockbox]"]),
+            RiskLevel.Medium, "machine mailcow folder-rule");
     }
 
     [TestMethod]
@@ -294,8 +308,8 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("2", OperationsWorkflows.LayoutBcacheInfo.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheTune.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheFlush.Version);
-        Assert.HasCount(111, cases);
-        Assert.AreEqual(111, cases.Select(c => c.Definition.Name).Distinct().Count());
+        Assert.HasCount(116, cases);
+        Assert.AreEqual(116, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
         var allMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", allMachines: true);
         var multipleMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", [machine.Id, Guid.NewGuid()]);
@@ -337,5 +351,20 @@ public class OperationsApprovalTests : TestBase
         var previousHelp = await Client.DmsCommandApp.Create().TestRunAsync(["machine", "swarm", "service", "update-status", "--help"]);
         Assert.AreEqual(0, previousHelp.ProgramReturn, previousHelp.StdErr);
         Assert.AreEqual(rolloutHelp.StdOut, previousHelp.StdOut);
+        var mailcowMulti = OperationsWorkflows.MailcowMarkAsJunk.Request(
+            new MailcowMarkAsJunkInput("user@example.com", ["spam@example.net"]),
+            "Verify single-machine scope",
+            allMachines: true);
+        var mailcowEx = await Assert.ThrowsAsync<DmsException>(() => service.SubmitAsync(user.Id, mailcowMulti));
+        Assert.AreEqual(400, mailcowEx.StatusCode);
+        Assert.AreEqual("This workflow requires a single machine.", mailcowEx.Message);
+        var markHelp = await Client.DmsCommandApp.Create().TestRunAsync(["machine", "mailcow", "mark-as-junk", "--help"]);
+        var blockHelp = await Client.DmsCommandApp.Create().TestRunAsync(["machine", "mailcow", "block-sender", "--help"]);
+        Assert.AreEqual(0, blockHelp.ProgramReturn, blockHelp.StdErr);
+        Assert.AreEqual(markHelp.StdOut, blockHelp.StdOut);
+        var unmarkHelp = await Client.DmsCommandApp.Create().TestRunAsync(["machine", "mailcow", "unmark-junk", "--help"]);
+        var unblockHelp = await Client.DmsCommandApp.Create().TestRunAsync(["machine", "mailcow", "unblock-sender", "--help"]);
+        Assert.AreEqual(0, unblockHelp.ProgramReturn, unblockHelp.StdErr);
+        Assert.AreEqual(unmarkHelp.StdOut, unblockHelp.StdOut);
     }
 }

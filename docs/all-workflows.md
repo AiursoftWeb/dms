@@ -2,7 +2,7 @@
 
 [Discover workflows and permissions](workflow-discovery.md) · [CLI and Agent setup](cli-and-agent.md) · [Operation options](operations.md)
 
-Each row shows the workflow ID you will see in execution history, how it starts, its schedule in UTC, and what it does. DMS has 164 requestable entries in this catalog and 10 scheduled or internal entries, including the Controller’s dispatch workflow.
+Each row shows the workflow ID you will see in execution history, how it starts, its schedule in UTC, and what it does. DMS has 169 requestable entries in this catalog and 10 scheduled or internal entries, including the Controller’s dispatch workflow.
 
 Enter a CLI command with `--help` to see its options. Workflow requests generally need a reason and, where applicable, a machine target. The `Open` inventory workflow uses the **Run open workflows** permission. For other risk levels, request, automatic approval, and manual approval are separate role permissions. Self-approval requires its own permission. Internal and scheduled entries show their registered risk and run through their parent or schedule. See [Role permissions](permissions.md).
 
@@ -106,6 +106,11 @@ Run `dms operation list-definitions` to check the public definitions and your pe
 | Find open deleted files | `machine.layout.open-deleted` | `dms machine layout open-deleted` (Low) | — | Find deleted files that processes still hold open. |
 | Read SMART data | `machine.layout.smart` | `dms machine layout smart` (Low) | — | Read a disk's SMART health and error information. |
 | Run a short SMART self-test | `machine.layout.smart-test` | `dms machine layout smart-test` (Low) | — | Starts a short SMART self-test and polls for completion within the requested wait budget. |
+| Upsert a Mailcow folder rule | `machine.mailcow.folder-rule` | `dms machine mailcow folder-rule` (Medium) | — | Creates and subscribes a Mailcow folder when requested, upserts an idempotent Sieve routing rule matching exact sender(s) and/or subject substring(s), validates with `sievec` and `sieve-test`, activates it with SHA-256 concurrency checking, and optionally moves existing matching messages. |
+| Inspect Mailcow messages by sender | `machine.mailcow.inspect-sender` | `dms machine mailcow inspect-sender` (Low) | — | Inspects Mailcow message headers, SPF/DKIM/DMARC authentication results, folder counts, and sanitized link targets for a sender without fetching external URLs or returning raw bodies. |
+| Mark Mailcow sender as junk | `machine.mailcow.mark-as-junk` | `dms machine mailcow mark-as-junk` (Medium). Alias `block-sender` | — | Adds exact sender address(es) to a Mailcow Sieve archive/junk rule, verifies the candidate script with `sievec` and `sieve-test`, activates it with SHA-256 concurrency checking, and optionally moves exact-matching existing messages. |
+| Read Mailcow Sieve script | `machine.mailcow.sieve-get` | `dms machine mailcow sieve-get` (Low) | — | Reads a Mailcow mailbox's folder list, Sieve script names, active script SHA-256, content, and sender-rule summary. |
+| Unmark Mailcow junk sender | `machine.mailcow.unmark-junk` | `dms machine mailcow unmark-junk` (Medium). Alias `unblock-sender` | — | Removes exact sender address(es) from a Mailcow Sieve archive/junk rule, validates with `sievec` and `sieve-test`, activates it with SHA-256 concurrency checking, and optionally restores matching messages. |
 | Resolve a DNS name | `machine.networking.dns-query` | `dms machine networking dns-query` (Low) | — | Resolve a hostname from the selected machine. |
 | Inspect firewall rules | `machine.networking.firewall-info` | `dms machine networking firewall-info` (Low) | — | Read firewall rules and packet counters. |
 | Inspect network interfaces | `machine.networking.interfaces` | `dms machine networking interfaces` (Low) | — | Show network interfaces, addresses, and link counters. |
