@@ -61,6 +61,7 @@ public static partial class DmsCommandApp
                 new Group("filesystem", "Export container files or copy files between a container and its host.",
                 [
                     NewDockerFilesystemExportCommand(),
+                    NewDockerFilesystemExportCommand(asRoot: true),
                     NewDockerFilesystemCpToCommand(),
                     NewDockerFilesystemCpFromCommand()
                 ]),

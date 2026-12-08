@@ -2,7 +2,7 @@
 
 [Discover workflows and permissions](workflow-discovery.md) · [CLI and Agent setup](cli-and-agent.md) · [Operation options](operations.md)
 
-Each row shows the workflow ID you will see in execution history, how it starts, its schedule in UTC, and what it does. DMS has 141 requestable entries in this catalog and 9 scheduled or internal entries, including the Controller’s dispatch workflow.
+Each row shows the workflow ID you will see in execution history, how it starts, its schedule in UTC, and what it does. DMS has 162 requestable entries in this catalog and 10 scheduled or internal entries, including the Controller’s dispatch workflow.
 
 Enter a CLI command with `--help` to see its options. Workflow requests generally need a reason and, where applicable, a machine target. The `Open` inventory workflow uses the **Run open workflows** permission. For other risk levels, request, automatic approval, and manual approval are separate role permissions. Self-approval requires its own permission. Internal and scheduled entries show their registered risk and run through their parent or schedule. See [Role permissions](permissions.md).
 
@@ -11,7 +11,10 @@ Run `dms operation list-definitions` to check the public definitions and your pe
 | Workflow | ID | How to trigger | Schedule (UTC) | Behavior |
 | --- | --- | --- | --- | --- |
 | Add a machine | `cluster.add-machine` | `dms machine add` (Medium) | — | Adds an inventory record. An Agent enrollment can submit the same workflow and associates the approved machine with that enrollment. |
+| List personal artifacts | `cluster.artifact.ls` | `dms artifact ls` (Open) | — | Lists unexpired artifacts uploaded by or exported for the requester, ordered newest first. Run open workflows permission automatically approves the Lockbox request. |
+| Disable a machine | `cluster.disable-machine` | `dms machine disable` (Medium) | — | Marks a machine disabled in the Controller inventory, disconnects its active Agent session, cancels its unstarted tasks, and marks in-progress tasks `NeedsVerification`. |
 | Summarize fleet disk usage | `cluster.disk-usage` | `dms machine disk-usage` (Safe) | — | Calls the disk-usage child on each selected machine and aggregates filesystem capacity, usage, and partial results. |
+| Re-enable a machine | `cluster.enable-machine` | `dms machine enable` (Medium) | — | Clears the disabled state of a previously disabled machine in the Controller inventory so its Agent can reconnect and receive work. |
 | List managed machines | `cluster.get-machines` | `dms machine list` (Open) | — | Returns the Controller inventory with machine names, IDs, Agent versions, and last-seen timestamps. Run open workflows permission automatically approves the Lockbox request. |
 | Dispatch approved machine work | `cluster.machine-batch` | Controller creates the root after a Machine workflow request is approved | — | Creates one child run per approved target. The Lockbox binds the requested definition, version, parameters, and targets. |
 | Cancel a workflow | `operation.kill-workflow` | `dms operation kill-workflow` (Medium) | — | Requests cancellation of an existing workflow and its descendants. Effects already applied stay in place. |
@@ -28,12 +31,19 @@ Run `dms operation list-definitions` to check the public definitions and your pe
 | Preview APT maintenance | `machine.apt.plan` | `dms machine apt upgrade-all --dry-run` or `dms machine apt autoremove --dry-run` (Low) | — | Record each target's package actions using its existing indexes. |
 | Upgrade available APT packages | `machine.apt.upgrade-all` | `dms machine apt upgrade-all --plan` (Medium) | — | Upgrade the reviewed per-machine packages and any approved new dependencies without removals. |
 | Remove unused APT packages | `machine.apt.autoremove` | `dms machine apt autoremove --plan` (Medium) | — | Remove the reviewed unused packages. `--purge` also removes their package configuration files. |
+| Audit Box secret expiration | `machine.box.audit-secret-expiry` | `dms machine box audit-secrets` (Low) | — | Scans Box `.env.prod` `# @dms` expiration metadata comments and reports expired, expiring, invalid, or unannotated keys without reading secret values. |
 | Configure Box Git access | `machine.box.configure-git` | `dms machine box set-git-ssh-identity` (Medium) | — | Configures which existing SSH identity file and known-hosts file Box uses for Git pulls. |
 | Update a Box checkout | `machine.box.update-only` | `dms machine box update-only` (Medium) | — | Fast-forwards the checkout and reports the previous and current commits. |
 | Deploy a Box | `machine.box.deploy` | `dms machine box deploy` (High) | — | Updates the Box checkout and deploys from the selected stage onward. The service filter can limit the deployment. |
 | Deploy one Box stack | `machine.box.deploy-stack` | `dms machine box deploy-stack` (Medium) | — | Renders one named stack's Compose template in memory with Box `.env` and `.env.prod` secrets and deploys it via `docker stack deploy`, without running stage build scripts or touching other stacks. |
+| Reveal one Box secret value | `machine.box.get-secret-raw` | `dms machine box get-secret-raw` (VeryHigh, independent approval) | — | Transfers one raw `.env.prod` secret value once over an encrypted channel to the requester after independent approval by another user, without persisting the value in Lockbox, audit, or trace logs. |
+| Inspect one Box secret summary | `machine.box.get-secret-summary` | `dms machine box get-secret-summary` (Low) | — | Reports the configuration state, fingerprint, and `# @dms` expiration metadata of one `.env.prod` key without revealing its raw value. |
 | Inspect a Box checkout | `machine.box.inspect` | `dms machine box inspect` (Low) | — | Produces a structured report of Box Git status, stages, stacks, Swarm running stacks, service replica health, and secrets inventory. |
+| List Box secret keys | `machine.box.list-secret` | `dms machine box list-secret` (Low) | — | Lists `.env.prod` key names, configuration state, and expiration metadata on one machine without revealing raw secret values. |
 | Refresh images with Box Puller | `machine.box.puller.force-update` | `dms machine box puller force-update` (Medium) | — | Refreshes a selected image or the configured image set through the specified Box Puller. |
+| Scheduled Box secret expiration audit | `machine.box.scheduled-secret-expiry-audit` | Agent schedule on every managed machine (Low) | 01:00 daily | Calls `machine.box.audit-secret-expiry` to scan Box `.env.prod` expiration metadata without reading secret values. Catches up the latest missed occurrence. |
+| Set a Box secret | `machine.box.set-secret` | `dms machine box set-secret` (VeryHigh) | — | Confidentially updates one `.env.prod` key and its required `# @dms` expiration metadata via one-time encrypted transfer without recording the secret value in Lockbox, audit, or trace logs. |
+| Update Box secret metadata | `machine.box.set-secret-metadata` | `dms machine box set-secret-meta` (Medium) | — | Updates `# @dms` expiration metadata comments in `.env.prod` for one or more existing keys without reading or changing secret values. |
 | Find a ClickHouse container | `machine.clickhouse.find-container` | `dms machine clickhouse find-container` (Open) | — | Find the unique running ClickHouse server container on the target machine. |
 | List ClickHouse databases | `machine.clickhouse.list-databases` | `dms machine clickhouse list-databases` (Open) | — | List databases visible to the local read account. |
 | List ClickHouse tables | `machine.clickhouse.list-tables` | `dms machine clickhouse list-tables` (Open) | — | List visible tables in one database. |
@@ -54,7 +64,8 @@ Run `dms operation list-definitions` to check the public definitions and your pe
 | Run a command in Docker | `machine.docker.exec` | `dms machine docker exec` (High) | — | Runs an approved executable and arguments inside the selected Docker container. |
 | Copy files out of a container | `machine.docker.filesystem.cp-from` | `dms machine docker filesystem cp-from` (VeryHigh) | — | Copy a file or directory from a container to its host. |
 | Copy files into a container | `machine.docker.filesystem.cp-to` | `dms machine docker filesystem cp-to` (VeryHigh) | — | Copy a file or directory from the host into a container. |
-| Export container files | `machine.docker.filesystem.export` | `dms machine docker filesystem export` (High) | — | Export a container file or directory as a downloadable artifact. |
+| Export public container files | `machine.docker.filesystem.export` | `dms machine docker filesystem export` (Low) | — | Exports a container file or directory readable by other users as a downloadable artifact, refusing restricted (`0600`/`0700`) paths or mount sources and Box `.env.prod`. |
+| Export container files with Agent privileges | `machine.docker.filesystem.export-as-root` | `dms machine docker filesystem export-as-root` (VeryHigh, independent approval) | — | Exports a container file or directory using the Agent's privileges after independent approval by another user, while refusing symbolic links and Box `.env.prod` mount sources. |
 | Prune unused Docker images | `machine.docker.image.prune` | `dms machine docker image prune` (Medium) | — | Removes dangling (`<none>`) images by default, or all unused images with `--all` and optional `--until` age/timestamp filter, without touching containers or volumes. |
 | Inspect a Docker container | `machine.docker.inspect` | `dms machine docker inspect` (Low) | — | Show container image, state, health, and mounts. |
 | Kill a Docker container | `machine.docker.kill` | `dms machine docker kill` (Medium) | — | Send SIGKILL to a running Docker container. |
@@ -92,7 +103,7 @@ Run `dms operation list-definitions` to check the public definitions and your pe
 | List mounted filesystems | `machine.layout.mounts` | `dms machine layout mounts` (Low) | — | Show mounted filesystems, sources, and mount options. |
 | Find open deleted files | `machine.layout.open-deleted` | `dms machine layout open-deleted` (Low) | — | Find deleted files that processes still hold open. |
 | Read SMART data | `machine.layout.smart` | `dms machine layout smart` (Low) | — | Read a disk's SMART health and error information. |
-| Run a short SMART self-test | `machine.layout.smart-test` | `dms machine layout smart-test` (Medium) | — | Starts a short SMART self-test and polls for completion within the requested wait budget. |
+| Run a short SMART self-test | `machine.layout.smart-test` | `dms machine layout smart-test` (Low) | — | Starts a short SMART self-test and polls for completion within the requested wait budget. |
 | Resolve a DNS name | `machine.networking.dns-query` | `dms machine networking dns-query` (Low) | — | Resolve a hostname from the selected machine. |
 | Inspect firewall rules | `machine.networking.firewall-info` | `dms machine networking firewall-info` (Low) | — | Read firewall rules and packet counters. |
 | Inspect network interfaces | `machine.networking.interfaces` | `dms machine networking interfaces` (Low) | — | Show network interfaces, addresses, and link counters. |

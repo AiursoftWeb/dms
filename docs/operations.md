@@ -96,7 +96,7 @@ Read partition, mount, inode and open-deleted-file evidence; query SMART and bca
 | `layout inodes` | Safe | — |
 | `layout open-deleted` | Low | — |
 | `layout smart` | Low | `--device` required |
-| `layout smart-test` | Medium | `--device` required; `--wait-seconds=120` |
+| `layout smart-test` | Low | `--device` required; `--wait-seconds=120` |
 | `layout bcache-info` | Low | — |
 | `layout bcache-audit` | Low | `--baseline-path` |
 
@@ -181,7 +181,7 @@ driver-reported compute and graphics processes, and the topology matrix. The GB1
 separately. Unavailable GPU readings are shown as `N/A`. An unavailable process list or topology is reported as a
 warning and collected information remains in the trace. Update the Controller, CLI and target Agent for this command.
 
-### Docker containers and files (11)
+### Docker containers and files (12)
 
 Runtime/health/image evidence excludes raw container environment and secret contents. Lifecycle commands accept complete container IDs and refuse Swarm tasks. File copy commands stay on the selected machine and its local Docker socket.
 
@@ -195,7 +195,8 @@ Runtime/health/image evidence excludes raw container environment and secret cont
 | `docker start` | Medium | `--container` required |
 | `docker restart` | Medium | `--container` required; `--timeout-seconds=30` |
 | `docker image prune` | Medium | `--all=false`; `--until` |
-| `docker filesystem export` | High | `--container` required; `--path` required; `--recursive`; `--max-bytes=268435456` |
+| `docker filesystem export` | Low | `--container` required; `--path` required; `--recursive`; `--max-bytes=268435456`; requires read permission for other users |
+| `docker filesystem export-as-root` | VeryHigh | `--container` required; `--path` required; `--recursive`; `--max-bytes=268435456`; exports with Agent privileges |
 | `docker filesystem cp-to` | VeryHigh | `--container` required; `--source` required; `--destination` required; `--recursive`; `--overwrite` |
 | `docker filesystem cp-from` | VeryHigh | `--container` required; `--source` required; `--destination` required; `--recursive`; `--overwrite` |
 
@@ -230,7 +231,7 @@ System/clock/boot observations, systemd state/journal/timers, package inspection
 | `systemctl stop` | Medium | `--service` required |
 | `system journal` | Low | `--service`; `--boot`; `--level`; `--since`; `--until`; `--limit=200`; `--kernel`; `--before-cursor` |
 | `system journal-vacuum` | Medium | at least one of `--vacuum-size`, `--vacuum-time`, `--vacuum-files`; `--no-rotate` |
-| `system timers` | Medium | — |
+| `system timers` | Low | — |
 | `apt inspect` | Low | — |
 | `apt install` | Medium | `--package` required |
 | `apt upgrade` | Medium | `--package name=version` required |
@@ -321,7 +322,7 @@ dms artifact get --id "$ARTIFACT_ID"
 dms artifact download --id "$ARTIFACT_ID" --file ./reports.tar
 ```
 
-Container export uses `docker filesystem export --container <full-id> --path /path --recursive`. Downloading an artifact is an authenticated, audited delivery action. It does not run another machine workflow. The ID alone grants no download permission: access belongs to its owner, or to an authorized reviewer of a request using that exact input.
+Container export uses `docker filesystem export --container <full-id> --path /path --recursive` (or `docker filesystem export-as-root` for restricted `0600`/`0700` container files, which requires independent approval by another user and still refuses Box `.env.prod` mount sources). Downloading an artifact is an authenticated, audited delivery action. It does not run another machine workflow. The ID alone grants no download permission: access belongs to its owner, or to an authorized reviewer of a request using that exact input.
 
 ```sh
 dms artifact upload --file ./settings.json

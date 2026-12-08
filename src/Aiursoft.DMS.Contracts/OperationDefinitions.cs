@@ -194,7 +194,7 @@ public static class OperationsWorkflows
     public static readonly MachineWorkflowDefinition<DeviceInput, OperationResult> LayoutSmart =
         new("machine.layout.smart", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutSmart)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
-    [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<SmartTestInput, OperationResult> LayoutSmartTest =
         new("machine.layout.smart-test",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutSmartTest)),
@@ -335,10 +335,18 @@ public static class OperationsWorkflows
             ValidateInput: input => input.Validate(),
             PublicEntry: true);
 
-    [WorkflowRisk(RiskLevel.High)]
+    // Use the v2 default so that v1 Agents cannot execute this Low-risk offer.
+    [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<ContainerExportInput, OperationResult> DockerFilesystemExport =
         new("machine.docker.filesystem.export",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerFilesystemExport)),
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.VeryHigh)]
+    public static readonly MachineWorkflowDefinition<ContainerExportInput, OperationResult> DockerFilesystemExportAsRoot =
+        new("machine.docker.filesystem.export-as-root",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerFilesystemExportAsRoot)),
             "1",
             ValidateInput: input => input.Validate(),
             PublicEntry: true);

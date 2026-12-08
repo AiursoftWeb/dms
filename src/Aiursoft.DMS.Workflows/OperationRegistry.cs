@@ -288,6 +288,11 @@ public sealed partial class MachineWorkflowRegistry
                 input,
                 DockerOperations.FilesystemExportAsync,
                 agent));
+        Register(OperationsWorkflows.DockerFilesystemExportAsRoot,
+            (input, agent) => new OperationWorkflow<ContainerExportInput>(OperationsWorkflows.DockerFilesystemExportAsRoot,
+                input,
+                DockerOperations.FilesystemExportAsRootAsync,
+                agent));
         Register(OperationsWorkflows.DockerFilesystemCpTo,
             (input, agent) => new OperationWorkflow<ContainerCopyInput>(OperationsWorkflows.DockerFilesystemCpTo,
                 input,

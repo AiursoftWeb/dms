@@ -179,11 +179,11 @@ public static class ClusterWorkflows
     public static readonly ClusterWorkflowDefinition<AddMachineInput, AddMachineResult> AddMachine =
         new(WorkflowNames.AddMachine, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(AddMachine)),
             ValidateInput: input => input.Validate(), PublicEntry: true);
-    [WorkflowRisk(RiskLevel.High)]
+    [WorkflowRisk(RiskLevel.Medium)]
     public static readonly ClusterWorkflowDefinition<DisableMachineInput, DisableMachineResult> DisableMachine =
         new(WorkflowNames.DisableMachine, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(DisableMachine)),
             "1", input => input.Validate(), PublicEntry: true);
-    [WorkflowRisk(RiskLevel.High)]
+    [WorkflowRisk(RiskLevel.Medium)]
     public static readonly ClusterWorkflowDefinition<EnableMachineInput, EnableMachineResult> EnableMachine =
         new(WorkflowNames.EnableMachine, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(EnableMachine)),
             "1", input => input.Validate(), PublicEntry: true);

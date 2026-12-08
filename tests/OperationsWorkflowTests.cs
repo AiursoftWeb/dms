@@ -862,6 +862,224 @@ public class OperationsWorkflowTests
         finally { Directory.Delete(directory, true); }
     }
 
+    [TestMethod]
+    public async Task DockerFilesystemExportEnforcesPublicPermissionsAndBlocksBoxSecretsEvenAsRoot()
+    {
+        Assert.AreEqual(RiskLevel.Low, OperationsWorkflows.DockerFilesystemExport.Risk);
+        Assert.AreEqual("2", OperationsWorkflows.DockerFilesystemExport.Version);
+        Assert.AreEqual(RiskLevel.VeryHigh, OperationsWorkflows.DockerFilesystemExportAsRoot.Risk);
+        Assert.AreEqual("1", OperationsWorkflows.DockerFilesystemExportAsRoot.Version);
+        Assert.AreEqual(RiskLevel.Low, OperationsWorkflows.LayoutSmartTest.Risk);
+        Assert.AreEqual(RiskLevel.Medium, ClusterWorkflows.DisableMachine.Risk);
+        Assert.AreEqual(RiskLevel.Medium, ClusterWorkflows.EnableMachine.Risk);
+
+        var containerId = new string('a', 64);
+        var hostDir = Directory.CreateTempSubdirectory("dms-docker-export-").FullName;
+        try
+        {
+            var privateBindDir = Directory.CreateDirectory(Path.Combine(hostDir, "private-bind")).FullName;
+            var privateBindFile = Path.Combine(privateBindDir, "file.txt");
+            await File.WriteAllTextAsync(privateBindFile, "host-restricted-bind");
+            if (OperatingSystem.IsLinux())
+            {
+                File.SetUnixFileMode(hostDir, (UnixFileMode)Convert.ToInt32("755", 8));
+                File.SetUnixFileMode(privateBindDir, (UnixFileMode)Convert.ToInt32("700", 8));
+                File.SetUnixFileMode(privateBindFile, (UnixFileMode)Convert.ToInt32("644", 8));
+            }
+
+            const uint goDir = 1u << 31;
+            var stats = new Dictionary<string, (uint Mode, long Size)>
+            {
+                ["/"] = (goDir | 0x1EDu, 0),                    // drwxr-xr-x (0755)
+                ["/app"] = (goDir | 0x1EDu, 0),                 // drwxr-xr-x (0755)
+                ["/app/readme.txt"] = (0x1A4u, 23),             // -rw-r--r-- (0644)
+                ["/app/secret.key"] = (0x180u, 14),             // -rw------- (0600)
+                ["/app/conf"] = (goDir | 0x1EDu, 0),            // drwxr-xr-x (0755)
+                ["/root"] = (goDir | 0x1C0u, 0),                // drwx------ (0700)
+                ["/root/pub.txt"] = (0x1A4u, 12),               // -rw-r--r-- (0644)
+                ["/mounted"] = (goDir | 0x1EDu, 0),             // drwxr-xr-x (0755)
+                ["/mounted/file.txt"] = (0x1A4u, 20),           // -rw-r--r-- (0644)
+                ["/app/.env"] = (0x1A4u, 11),                   // -rw-r--r-- (0644)
+                ["/box"] = (goDir | 0x1EDu, 0)                  // drwxr-xr-x (0755)
+            };
+
+            static byte[] BuildTar(params (string Name, bool IsDir, UnixFileMode Mode, string Content)[] items)
+            {
+                using var ms = new MemoryStream();
+                using (var writer = new TarWriter(ms, leaveOpen: true))
+                {
+                    foreach (var item in items)
+                    {
+                        if (item.IsDir)
+                        {
+                            writer.WriteEntry(new PaxTarEntry(TarEntryType.Directory, item.Name) { Mode = item.Mode });
+                        }
+                        else
+                        {
+                            var bytes = System.Text.Encoding.UTF8.GetBytes(item.Content);
+                            writer.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, item.Name)
+                            {
+                                Mode = item.Mode,
+                                DataStream = new MemoryStream(bytes)
+                            });
+                        }
+                    }
+                }
+                return ms.ToArray();
+            }
+
+            const UnixFileMode mode755 = (UnixFileMode)0x1ED;
+            const UnixFileMode mode644 = (UnixFileMode)0x1A4;
+            const UnixFileMode mode600 = (UnixFileMode)0x180;
+
+            var archives = new Dictionary<string, byte[]>
+            {
+                ["/app/readme.txt"] = BuildTar(("readme.txt", false, mode644, "public container readme")),
+                ["/app/secret.key"] = BuildTar(("secret.key", false, mode600, "private-secret")),
+                ["/root/pub.txt"] = BuildTar(("pub.txt", false, mode644, "under-root-d")),
+                ["/app/conf"] = BuildTar(
+                    ("conf", true, mode755, ""),
+                    ("conf/public.yml", false, mode644, "ok: true\n"),
+                    ("conf/private.yml", false, mode600, "token: secret\n")),
+                ["/mounted/file.txt"] = BuildTar(("file.txt", false, mode644, "host-restricted-bind")),
+                ["/app/.env"] = BuildTar((".env", false, mode644, "KEY=SECRET\n")),
+                ["/box"] = BuildTar(
+                    ("box", true, mode755, ""),
+                    ("box/.env.prod", false, mode600, "BOX_SECRET=1\n"))
+            };
+
+            var inspectJson = JsonSerializer.Serialize(new[]
+            {
+                new
+                {
+                    Id = containerId,
+                    Mounts = new[]
+                    {
+                        new { Type = "bind", Source = "/private-bind/file.txt", Destination = "/mounted/file.txt", RW = false },
+                        new { Type = "bind", Source = "/swarm-vol/BoxForMoog/.env.prod", Destination = "/app/.env", RW = false },
+                        new { Type = "bind", Source = "/swarm-vol/BoxForMoog", Destination = "/box", RW = false }
+                    }
+                }
+            });
+
+            var artifacts = new MemoryArtifacts();
+            var host = new OperationHost(
+                root: hostDir,
+                native: (cmd, token) => cmd.Executable == "docker"
+                    ? Task.FromResult(new NativeResult(0, inspectJson, ""))
+                    : OperationHost.Default.RunAsync(cmd, token),
+                dockerHttp: () => new HttpClient(new FakeDockerArchiveHandler(stats, archives))
+                {
+                    BaseAddress = new Uri("http://docker/")
+                });
+            var env = EnvironmentFor(host, artifacts);
+
+            // 1. Public container file succeeds with Low-risk export.
+            var publicExport = await RunAsync(OperationsWorkflows.DockerFilesystemExport,
+                new ContainerExportInput(containerId, "/app/readme.txt"), env);
+            Assert.IsNotNull(publicExport.Result.Artifact);
+            Assert.AreEqual("file", publicExport.Result.Artifact.Kind);
+
+            // 2. 0600 container file is refused by Low-risk export and succeeds with export-as-root.
+            var fileErr = await Assert.ThrowsAsync<IOException>(() =>
+                RunAsync(OperationsWorkflows.DockerFilesystemExport, new ContainerExportInput(containerId, "/app/secret.key"), env));
+            StringAssert.Contains(fileErr.Message, "dms machine docker filesystem export-as-root");
+
+            var fileAsRoot = await RunAsync(OperationsWorkflows.DockerFilesystemExportAsRoot,
+                new ContainerExportInput(containerId, "/app/secret.key"), env);
+            Assert.IsNotNull(fileAsRoot.Result.Artifact);
+
+            // 3. 0644 file inside a 0700 container parent directory (/root) is refused by Low-risk export and succeeds with export-as-root.
+            var parentErr = await Assert.ThrowsAsync<IOException>(() =>
+                RunAsync(OperationsWorkflows.DockerFilesystemExport, new ContainerExportInput(containerId, "/root/pub.txt"), env));
+            StringAssert.Contains(parentErr.Message, "dms machine docker filesystem export-as-root");
+
+            var parentAsRoot = await RunAsync(OperationsWorkflows.DockerFilesystemExportAsRoot,
+                new ContainerExportInput(containerId, "/root/pub.txt"), env);
+            Assert.IsNotNull(parentAsRoot.Result.Artifact);
+
+            // 4. 0755 container directory containing an inner 0600 file in tar is refused by Low-risk export and succeeds with export-as-root.
+            var dirErr = await Assert.ThrowsAsync<IOException>(() =>
+                RunAsync(OperationsWorkflows.DockerFilesystemExport, new ContainerExportInput(containerId, "/app/conf", Recursive: true), env));
+            StringAssert.Contains(dirErr.Message, "dms machine docker filesystem export-as-root");
+
+            var dirAsRoot = await RunAsync(OperationsWorkflows.DockerFilesystemExportAsRoot,
+                new ContainerExportInput(containerId, "/app/conf", Recursive: true), env);
+            Assert.IsNotNull(dirAsRoot.Result.Artifact);
+            Assert.AreEqual("directory-tar", dirAsRoot.Result.Artifact.Kind);
+
+            // 5. Bind mount backed by a restricted (0700 parent) host path is refused by Low-risk export on Linux and succeeds with export-as-root.
+            if (OperatingSystem.IsLinux())
+            {
+                var mountErr = await Assert.ThrowsAsync<IOException>(() =>
+                    RunAsync(OperationsWorkflows.DockerFilesystemExport, new ContainerExportInput(containerId, "/mounted/file.txt"), env));
+                StringAssert.Contains(mountErr.Message, "dms machine docker filesystem export-as-root");
+
+                var mountAsRoot = await RunAsync(OperationsWorkflows.DockerFilesystemExportAsRoot,
+                    new ContainerExportInput(containerId, "/mounted/file.txt"), env);
+                Assert.IsNotNull(mountAsRoot.Result.Artifact);
+            }
+
+            // 6. Box .env.prod mount source (direct file bind or parent directory bind) is refused even by export-as-root.
+            var boxDirectErr = await Assert.ThrowsAsync<IOException>(() =>
+                RunAsync(OperationsWorkflows.DockerFilesystemExport, new ContainerExportInput(containerId, "/app/.env"), env));
+            StringAssert.Contains(boxDirectErr.Message, "Box secret workflows");
+
+            var boxDirectRootErr = await Assert.ThrowsAsync<IOException>(() =>
+                RunAsync(OperationsWorkflows.DockerFilesystemExportAsRoot, new ContainerExportInput(containerId, "/app/.env"), env));
+            StringAssert.Contains(boxDirectRootErr.Message, "Box secret workflows");
+
+            var boxDirRootErr = await Assert.ThrowsAsync<IOException>(() =>
+                RunAsync(OperationsWorkflows.DockerFilesystemExportAsRoot, new ContainerExportInput(containerId, "/box", Recursive: true), env));
+            StringAssert.Contains(boxDirRootErr.Message, "Box secret workflows");
+        }
+        finally
+        {
+            Directory.Delete(hostDir, true);
+        }
+    }
+
+    private sealed class FakeDockerArchiveHandler(
+        IReadOnlyDictionary<string, (uint Mode, long Size)> stats,
+        IReadOnlyDictionary<string, byte[]> archives) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var query = request.RequestUri?.Query ?? string.Empty;
+            const string prefix = "?path=";
+            var path = query.StartsWith(prefix, StringComparison.Ordinal)
+                ? Uri.UnescapeDataString(query[prefix.Length..])
+                : string.Empty;
+
+            if (request.Method == HttpMethod.Head)
+            {
+                if (!stats.TryGetValue(path, out var stat))
+                    return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+
+                var response = new HttpResponseMessage(System.Net.HttpStatusCode.OK);
+                var payload = JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    name = Path.GetFileName(path.TrimEnd('/')),
+                    size = stat.Size,
+                    mode = stat.Mode,
+                    linkTarget = ""
+                });
+                response.Headers.TryAddWithoutValidation("X-Docker-Container-Path-Stat", Convert.ToBase64String(payload));
+                return Task.FromResult(response);
+            }
+
+            if (request.Method == HttpMethod.Get && archives.TryGetValue(path, out var tarBytes))
+            {
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(tarBytes)
+                });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+        }
+    }
+
     private sealed class MemoryArtifacts : IAgentArtifactTransport
     {
         private readonly Dictionary<Guid, byte[]> _data = [];
