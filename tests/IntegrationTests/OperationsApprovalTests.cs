@@ -161,7 +161,7 @@ public class OperationsApprovalTests : TestBase
             RiskLevel.Low, "machine system journal");
         yield return (OperationsWorkflows.SystemJournalVacuum, new JournalVacuumInput(VacuumSize: "500M"),
             RiskLevel.Medium, "machine system journal-vacuum");
-        yield return (OperationsWorkflows.SystemTimers, new EmptyInput(), RiskLevel.Medium, "machine system timers");
+        yield return (OperationsWorkflows.SystemTimers, new EmptyInput(), RiskLevel.Low, "machine system timers");
         yield return (OperationsWorkflows.AptInspect, new EmptyInput(), RiskLevel.Low, "machine apt inspect");
         yield return (OperationsWorkflows.AptInstall, new PackageInput(["fixture-package=1.0"]), RiskLevel.Medium,
             "machine apt install");
@@ -279,6 +279,7 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("2", OperationsWorkflows.FilesystemDownload.Version);
         Assert.AreEqual("1", OperationsWorkflows.FilesystemTailAsRoot.Version);
         Assert.AreEqual("1", OperationsWorkflows.FilesystemDownloadAsRoot.Version);
+        Assert.AreEqual("2", OperationsWorkflows.SystemTimers.Version);
         Assert.HasCount(108, cases);
         Assert.AreEqual(108, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();

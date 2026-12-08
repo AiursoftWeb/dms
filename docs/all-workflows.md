@@ -161,7 +161,7 @@ Run `dms operation list-definitions` to check the public definitions and your pe
 | Read kernel events | `machine.system.kernel-events` | `dms machine system kernel-events` (Low) | — | Read kernel events with time, boot, and category filters. |
 | Reboot a machine | `machine.system.reboot` | `dms machine system reboot` (Medium) | — | Requests a machine reboot and verifies that the Agent reconnects after the boot changes. |
 | Shut down and power off a machine | `machine.system.poweroff` | `dms machine system poweroff` (Medium). Alias `shutdown` | — | Schedules a machine poweroff with a countdown and shuts down the system. |
-| List host timers and cron jobs | `machine.system.timers` | `dms machine system timers` (Medium) | — | Lists host systemd timers and cron jobs. |
+| List host timers and cron jobs | `machine.system.timers` | `dms machine system timers` (Low) | — | Lists host systemd timers, world-readable system cron schedules (`/etc/crontab`, `/etc/anacrontab`, `/etc/cron.d/*`), and metadata-only summaries for private user crontabs (`/var/spool/cron/crontabs/*`) without returning their contents. |
 | Inspect system uptime | `machine.system.uptime` | `dms machine system uptime` (Safe) | — | Show how long the machine has been running and its boot ID. |
 | List systemd services | `machine.systemctl.list` | `dms machine systemctl list` (Low) | — | List systemd services and their states. |
 | Restart a systemd service | `machine.systemctl.restart` | `dms machine systemctl restart` (Medium) | — | Restart a systemd service. |

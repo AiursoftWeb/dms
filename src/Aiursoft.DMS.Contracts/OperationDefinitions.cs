@@ -483,9 +483,10 @@ public static class OperationsWorkflows
             ValidateInput: input => input.Validate(),
             PublicEntry: true);
 
-    [WorkflowRisk(RiskLevel.Medium)]
+    // Use the v2 default so that v1 Agents cannot execute this Low-risk offer.
+    [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> SystemTimers =
-        new("machine.system.timers", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemTimers)), "1", PublicEntry: true);
+        new("machine.system.timers", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemTimers)), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> AptInspect =

@@ -196,6 +196,8 @@ public static partial class SystemOperations
             });
     }
 
+    private const int MaxCronFileBytes = 262144;
+
     public static async Task<OperationResult> SystemTimersAsync(MachineWorkflowContext context,
         EmptyInput input,
         AgentEnvironment agent,
@@ -207,24 +209,125 @@ public static partial class SystemOperations
             ["list-timers", "--all", "--no-pager", "--plain"],
             token);
         var host = OperationOutput.Host(agent);
-        List<object> cron = [];
+        List<object> systemCron = [];
         foreach (var path in new[] { "/etc/crontab", "/etc/anacrontab" })
-            if (host.Exists(path))
-                cron.Add(new { Path = path, Content = await host.ReadAsync(path, token, 262144) });
-        foreach (var directory in new[] { "/etc/cron.d", "/var/spool/cron/crontabs" })
         {
-            if (!Directory.Exists(host.FilePath(directory))) continue;
-            foreach (var path in Directory.EnumerateFiles(host.FilePath(directory)).Take(200))
-                cron.Add(new
-                {
-                    Path = directory + "/" + Path.GetFileName(path),
-                    Content = await host.ReadAsync(directory + "/" + Path.GetFileName(path), token, 262144)
-                });
+            var entry = await ReadSystemCronEntryAsync(host, path, token);
+            if (entry != null) systemCron.Add(entry);
+        }
+
+        const string systemCronDirectory = "/etc/cron.d";
+        if (Directory.Exists(host.FilePath(systemCronDirectory)))
+        {
+            foreach (var path in Directory.EnumerateFiles(host.FilePath(systemCronDirectory))
+                .Order(StringComparer.Ordinal)
+                .Take(200))
+            {
+                var entry = await ReadSystemCronEntryAsync(host, systemCronDirectory + "/" + Path.GetFileName(path), token);
+                if (entry != null) systemCron.Add(entry);
+            }
+        }
+
+        List<object> userCrontabs = [];
+        const string userCrontabDirectory = "/var/spool/cron/crontabs";
+        if (Directory.Exists(host.FilePath(userCrontabDirectory)))
+        {
+            foreach (var physicalPath in Directory.EnumerateFiles(host.FilePath(userCrontabDirectory))
+                .Order(StringComparer.Ordinal)
+                .Take(200))
+            {
+                var entry = await ReadUserCrontabSummaryAsync(host, userCrontabDirectory, Path.GetFileName(physicalPath), token);
+                if (entry != null) userCrontabs.Add(entry);
+            }
         }
 
         return await OperationOutput.ReportAsync(context,
-            "Systemd timers and readable cron schedules collected.",
-            cron);
+            "Systemd timers, world-readable system cron schedules, and private user crontab metadata collected.",
+            new
+            {
+                SystemCron = systemCron,
+                UserCrontabs = userCrontabs
+            });
+    }
+
+    private static async Task<object?> ReadSystemCronEntryAsync(OperationHost host, string virtualPath, CancellationToken token)
+    {
+        var physicalPath = host.FilePath(virtualPath);
+        if (!File.Exists(physicalPath)) return null;
+        var attributes = File.GetAttributes(physicalPath);
+        if ((attributes & FileAttributes.Directory) != 0) return null;
+
+        var isSymlink = (attributes & FileAttributes.ReparsePoint) != 0;
+        var mode = OperatingSystem.IsLinux() && !isSymlink ? File.GetUnixFileMode(physicalPath) : (UnixFileMode?)null;
+        var modeText = mode.HasValue ? Convert.ToString((int)mode.Value, 8) : null;
+        var worldReadable = !isSymlink && (!OperatingSystem.IsLinux() || (mode!.Value & UnixFileMode.OtherRead) != 0);
+        var info = isSymlink ? null : new FileInfo(physicalPath);
+
+        return new
+        {
+            Path = virtualPath,
+            ContentOmitted = !worldReadable,
+            Bytes = info?.Length,
+            info?.LastWriteTimeUtc,
+            Mode = modeText,
+            Content = worldReadable ? await host.ReadAsync(virtualPath, token, MaxCronFileBytes) : null
+        };
+    }
+
+    private static async Task<object?> ReadUserCrontabSummaryAsync(OperationHost host, string directory, string fileName,
+        CancellationToken token)
+    {
+        var virtualPath = directory + "/" + fileName;
+        var physicalPath = host.FilePath(virtualPath);
+        if (!File.Exists(physicalPath)) return null;
+        var attributes = File.GetAttributes(physicalPath);
+        if ((attributes & FileAttributes.Directory) != 0) return null;
+
+        var isSymlink = (attributes & FileAttributes.ReparsePoint) != 0;
+        if (isSymlink)
+        {
+            return new
+            {
+                Path = virtualPath,
+                User = fileName,
+                Bytes = (long?)null,
+                LastWriteTimeUtc = (DateTime?)null,
+                NonCommentLines = (int?)null,
+                ContentOmitted = true
+            };
+        }
+
+        var info = new FileInfo(physicalPath);
+        int? nonCommentLines = null;
+        if (info.Length <= MaxCronFileBytes)
+        {
+            var content = await host.ReadAsync(virtualPath, token, MaxCronFileBytes);
+            nonCommentLines = CountNonCommentLines(content);
+        }
+
+        return new
+        {
+            Path = virtualPath,
+            User = fileName,
+            Bytes = (long?)info.Length,
+            LastWriteTimeUtc = (DateTime?)info.LastWriteTimeUtc,
+            NonCommentLines = nonCommentLines,
+            ContentOmitted = true
+        };
+    }
+
+    private static int CountNonCommentLines(string content)
+    {
+        var count = 0;
+        using var reader = new StringReader(content);
+        while (reader.ReadLine() is { } line)
+        {
+            var trimmed = line.TrimStart();
+            if (trimmed.Length > 0 && trimmed[0] != '#')
+                count++;
+        }
+
+        return count;
     }
 
     public static async Task<OperationResult> AptInspectAsync(MachineWorkflowContext context,
