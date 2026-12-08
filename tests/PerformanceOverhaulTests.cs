@@ -293,9 +293,9 @@ public class PerformanceOverhaulTests
         var directory = Directory.CreateTempSubdirectory();
         try
         {
-            var oldTime = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
-            var recentTime = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
-            var pruneNow = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+            var pruneNow = DateTime.UtcNow;
+            var oldTime = pruneNow.AddDays(-30);
+            var recentTime = pruneNow.AddHours(-12);
 
             var oldCompletedId = Guid.NewGuid();
             var recentCompletedId = Guid.NewGuid();
