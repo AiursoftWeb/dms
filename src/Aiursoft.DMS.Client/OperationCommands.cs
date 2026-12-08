@@ -1059,7 +1059,7 @@ public static partial class DmsCommandApp
     private static ActionCommand NewSystemTimersCommand()
     {
         return StandardCommand("timers",
-            "List systemd timers and scheduled cron jobs.",
+            "List systemd timers, world-readable system cron schedules, and private user crontab metadata.",
             OperationsWorkflows.SystemTimers,
             _ => new EmptyInput());
     }

@@ -766,6 +766,102 @@ public class OperationsWorkflowTests
         CollectionAssert.Contains(recorded[2].Arguments.ToList(), "--format=csv");
     }
 
+    [TestMethod]
+    public async Task SystemTimersCollectsWorldReadableSystemCronAndOmitsPrivateCrontabContents()
+    {
+        Assert.AreEqual(RiskLevel.Low, OperationsWorkflows.SystemTimers.Risk);
+        Assert.AreEqual("2", OperationsWorkflows.SystemTimers.Version);
+        var directory = Directory.CreateTempSubdirectory("dms-system-timers-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "etc/cron.d"));
+            Directory.CreateDirectory(Path.Combine(directory, "var/spool/cron/crontabs"));
+
+            var crontabPath = Path.Combine(directory, "etc/crontab");
+            var anacrontabPath = Path.Combine(directory, "etc/anacrontab");
+            var publicCronPath = Path.Combine(directory, "etc/cron.d/public-job");
+            var restrictedCronPath = Path.Combine(directory, "etc/cron.d/restricted-job");
+            var linkCronPath = Path.Combine(directory, "etc/cron.d/link-job");
+            var rootCrontabPath = Path.Combine(directory, "var/spool/cron/crontabs/root");
+            var aliceCrontabPath = Path.Combine(directory, "var/spool/cron/crontabs/alice");
+
+            await File.WriteAllTextAsync(crontabPath, "17 * * * * root cd / && run-parts /etc/cron.hourly\n");
+            await File.WriteAllTextAsync(anacrontabPath, "1 5 cron.daily run-parts /etc/cron.daily\n");
+            await File.WriteAllTextAsync(publicCronPath, "0 * * * * root /usr/local/bin/public-task\n");
+            await File.WriteAllTextAsync(restrictedCronPath, "0 * * * * root TOKEN=RESTRICTED_CRON_D_SECRET /usr/local/bin/private\n");
+            File.CreateSymbolicLink(linkCronPath, publicCronPath);
+            await File.WriteAllTextAsync(rootCrontabPath, "# Root private schedule\n\nTOKEN=ROOT_CRONTAB_SECRET\n0 3 * * * /root/backup.sh\n");
+            await File.WriteAllTextAsync(aliceCrontabPath, "# Alice schedule\n30 4 * * * /home/alice/sync.sh ALICE_CRONTAB_SECRET\n");
+
+            if (OperatingSystem.IsLinux())
+            {
+                var publicMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
+                var privateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+                File.SetUnixFileMode(crontabPath, publicMode);
+                File.SetUnixFileMode(anacrontabPath, publicMode);
+                File.SetUnixFileMode(publicCronPath, publicMode);
+                File.SetUnixFileMode(restrictedCronPath, privateMode);
+                File.SetUnixFileMode(rootCrontabPath, privateMode);
+                File.SetUnixFileMode(aliceCrontabPath, publicMode);
+            }
+
+            NativeCommand? recorded = null;
+            var host = new OperationHost(directory, (command, _) =>
+            {
+                recorded = command;
+                return Task.FromResult(new NativeResult(0, "NEXT LEFT LAST PASSED UNIT ACTIVATES\n", ""));
+            });
+
+            var result = await RunAsync(OperationsWorkflows.SystemTimers, new EmptyInput(), EnvironmentFor(host));
+
+            Assert.IsNotNull(recorded);
+            Assert.AreEqual("systemctl", recorded.Executable);
+            CollectionAssert.AreEqual(new[] { "list-timers", "--all", "--no-pager", "--plain" }, recorded.Arguments.ToList());
+            Assert.IsTrue(result.Result.Complete);
+
+            var facts = result.Result.Facts!.Value;
+            var factsJson = facts.GetRawText();
+            var trace = Trace(result.Events);
+
+            Assert.IsFalse(factsJson.Contains("ROOT_CRONTAB_SECRET", StringComparison.Ordinal));
+            Assert.IsFalse(factsJson.Contains("ALICE_CRONTAB_SECRET", StringComparison.Ordinal));
+            Assert.IsFalse(trace.Contains("ROOT_CRONTAB_SECRET", StringComparison.Ordinal));
+            Assert.IsFalse(trace.Contains("ALICE_CRONTAB_SECRET", StringComparison.Ordinal));
+            if (OperatingSystem.IsLinux())
+            {
+                Assert.IsFalse(factsJson.Contains("RESTRICTED_CRON_D_SECRET", StringComparison.Ordinal));
+                Assert.IsFalse(trace.Contains("RESTRICTED_CRON_D_SECRET", StringComparison.Ordinal));
+            }
+
+            var systemCron = facts.GetProperty("SystemCron").EnumerateArray().ToDictionary(e => e.GetProperty("Path").GetString()!);
+            Assert.IsFalse(systemCron["/etc/crontab"].GetProperty("ContentOmitted").GetBoolean());
+            StringAssert.Contains(systemCron["/etc/crontab"].GetProperty("Content").GetString()!, "run-parts /etc/cron.hourly");
+            Assert.IsFalse(systemCron["/etc/anacrontab"].GetProperty("ContentOmitted").GetBoolean());
+            Assert.IsFalse(systemCron["/etc/cron.d/public-job"].GetProperty("ContentOmitted").GetBoolean());
+            StringAssert.Contains(systemCron["/etc/cron.d/public-job"].GetProperty("Content").GetString()!, "/usr/local/bin/public-task");
+            Assert.IsTrue(systemCron["/etc/cron.d/link-job"].GetProperty("ContentOmitted").GetBoolean());
+            Assert.AreEqual(JsonValueKind.Null, systemCron["/etc/cron.d/link-job"].GetProperty("Content").ValueKind);
+            if (OperatingSystem.IsLinux())
+            {
+                Assert.IsTrue(systemCron["/etc/cron.d/restricted-job"].GetProperty("ContentOmitted").GetBoolean());
+                Assert.AreEqual(JsonValueKind.Null, systemCron["/etc/cron.d/restricted-job"].GetProperty("Content").ValueKind);
+            }
+
+            var userCrontabs = facts.GetProperty("UserCrontabs").EnumerateArray().ToDictionary(e => e.GetProperty("User").GetString()!);
+            Assert.HasCount(2, userCrontabs);
+            Assert.AreEqual("/var/spool/cron/crontabs/root", userCrontabs["root"].GetProperty("Path").GetString());
+            Assert.IsTrue(userCrontabs["root"].GetProperty("ContentOmitted").GetBoolean());
+            Assert.AreEqual(2, userCrontabs["root"].GetProperty("NonCommentLines").GetInt32());
+            Assert.IsFalse(userCrontabs["root"].TryGetProperty("Content", out _));
+
+            Assert.AreEqual("/var/spool/cron/crontabs/alice", userCrontabs["alice"].GetProperty("Path").GetString());
+            Assert.IsTrue(userCrontabs["alice"].GetProperty("ContentOmitted").GetBoolean());
+            Assert.AreEqual(1, userCrontabs["alice"].GetProperty("NonCommentLines").GetInt32());
+            Assert.IsFalse(userCrontabs["alice"].TryGetProperty("Content", out _));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
     private sealed class MemoryArtifacts : IAgentArtifactTransport
     {
         private readonly Dictionary<Guid, byte[]> _data = [];
