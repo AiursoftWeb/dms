@@ -8,6 +8,13 @@ namespace Aiursoft.DMS.Workflows.Operations;
 
 public static partial class DockerOperations
 {
+    private const uint GoModeDir = 1u << 31;
+    private const uint GoModeSymlink = 1u << 27;
+    private const uint GoOtherRead = 4u;
+    private const uint GoOtherExecute = 1u;
+    private const uint GoOtherReadExecute = GoOtherRead | GoOtherExecute;
+    private const string RestrictedContainerExportHint = "dms machine docker filesystem export-as-root";
+
     internal static HttpClient ArchiveClient() => new(new SocketsHttpHandler
     {
         AllowAutoRedirect = false, UseProxy = false,
@@ -21,6 +28,8 @@ public static partial class DockerOperations
 
     private static string ArchiveRoute(string container, string path) => "containers/" + container + "/archive?path=" + Uri.EscapeDataString(path);
     private sealed record ContainerPathStat(string Name, long Size, uint Mode, string? LinkTarget);
+    private sealed record ContainerMount(string Type, string Source, string Destination);
+
     private static async Task<ContainerPathStat?> ContainerStatAsync(HttpClient http, string container, string path, CancellationToken token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Head, ArchiveRoute(container, path));
@@ -31,7 +40,8 @@ public static partial class DockerOperations
         return JsonSerializer.Deserialize<ContainerPathStat>(Convert.FromBase64String(values.Single()), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
             ?? throw new InvalidDataException("Invalid Docker path metadata.");
     }
-    private static async Task<ContainerPathStat?> CheckContainerPathAsync(HttpClient http, string container, string path, bool allowMissingLeaf, CancellationToken token)
+
+    private static async Task<ContainerPathStat?> CheckContainerPathAsync(HttpClient http, string container, string path, bool allowMissingLeaf, CancellationToken token, bool requireOtherRead = false)
     {
         ContainerPathStat? leaf = null;
         for (string? current = path; current != null; current = Path.GetDirectoryName(current))
@@ -42,17 +52,35 @@ public static partial class DockerOperations
                 if (current == path && allowMissingLeaf) continue;
                 throw new FileNotFoundException("A container path component does not exist.");
             }
-            if (!string.IsNullOrEmpty(stat.LinkTarget) || (stat.Mode & (1u << 27)) != 0) throw new IOException("Container transfer through a symbolic link is refused.");
-            if (current != path && (stat.Mode & (1u << 31)) == 0) throw new IOException("A container path parent is not a directory.");
+            if (!string.IsNullOrEmpty(stat.LinkTarget) || (stat.Mode & GoModeSymlink) != 0) throw new IOException("Container transfer through a symbolic link is refused.");
+            if (current != path && (stat.Mode & GoModeDir) == 0) throw new IOException("A container path parent is not a directory.");
+            if (requireOtherRead)
+            {
+                if (current != path)
+                {
+                    if ((stat.Mode & GoOtherExecute) == 0)
+                        throw new IOException($"Cannot export through restricted container directory '{current}'. For restricted files, use '{RestrictedContainerExportHint}'.");
+                }
+                else if ((stat.Mode & GoModeDir) != 0)
+                {
+                    if ((stat.Mode & GoOtherReadExecute) != GoOtherReadExecute)
+                        throw new IOException($"Cannot export restricted container directory '{path}'. For restricted files, use '{RestrictedContainerExportHint}'.");
+                }
+                else if ((stat.Mode & GoOtherRead) == 0)
+                {
+                    throw new IOException($"Cannot export restricted container file '{path}'. For restricted files, use '{RestrictedContainerExportHint}'.");
+                }
+            }
             if (current == path) leaf = stat;
         }
         return leaf;
     }
+
     private static async Task<string> ReceiveContainerPathAsync(HttpClient http, string container, string path, bool recursive,
-        long maximum, string temporary, CancellationToken token)
+        long maximum, string temporary, CancellationToken token, bool requireOtherRead = false)
     {
-        var stat = await CheckContainerPathAsync(http, container, path, false, token) ?? throw new FileNotFoundException();
-        if ((stat.Mode & (1u << 31)) != 0 && !recursive) throw new IOException("Container directories require explicit recursive approval.");
+        var stat = await CheckContainerPathAsync(http, container, path, false, token, requireOtherRead) ?? throw new FileNotFoundException();
+        if ((stat.Mode & GoModeDir) != 0 && !recursive) throw new IOException("Container directories require explicit recursive approval.");
         var archive = Path.Combine(temporary, "container.tar");
         using (var response = await http.GetAsync(ArchiveRoute(container, path), HttpCompletionOption.ResponseHeadersRead, token))
         {
@@ -67,44 +95,116 @@ public static partial class DockerOperations
             }
         }
         var extracted = Path.Combine(temporary, "extracted"); Directory.CreateDirectory(extracted);
-        await FilesystemOperations.ExtractDirectoryAsync(archive, extracted, maximum, token);
+        await FilesystemOperations.ExtractDirectoryAsync(archive, extracted, maximum, token, requireOtherRead, RestrictedContainerExportHint);
         var entries = Directory.GetFileSystemEntries(extracted);
         if (entries.Length != 1) throw new InvalidDataException("Container archive did not contain exactly the requested path.");
         return entries[0];
     }
-    private static void CheckContainerMountSources(JsonElement containerInspect, string containerPath)
+
+    private static ContainerMount[] ReadMounts(JsonElement containerInspect)
     {
         if (!containerInspect.TryGetProperty("Mounts", out var mounts) || mounts.ValueKind != JsonValueKind.Array)
-            return;
+            return [];
+        List<ContainerMount> list = [];
         foreach (var mount in mounts.EnumerateArray())
         {
             var dest = mount.TryGetProperty("Destination", out var d) ? d.GetString() : null;
             var src = mount.TryGetProperty("Source", out var s) ? s.GetString() : null;
             if (string.IsNullOrEmpty(dest) || string.IsNullOrEmpty(src)) continue;
+            var type = mount.TryGetProperty("Type", out var t) ? t.GetString() ?? string.Empty : string.Empty;
+            list.Add(new ContainerMount(type, src, dest));
+        }
+        return list.ToArray();
+    }
 
-            if (containerPath.Equals(dest, StringComparison.Ordinal) ||
-                containerPath.StartsWith(dest.TrimEnd('/') + "/", StringComparison.Ordinal))
+    private static bool IsAtOrUnder(string path, string mountDestination)
+    {
+        if (mountDestination == "/") return path.StartsWith('/');
+        var normalized = mountDestination.TrimEnd('/');
+        return path.Equals(normalized, StringComparison.Ordinal) ||
+               path.StartsWith(normalized + "/", StringComparison.Ordinal);
+    }
+
+    private static bool IsStrictlyUnder(string path, string parentPath)
+    {
+        if (parentPath == "/") return path.Length > 1 && path.StartsWith('/');
+        var normalized = parentPath.TrimEnd('/');
+        return path.StartsWith(normalized + "/", StringComparison.Ordinal);
+    }
+
+    private static ContainerMount? FindActiveMount(ContainerMount[] mounts, string containerPath) =>
+        mounts.Where(m => IsAtOrUnder(containerPath, m.Destination))
+            .OrderByDescending(m => m.Destination.TrimEnd('/').Length)
+            .FirstOrDefault();
+
+    private static string ResolveMountHostPath(ContainerMount mount, string containerPath)
+    {
+        var relative = Path.GetRelativePath(mount.Destination, containerPath);
+        return relative == "." ? Path.GetFullPath(mount.Source) : Path.GetFullPath(Path.Combine(mount.Source, relative));
+    }
+
+    private static void CheckHostMountPath(ContainerMount mount, string hostPath, OperationHost host, bool requireOtherRead)
+    {
+        FilesystemOperations.RequirePublicContentPath(hostPath);
+        if (!requireOtherRead || !OperatingSystem.IsLinux()) return;
+
+        var physicalPath = Path.GetFullPath(host.FilePath(hostPath));
+        var hostRoot = Path.GetFullPath(host.FilePath("/"));
+        if (File.Exists(physicalPath) || Directory.Exists(physicalPath))
+        {
+            var mode = File.GetUnixFileMode(physicalPath);
+            if (Directory.Exists(physicalPath))
             {
-                var relative = Path.GetRelativePath(dest, containerPath);
-                var hostPath = Path.GetFullPath(Path.Combine(src, relative));
-                FilesystemOperations.RequirePublicContentPath(hostPath);
-                if (OperatingSystem.IsLinux() && (File.Exists(hostPath) || Directory.Exists(hostPath)))
-                {
-                    var mode = File.GetUnixFileMode(hostPath);
-                    if ((mode & UnixFileMode.OtherRead) == 0)
-                        throw new IOException($"Cannot export restricted container mount source '{hostPath}'. For restricted files, use 'dms machine filesystem download-as-root'.");
-                }
+                if ((mode & (UnixFileMode.OtherRead | UnixFileMode.OtherExecute)) != (UnixFileMode.OtherRead | UnixFileMode.OtherExecute))
+                    throw new IOException($"Cannot export restricted container mount source '{hostPath}'. For restricted files, use '{RestrictedContainerExportHint}'.");
             }
-            else if (dest.StartsWith(containerPath.TrimEnd('/') + "/", StringComparison.Ordinal))
+            else if ((mode & UnixFileMode.OtherRead) == 0)
             {
-                FilesystemOperations.RequirePublicContentPath(src);
-                if (OperatingSystem.IsLinux() && (File.Exists(src) || Directory.Exists(src)))
-                {
-                    var mode = File.GetUnixFileMode(src);
-                    if ((mode & UnixFileMode.OtherRead) == 0)
-                        throw new IOException($"Cannot export restricted container mount source '{src}'. For restricted files, use 'dms machine filesystem download-as-root'.");
-                }
+                throw new IOException($"Cannot export restricted container mount source '{hostPath}'. For restricted files, use '{RestrictedContainerExportHint}'.");
             }
+        }
+
+        if (mount.Type == "bind" || !mount.Source.StartsWith("/var/lib/docker/", StringComparison.Ordinal))
+        {
+            for (var parent = Path.GetDirectoryName(physicalPath); !string.IsNullOrEmpty(parent); parent = Path.GetDirectoryName(parent))
+            {
+                if (Directory.Exists(parent))
+                {
+                    var parentMode = File.GetUnixFileMode(parent);
+                    if ((parentMode & UnixFileMode.OtherExecute) == 0)
+                        throw new IOException($"Cannot export restricted container mount source '{hostPath}'. For restricted files, use '{RestrictedContainerExportHint}'.");
+                }
+                if (string.Equals(parent, hostRoot, StringComparison.Ordinal)) break;
+            }
+        }
+    }
+
+    private static void CheckContainerMountSources(ContainerMount[] mounts, string containerPath, OperationHost host, bool requireOtherRead)
+    {
+        var active = FindActiveMount(mounts, containerPath);
+        if (active != null)
+            CheckHostMountPath(active, ResolveMountHostPath(active, containerPath), host, requireOtherRead);
+
+        foreach (var child in mounts.Where(m => IsStrictlyUnder(m.Destination, containerPath)))
+            CheckHostMountPath(child, Path.GetFullPath(child.Source), host, requireOtherRead);
+    }
+
+    private static void CheckExtractedContainerMountEntries(ContainerMount[] mounts, string containerRootPath, string extractedSource, OperationHost host, bool requireOtherRead)
+    {
+        if (mounts.Length == 0) return;
+
+        IEnumerable<string> items = Directory.Exists(extractedSource)
+            ? [extractedSource, .. Directory.EnumerateFileSystemEntries(extractedSource, "*", SearchOption.AllDirectories)]
+            : [extractedSource];
+
+        foreach (var item in items)
+        {
+            var containerPath = item == extractedSource
+                ? containerRootPath
+                : containerRootPath.TrimEnd('/') + "/" + Path.GetRelativePath(extractedSource, item).Replace('\\', '/');
+            var active = FindActiveMount(mounts, containerPath);
+            if (active != null)
+                CheckHostMountPath(active, ResolveMountHostPath(active, containerPath), host, requireOtherRead);
         }
     }
 
@@ -120,29 +220,45 @@ public static partial class DockerOperations
         }
     }
 
-    public static async Task<OperationResult> FilesystemExportAsync(MachineWorkflowContext context, ContainerExportInput input, AgentEnvironment agent, CancellationToken token)
+    public static Task<OperationResult> FilesystemExportAsync(MachineWorkflowContext context, ContainerExportInput input, AgentEnvironment agent, CancellationToken token) =>
+        FilesystemExportCoreAsync(context, input, agent, requireOtherRead: true, token);
+
+    public static Task<OperationResult> FilesystemExportAsRootAsync(MachineWorkflowContext context, ContainerExportInput input, AgentEnvironment agent, CancellationToken token) =>
+        FilesystemExportCoreAsync(context, input, agent, requireOtherRead: false, token);
+
+    private static async Task<OperationResult> FilesystemExportCoreAsync(MachineWorkflowContext context, ContainerExportInput input, AgentEnvironment agent, bool requireOtherRead, CancellationToken token)
     {
         input.Validate();
+        var host = OperationOutput.Host(agent);
         var details = await ReadContainerAsync(context, input.Container, agent, token);
-        CheckContainerMountSources(details, input.Path);
-        using var http = ArchiveClient(); var temporary = SafeOperationPaths.TemporaryDirectory();
+        var mounts = ReadMounts(details);
+        CheckContainerMountSources(mounts, input.Path, host, requireOtherRead);
+        using var http = host.CreateDockerClient();
+        var temporary = SafeOperationPaths.TemporaryDirectory();
         try
         {
-            var source = await ReceiveContainerPathAsync(http, input.Container, input.Path, input.Recursive, input.MaxBytes, temporary, token);
-            if (OperatingSystem.IsLinux())
+            var source = await ReceiveContainerPathAsync(http, input.Container, input.Path, input.Recursive, input.MaxBytes, temporary, token, requireOtherRead);
+            CheckExtractedContainerMountEntries(mounts, input.Path, source, host, requireOtherRead);
+            if (requireOtherRead)
             {
-                File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
-                MakeStagedExportReadable(temporary);
+                if (OperatingSystem.IsLinux())
+                {
+                    File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                    MakeStagedExportReadable(temporary);
+                }
+                return await context.CallAsync(OperationsWorkflows.FilesystemExport, new ExportPathInput(source, input.Recursive, input.MaxBytes), token);
             }
-            return await context.CallAsync(OperationsWorkflows.FilesystemExport, new ExportPathInput(source, input.Recursive, input.MaxBytes), token);
+            return await FilesystemOperations.ExportCoreAsync(context, new ExportPathInput(source, input.Recursive, input.MaxBytes), agent, requireOtherRead: false, token);
         }
         finally { Directory.Delete(temporary, true); }
     }
+
     public static async Task<OperationResult> FilesystemCpFromAsync(MachineWorkflowContext context, ContainerCopyInput input, AgentEnvironment agent, CancellationToken token)
     {
         input.Validate(); SafeOperationPaths.Check(input.Destination);
+        var host = OperationOutput.Host(agent);
         await ReadContainerAsync(context, input.Container, agent, token);
-        using var http = ArchiveClient(); var temporary = SafeOperationPaths.TemporaryDirectory();
+        using var http = host.CreateDockerClient(); var temporary = SafeOperationPaths.TemporaryDirectory();
         try
         {
             var source = await ReceiveContainerPathAsync(http, input.Container, input.Source, input.Recursive, 1073741824, temporary, token);
@@ -150,13 +266,15 @@ public static partial class DockerOperations
         }
         finally { Directory.Delete(temporary, true); }
     }
+
     public static async Task<OperationResult> FilesystemCpToAsync(MachineWorkflowContext context, ContainerCopyInput input, AgentEnvironment agent, CancellationToken token)
     {
         input.Validate(); SafeOperationPaths.Check(input.Source);
+        var host = OperationOutput.Host(agent);
         await ReadContainerAsync(context, input.Container, agent, token);
         await FilesystemOperations.ValidateTransferTreeAsync(context, input.Source, agent, token);
         if (Directory.Exists(input.Source) && !input.Recursive) throw new IOException("Directory copy requires explicit recursive approval.");
-        using var http = ArchiveClient();
+        using var http = host.CreateDockerClient();
         var target = await CheckContainerPathAsync(http, input.Container, input.Destination, true, token);
         if (target != null && !input.Overwrite) throw new IOException("The container destination already exists; overwrite was not approved.");
         var parent = Path.GetDirectoryName(input.Destination)!; var name = Path.GetFileName(input.Destination);
@@ -185,6 +303,7 @@ public static partial class DockerOperations
         }
         finally { Directory.Delete(temporary, true); }
     }
+
     private static async Task BuildContainerArchiveAsync(string source, string name, string archive, string temporary, CancellationToken token)
     {
         await using var output = new FileStream(archive, FileMode.CreateNew, FileAccess.Write);

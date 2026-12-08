@@ -124,6 +124,7 @@ public sealed class BoxSecretApprovalTests : TestBase
     [DataRow("machine.filesystem.cat-as-root")]
     [DataRow("machine.filesystem.tail-as-root")]
     [DataRow("machine.filesystem.download-as-root")]
+    [DataRow("machine.docker.filesystem.export-as-root")]
     public async Task AsRootWorkflowsRequireIndependentApproval(string workflowName)
     {
         using var scope = Server!.Services.CreateScope();
@@ -139,9 +140,12 @@ public sealed class BoxSecretApprovalTests : TestBase
         db.Machines.Add(target);
         await db.SaveChangesAsync();
 
-        object input = workflowName == OperationsWorkflows.FilesystemDownloadAsRoot.Name
-            ? new ExportPathInput("/tmp/test")
-            : new TextFileInput("/tmp/test");
+        object input = workflowName switch
+        {
+            _ when workflowName == OperationsWorkflows.FilesystemDownloadAsRoot.Name => new ExportPathInput("/tmp/test"),
+            _ when workflowName == OperationsWorkflows.DockerFilesystemExportAsRoot.Name => new ContainerExportInput(new string('1', 64), "/tmp/test"),
+            _ => new TextFileInput("/tmp/test")
+        };
         var request = new OperationRequest
         {
             Workflow = workflowName,

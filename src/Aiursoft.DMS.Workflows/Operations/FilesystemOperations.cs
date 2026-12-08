@@ -328,7 +328,7 @@ public static class FilesystemOperations
     public static Task<OperationResult> DownloadAsRootAsync(MachineWorkflowContext context, ExportPathInput input, AgentEnvironment agent, CancellationToken token) =>
         ExportCoreAsync(context, input, agent, requireOtherRead: false, token);
 
-    private static async Task<OperationResult> ExportCoreAsync(MachineWorkflowContext context, ExportPathInput input, AgentEnvironment agent, bool requireOtherRead, CancellationToken token)
+    internal static async Task<OperationResult> ExportCoreAsync(MachineWorkflowContext context, ExportPathInput input, AgentEnvironment agent, bool requireOtherRead, CancellationToken token)
     {
         input.Validate();
         RequirePublicContentPath(input.Path);
@@ -469,7 +469,8 @@ public static class FilesystemOperations
         }
         return entries;
     }
-    public static async Task ExtractDirectoryAsync(string archive, string destination, long maximum, CancellationToken token)
+    public static async Task ExtractDirectoryAsync(string archive, string destination, long maximum, CancellationToken token,
+        bool requireOtherRead = false, string restrictedCommandHint = "dms machine filesystem download-as-root")
     {
         await using var file = File.OpenRead(archive);
         await using var reader = new TarReader(file);
@@ -481,6 +482,18 @@ public static class FilesystemOperations
             var relative = entry.Name.TrimEnd('/');
             if (relative.Length == 0 || Path.IsPathRooted(relative) || relative.Split('/').Any(p => p is ".." or "." or "") || relative.Any(char.IsControl))
                 throw new InvalidDataException("Archive path is not a relative canonical path.");
+            if (requireOtherRead)
+            {
+                if (entry.EntryType == TarEntryType.Directory)
+                {
+                    if ((entry.Mode & (UnixFileMode.OtherRead | UnixFileMode.OtherExecute)) != (UnixFileMode.OtherRead | UnixFileMode.OtherExecute))
+                        throw new IOException($"Cannot export restricted directory '{relative}'. For restricted files, use '{restrictedCommandHint}'.");
+                }
+                else if ((entry.Mode & UnixFileMode.OtherRead) == 0)
+                {
+                    throw new IOException($"Cannot export restricted file '{relative}'. For restricted files, use '{restrictedCommandHint}'.");
+                }
+            }
             var target = Path.GetFullPath(Path.Combine(destination, relative));
             if (!target.StartsWith(destination + Path.DirectorySeparatorChar, StringComparison.Ordinal)) throw new InvalidDataException("Archive path escapes its destination.");
             total = checked(total + entry.Length); if (total > maximum) throw new InvalidDataException("Archive exceeds the extraction limit.");

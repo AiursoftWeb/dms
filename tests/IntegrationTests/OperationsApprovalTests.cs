@@ -73,7 +73,7 @@ public class OperationsApprovalTests : TestBase
             "machine layout open-deleted");
         yield return (OperationsWorkflows.LayoutSmart, new DeviceInput("/dev/dms-fixture"), RiskLevel.Low,
             "machine layout smart");
-        yield return (OperationsWorkflows.LayoutSmartTest, new SmartTestInput("/dev/dms-fixture", 0), RiskLevel.Medium,
+        yield return (OperationsWorkflows.LayoutSmartTest, new SmartTestInput("/dev/dms-fixture", 0), RiskLevel.Low,
             "machine layout smart-test");
         yield return (OperationsWorkflows.LayoutBcacheInfo, new EmptyInput(), RiskLevel.Low,
             "machine layout bcache-info");
@@ -118,8 +118,11 @@ public class OperationsApprovalTests : TestBase
         yield return (OperationsWorkflows.DockerImagePrune, new DockerImagePruneInput(All: false, Until: "24h"),
             RiskLevel.Medium, "machine docker image prune");
         yield return (OperationsWorkflows.DockerFilesystemExport,
-            new ContainerExportInput(new string('1', 64), "/tmp/file"), RiskLevel.High,
+            new ContainerExportInput(new string('1', 64), "/tmp/file"), RiskLevel.Low,
             "machine docker filesystem export");
+        yield return (OperationsWorkflows.DockerFilesystemExportAsRoot,
+            new ContainerExportInput(new string('1', 64), "/tmp/file"), RiskLevel.VeryHigh,
+            "machine docker filesystem export-as-root");
         yield return (OperationsWorkflows.DockerFilesystemCpTo,
             new ContainerCopyInput(new string('1', 64), "/tmp/source", "/tmp/destination"), RiskLevel.VeryHigh,
             "machine docker filesystem cp-to");
@@ -280,8 +283,10 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("1", OperationsWorkflows.FilesystemTailAsRoot.Version);
         Assert.AreEqual("1", OperationsWorkflows.FilesystemDownloadAsRoot.Version);
         Assert.AreEqual("2", OperationsWorkflows.SystemTimers.Version);
-        Assert.HasCount(108, cases);
-        Assert.AreEqual(108, cases.Select(c => c.Definition.Name).Distinct().Count());
+        Assert.AreEqual("2", OperationsWorkflows.DockerFilesystemExport.Version);
+        Assert.AreEqual("1", OperationsWorkflows.DockerFilesystemExportAsRoot.Version);
+        Assert.HasCount(109, cases);
+        Assert.AreEqual(109, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
         var allMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", allMachines: true);
         var multipleMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", [machine.Id, Guid.NewGuid()]);

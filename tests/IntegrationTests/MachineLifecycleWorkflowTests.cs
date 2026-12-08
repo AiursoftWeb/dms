@@ -65,7 +65,7 @@ public class MachineLifecycleWorkflowTests : TestBase
             return await action(scope.ServiceProvider.GetRequiredService<TemplateDbContext>());
         });
 
-    private Task<TestFixture> ArrangeAsync(bool grantHighRequest = true) => DatabaseAsync(async db =>
+    private Task<TestFixture> ArrangeAsync(bool grantMediumRequest = true) => DatabaseAsync(async db =>
     {
         DmsTestPermissions.DeactivatePreviousMachines(db);
         var requester = new User
@@ -92,9 +92,9 @@ public class MachineLifecycleWorkflowTests : TestBase
         });
 
         DmsTestPermissions.Risk(db, requester.Id, RiskLevel.Safe, request: true, automatic: true);
-        if (grantHighRequest)
-            DmsTestPermissions.Risk(db, requester.Id, RiskLevel.High, request: true);
-        DmsTestPermissions.Risk(db, approver.Id, RiskLevel.High, approve: true);
+        if (grantMediumRequest)
+            DmsTestPermissions.Risk(db, requester.Id, RiskLevel.Medium, request: true);
+        DmsTestPermissions.Risk(db, approver.Id, RiskLevel.Medium, approve: true);
         DmsTestPermissions.Set(db, requester.Id, AppPermissionNames.CanReadDmsOperations);
         DmsTestPermissions.Set(db, approver.Id, AppPermissionNames.CanReadDmsOperations);
 
@@ -120,7 +120,7 @@ public class MachineLifecycleWorkflowTests : TestBase
     }
 
     [TestMethod]
-    public async Task CatalogExposesDisableAndEnableAsHighRiskClusterWorkflowsWithoutTargets()
+    public async Task CatalogExposesDisableAndEnableAsMediumRiskClusterWorkflowsWithoutTargets()
     {
         var setup = await ArrangeAsync();
         using var scope = Server!.Services.CreateScope();
@@ -130,7 +130,7 @@ public class MachineLifecycleWorkflowTests : TestBase
         {
             var definition = catalog.Definitions.Single(d => d.Name == name);
             Assert.AreEqual(WorkflowLocation.Cluster, definition.Location);
-            Assert.AreEqual(RiskLevel.High, definition.Risk);
+            Assert.AreEqual(RiskLevel.Medium, definition.Risk);
             Assert.AreEqual("1", definition.Version);
             Assert.IsFalse(definition.RequiresTargets);
             Assert.IsTrue(definition.CanRequest);
@@ -141,7 +141,7 @@ public class MachineLifecycleWorkflowTests : TestBase
     [TestMethod]
     public async Task SubmissionValidationChecksPermissionsExistenceTargetsAndCurrentState()
     {
-        var noGrant = await ArrangeAsync(grantHighRequest: false);
+        var noGrant = await ArrangeAsync(grantMediumRequest: false);
         using (var scope = Server!.Services.CreateScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
@@ -306,7 +306,7 @@ public class MachineLifecycleWorkflowTests : TestBase
 
             var disableLockbox = await DatabaseAsync(db => db.Lockboxes.AsNoTracking().SingleAsync(l => l.Id == disableLockboxId));
             Assert.AreEqual(DecisionState.Pending, disableLockbox.Decision);
-            Assert.AreEqual(RiskLevel.High, disableLockbox.Risk);
+            Assert.AreEqual(RiskLevel.Medium, disableLockbox.Risk);
             var disableSnapshot = LockboxSnapshot.Read(disableLockbox);
             Assert.IsNotNull(disableSnapshot.Command);
             Assert.IsTrue(disableSnapshot.Command.IsEquivalentCli);

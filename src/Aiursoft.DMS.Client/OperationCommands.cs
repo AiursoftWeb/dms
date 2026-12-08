@@ -654,7 +654,7 @@ public static partial class DmsCommandApp
             until);
     }
 
-    private static ActionCommand NewDockerFilesystemExportCommand()
+    private static ActionCommand NewDockerFilesystemExportCommand(bool asRoot = false)
     {
         var container = new Option<string>("--container")
             { Required = true, Description = "Full Docker container ID from dms machine docker ps." };
@@ -664,9 +664,11 @@ public static partial class DmsCommandApp
             { DefaultValueFactory = _ => false, Description = "Include directory contents." };
         var maxBytes = new Option<long>("--max-bytes")
             { DefaultValueFactory = _ => 268435456, Description = "Maximum size of the exported artifact in bytes." };
-        return StandardCommand("export",
-            "Export a container file or directory as a downloadable artifact.",
-            OperationsWorkflows.DockerFilesystemExport,
+        return StandardCommand(asRoot ? "export-as-root" : "export",
+            asRoot
+                ? "Export a container file or directory with Agent privileges as a downloadable artifact."
+                : "Export a container file or directory readable by other users as a downloadable artifact.",
+            asRoot ? OperationsWorkflows.DockerFilesystemExportAsRoot : OperationsWorkflows.DockerFilesystemExport,
             p => new ContainerExportInput(p.GetValue(container)!,
                 p.GetValue(path)!,
                 p.GetValue(recursive),
