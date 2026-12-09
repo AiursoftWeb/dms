@@ -57,6 +57,25 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
         foreach (var option in GetActionOptions()) yield return option;
     }
 
+    internal static string FormatError(Exception exception, bool zeroTrust, string? key = null)
+    {
+        var message = exception switch
+        {
+            AiurUnexpectedServerResponseException response => response.Response.Message ?? "Controller rejected the request.",
+            AiurHttpResponseException { StatusCode: System.Net.HttpStatusCode.Unauthorized }
+                or HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized } => zeroTrust
+                ? "SSH session authentication failed. Run 'dms login --zero-trust' again. The command was not automatically resubmitted."
+                : "Authentication failed. Check your personal API Key and its expiry.",
+            AiurHttpResponseException http => $"Controller returned HTTP {(int)http.StatusCode} ({http.StatusCode}).",
+            HttpRequestException { StatusCode: { } statusCode } => $"Controller returned HTTP {(int)statusCode} ({statusCode}).",
+            ArgumentException argument => argument.Message,
+            IOException => "Local file or artifact transfer failed. Inspect the path, available space and artifact metadata.",
+            System.Text.Json.JsonException => "The input or Controller response is not valid JSON.",
+            _ => "Cannot reach the Controller. Check the endpoint and network connection."
+        };
+        return string.IsNullOrEmpty(key) ? message : message.Replace(key, "[redacted]", StringComparison.Ordinal);
+    }
+
     public override Command BuildAsCommand()
     {
         var command = base.BuildAsCommand();
@@ -72,22 +91,7 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
             }
             catch (Exception exception) when (exception is AiurUnexpectedServerResponseException or AiurHttpResponseException or ArgumentException or HttpRequestException or OperationCanceledException or IOException or System.Text.Json.JsonException)
             {
-                var message = exception switch
-                {
-                    AiurUnexpectedServerResponseException response => response.Response.Message ?? "Controller rejected the request.",
-                    AiurHttpResponseException { StatusCode: System.Net.HttpStatusCode.Unauthorized }
-                        or HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized } => _zeroTrust.Enabled(context)
-                        ? "SSH session authentication failed. Run 'dms login --zero-trust' again. The command was not automatically resubmitted."
-                        : "Authentication failed. Check your personal API Key and its expiry.",
-                    AiurHttpResponseException http => $"Controller returned HTTP {(int)http.StatusCode} ({http.StatusCode}).",
-                    HttpRequestException { StatusCode: { } statusCode } => $"Controller returned HTTP {(int)statusCode} ({statusCode}).",
-                    ArgumentException argument => argument.Message,
-                    IOException => "Local file or artifact transfer failed. Inspect the path, available space and artifact metadata.",
-                    System.Text.Json.JsonException => "The input or Controller response is not valid JSON.",
-                    _ => "Cannot reach the Controller. Check the endpoint and network connection."
-                };
-                if (!string.IsNullOrEmpty(key)) message = message.Replace(key, "[redacted]", StringComparison.Ordinal);
-                context.InvocationConfiguration.Error.WriteLine($"Error: {message}");
+                context.InvocationConfiguration.Error.WriteLine($"Error: {FormatError(exception, _zeroTrust.Enabled(context), key)}");
                 return 1;
             }
         });

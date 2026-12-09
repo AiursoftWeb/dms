@@ -156,6 +156,60 @@ public sealed class SshAuthenticationApiTests : TestBase
         finally { directory.Delete(true); }
     }
 
+    [TestMethod]
+    public async Task SshSessionCoversUploadStatusAndSecretEndpointsRemainDmsKeyOnly()
+    {
+        var directory = Directory.CreateTempSubdirectory("dms-auth-endpoints-");
+        try
+        {
+            var owner = await CreateSshSessionAsync(directory.FullName, "owner", "ssh-endpoints-owner-" + Guid.NewGuid().ToString("N"));
+            var bytes = "upload-status-check"u8.ToArray();
+            var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+            var reference = new Contracts.ArtifactReference(Guid.NewGuid(), hash, bytes.Length, "file", "status.txt");
+
+            Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", owner.Token);
+
+            // Verify every DmsArtifactsController upload endpoint including GET /uploads/{id} accepts SSH sessions.
+            using (var begin = await Http.PostAsJsonAsync("/api/v1/dms/artifacts/uploads", reference))
+                Assert.AreEqual(HttpStatusCode.OK, begin.StatusCode);
+            using (var status = await Http.GetAsync($"/api/v1/dms/artifacts/uploads/{reference.Id:D}"))
+                Assert.AreEqual(HttpStatusCode.OK, status.StatusCode);
+            using (var append = await Http.PutAsync($"/api/v1/dms/artifacts/uploads/{reference.Id:D}?offset=0", new ByteArrayContent(bytes)))
+                Assert.AreEqual(HttpStatusCode.OK, append.StatusCode);
+            using (var complete = await Http.PostAsync($"/api/v1/dms/artifacts/uploads/{reference.Id:D}/complete", new ByteArrayContent([])))
+                Assert.AreEqual(HttpStatusCode.OK, complete.StatusCode);
+
+            // Secret-only human controllers must continue rejecting SSH sessions with 401 Unauthorized.
+            foreach (var secretRoute in new[]
+                     {
+                         "/api/v1/dms/box-secrets/set",
+                         $"/api/v1/dms/box-secrets/{Guid.NewGuid():D}/reveal",
+                         "/api/v1/dms/database-secrets/upsert"
+                     })
+            {
+                using var rejected = await Http.PostAsJsonAsync(secretRoute, new { });
+                Assert.AreEqual(HttpStatusCode.Unauthorized, rejected.StatusCode, $"Expected 401 for SSH session on {secretRoute}.");
+            }
+
+            // Agent keys must not satisfy DmsHuman on /api/v1/dms/artifacts.
+            var agentKey = DmsKeyAuthenticationHandler.CreateKey(machine: true);
+            using (var scope = Server!.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+                db.Machines.Add(new Machine
+                {
+                    Name = "guardrail-agent-" + Guid.NewGuid().ToString("N"),
+                    KeyHash = DmsKeyAuthenticationHandler.Hash(agentKey)
+                });
+                await db.SaveChangesAsync();
+            }
+            Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", agentKey);
+            using var agentRejected = await Http.GetAsync($"/api/v1/dms/artifacts/{reference.Id:D}");
+            Assert.AreEqual(HttpStatusCode.Forbidden, agentRejected.StatusCode);
+        }
+        finally { directory.Delete(true); }
+    }
+
     private async Task<(string UserId, Guid KeyId, string Token)> CreateSshSessionAsync(string directory, string prefix, string userName)
     {
         var keyPath = Path.Combine(directory, prefix + "-key");
