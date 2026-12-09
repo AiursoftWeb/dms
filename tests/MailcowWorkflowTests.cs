@@ -16,12 +16,22 @@ public class MailcowWorkflowTests
     private static async Task<OperationResult> RunAsync<TInput>(
         MachineWorkflowDefinition<TInput, OperationResult> definition,
         TInput input,
-        OperationHost host)
+        OperationHost host,
+        List<WorkflowEvent>? traces = null)
     {
         var registry = new MachineWorkflowRegistry();
         var agent = new AgentEnvironment(Guid.NewGuid(), "1.0.0", 0, 0, Operations: host);
         var workflow = registry.Create(definition.Name, definition.Serialize(input), agent);
-        var context = new MachineWorkflowContext(Guid.NewGuid(), null, _ => Task.CompletedTask, agent, registry);
+        var context = new MachineWorkflowContext(
+            Guid.NewGuid(),
+            null,
+            entry =>
+            {
+                traces?.Add(entry);
+                return Task.CompletedTask;
+            },
+            agent,
+            registry);
         return definition.ReadResult(await context.RunAsync(workflow, CancellationToken.None));
     }
 
@@ -296,7 +306,11 @@ public class MailcowWorkflowTests
         CollectionAssert.AreEqual(new uint[] { 11 }, state.Messages.Where(m => m.Folder == "INBOX").Select(m => m.Uid).ToArray());
         CollectionAssert.AreEqual(new uint[] { 10, 12 }, state.Messages.Where(m => m.Folder == "INBOX/From annoying person").Select(m => m.Uid).ToArray());
         StringAssert.Contains(state.SieveContent, "\"ines@markelio.es\"");
-        Assert.IsTrue(state.Commands.Any(c => c.Arguments.Contains("vmail") && c.Arguments.Contains("sh")));
+        Assert.IsFalse(state.SieveContent.StartsWith("sieve script:", StringComparison.Ordinal));
+        var validationCmd = state.Commands.Single(c => c.Arguments.Contains("vmail") && c.Arguments.Contains("sh"));
+        var dashDash = validationCmd.Arguments.ToList().IndexOf("--");
+        Assert.IsGreaterThanOrEqualTo(0, dashDash);
+        Assert.AreEqual("anduin@aiursoft.com", validationCmd.Arguments[dashDash + 1]);
     }
 
     [TestMethod]
@@ -415,6 +429,42 @@ public class MailcowWorkflowTests
     }
 
     [TestMethod]
+    public void ParseSieveGetOutputStripsDovecotPagerPrefixAndFormFeed()
+    {
+        const string rawScript = "require [\"fileinto\"];\n\nif address :is \"from\" \"a@b.test\" {\n  fileinto \"INBOX/Junk\";\n}\n";
+
+        Assert.AreEqual(rawScript, MailcowOperations.ParseSieveGetOutput("sieve script:\n" + rawScript));
+        Assert.AreEqual(rawScript, MailcowOperations.ParseSieveGetOutput("sieve script:\r\n" + rawScript.Replace("\n", "\r\n", StringComparison.Ordinal)));
+        Assert.AreEqual(rawScript, MailcowOperations.ParseSieveGetOutput("sieve script:\n" + rawScript + "\f\n"));
+        Assert.AreEqual(rawScript, MailcowOperations.ParseSieveGetOutput("sieve script:\n" + rawScript + "\f"));
+        Assert.AreEqual(rawScript, MailcowOperations.ParseSieveGetOutput(rawScript));
+        Assert.AreEqual("require [\"fileinto\"];\n", MailcowOperations.ParseSieveGetOutput("sieve script: require [\"fileinto\"];\n"));
+        Assert.AreEqual(string.Empty, MailcowOperations.ParseSieveGetOutput("sieve script:"));
+        Assert.AreEqual(string.Empty, MailcowOperations.ParseSieveGetOutput("sieve script:\n"));
+    }
+
+    [TestMethod]
+    public async Task MarkAsJunkTracesSievecDiagnosticsOnCompilationFailure()
+    {
+        var initialSieve = "require [\"fileinto\"];\n";
+        var state = new FakeMailcowState(initialSieve, ["INBOX", "INBOX/From annoying person"], [])
+        {
+            ForceSievecFailure = true
+        };
+        var traces = new List<WorkflowEvent>();
+
+        var err = await Assert.ThrowsAsync<IOException>(() => RunAsync(
+            OperationsWorkflows.MailcowMarkAsJunk,
+            new MailcowMarkAsJunkInput("anduin@aiursoft.com", ["ines@markelio.es"]),
+            state.CreateHost(),
+            traces));
+
+        StringAssert.Contains(err.Message, "89");
+        Assert.IsFalse(state.SievePutCalled);
+        Assert.IsTrue(traces.Any(t => t.Source == "stderr" && t.Message.Contains("failed to compile sieve script", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public async Task CliExposesMailcowGroupSubcommandsAndAliases()
     {
         var cli = DmsCommandApp.Create();
@@ -458,6 +508,7 @@ public class MailcowWorkflowTests
         public bool SievePutCalled { get; private set; }
         public bool MutateOnValidation { get; set; }
         public bool ForceDryRunFailure { get; set; }
+        public bool ForceSievecFailure { get; set; }
 
         public OperationHost CreateHost() => new(native: (cmd, _) =>
         {
@@ -478,12 +529,20 @@ public class MailcowWorkflowTests
                     "");
             }
 
-            // Validation dry-run: docker exec -i -u vmail <id> sh -eu -c <script> -- <probe1> ...
+            // Validation dry-run: docker exec -i -u vmail <id> sh -eu -c <script> -- <recipient> <probe1> ...
             if (args.Contains("vmail") && args.Contains("sh"))
             {
                 var dashDash = args.ToList().IndexOf("--");
-                var probeB64s = dashDash >= 0 ? args.Skip(dashDash + 1).ToArray() : [];
+                var probeB64s = dashDash >= 0 ? args.Skip(dashDash + 2).ToArray() : [];
                 var candidate = cmd.StandardInput ?? string.Empty;
+                if (ForceSievecFailure || candidate.StartsWith("sieve script:", StringComparison.Ordinal))
+                {
+                    return new NativeResult(
+                        89,
+                        "",
+                        "candidate: line 1: error: syntax error, unexpected ':', expecting ';'\n" +
+                        "sievec(vmail): Fatal: failed to compile sieve script '/tmp/dms-sieve.fake/candidate.sieve'\n");
+                }
                 if (MutateOnValidation)
                     SieveContent += "\n# concurrent edit\n";
 
@@ -535,7 +594,7 @@ public class MailcowWorkflowTests
                 return new NativeResult(0, "sogo ACTIVE\n", "");
 
             if (sub.Length >= 2 && sub[0] == "sieve" && sub[1] == "get")
-                return new NativeResult(0, SieveContent, "");
+                return new NativeResult(0, "sieve script:\n" + SieveContent, "");
 
             if (sub.Length >= 2 && sub[0] == "sieve" && sub[1] == "put")
             {

@@ -12,10 +12,12 @@ public static class MailcowOperations
         "trap 'rm -rf \"$d\"' EXIT\n" +
         "cat > \"$d/candidate.sieve\"\n" +
         "sievec \"$d/candidate.sieve\" \"$d/candidate.svbin\"\n" +
+        "recipient=$1\n" +
+        "shift\n" +
         "for probe in \"$@\"; do\n" +
         "  printf '%s' \"$probe\" | base64 -d > \"$d/msg.eml\"\n" +
         "  printf '%s\\n' '===DMS_PROBE_BEGIN==='\n" +
-        "  sieve-test \"$d/candidate.sieve\" \"$d/msg.eml\"\n" +
+        "  sieve-test -r \"$recipient\" \"$d/candidate.sieve\" \"$d/msg.eml\"\n" +
         "  printf '%s\\n' '===DMS_PROBE_END==='\n" +
         "done\n";
 
@@ -193,7 +195,7 @@ public static class MailcowOperations
                 input.Folder,
                 ExpectStoreInTarget: false));
 
-            await ValidateCandidateSieveAsync(context, agent, container.Id, edit.Script, probes, token);
+            await ValidateCandidateSieveAsync(context, agent, container.Id, input.Mailbox, edit.Script, probes, token);
             validationProbesRun = probes.Count;
 
             afterSha256 = await ActivateAndVerifySieveAsync(
@@ -280,7 +282,7 @@ public static class MailcowOperations
                     ExpectStoreInTarget: true));
             }
 
-            await ValidateCandidateSieveAsync(context, agent, container.Id, edit.Script, probes, token);
+            await ValidateCandidateSieveAsync(context, agent, container.Id, input.Mailbox, edit.Script, probes, token);
             validationProbesRun = probes.Count;
 
             afterSha256 = await ActivateAndVerifySieveAsync(
@@ -348,7 +350,7 @@ public static class MailcowOperations
         if (edit.Changed)
         {
             var probes = BuildFolderRuleProbes(input);
-            await ValidateCandidateSieveAsync(context, agent, container.Id, edit.Script, probes, token);
+            await ValidateCandidateSieveAsync(context, agent, container.Id, input.Mailbox, edit.Script, probes, token);
             validationProbesRun = probes.Count;
 
             afterSha256 = await ActivateAndVerifySieveAsync(
@@ -588,14 +590,33 @@ public static class MailcowOperations
             traceOutput: false,
             seconds: 30);
 
-        var normalized = result.Output.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
-        return new SieveScriptState(true, normalized, Sha256Hex(normalized), activeScript, scripts);
+        var parsed = ParseSieveGetOutput(result.Output);
+        return new SieveScriptState(true, parsed, Sha256Hex(parsed), activeScript, scripts);
+    }
+
+    public static string ParseSieveGetOutput(string rawOutput)
+    {
+        var normalized = rawOutput.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        if (normalized.StartsWith("sieve script:\n", StringComparison.Ordinal))
+            normalized = normalized["sieve script:\n".Length..];
+        else if (normalized.StartsWith("sieve script: ", StringComparison.Ordinal))
+            normalized = normalized["sieve script: ".Length..];
+        else if (string.Equals(normalized, "sieve script:", StringComparison.Ordinal))
+            normalized = string.Empty;
+
+        if (normalized.EndsWith("\f\n", StringComparison.Ordinal))
+            normalized = normalized[..^2];
+        else if (normalized.EndsWith('\f'))
+            normalized = normalized[..^1];
+
+        return normalized;
     }
 
     private static async Task ValidateCandidateSieveAsync(
         MachineWorkflowContext context,
         AgentEnvironment agent,
         string containerId,
+        string mailbox,
         string candidateScript,
         IReadOnlyList<SieveProbe> probes,
         CancellationToken token)
@@ -603,7 +624,7 @@ public static class MailcowOperations
         var args = new List<string>
         {
             "exec", "-i", "-u", "vmail", containerId,
-            "sh", "-eu", "-c", SieveValidationScript, "--"
+            "sh", "-eu", "-c", SieveValidationScript, "--", mailbox
         };
         foreach (var probe in probes)
             args.Add(Convert.ToBase64String(Encoding.UTF8.GetBytes(probe.RawMessage)));
@@ -618,7 +639,7 @@ public static class MailcowOperations
             change: false,
             seconds: 60,
             stdin: candidateScript,
-            traceOutput: false);
+            traceOutput: true);
 
         var blocks = ExtractProbeBlocks(result.Output);
         if (blocks.Count != probes.Count)
