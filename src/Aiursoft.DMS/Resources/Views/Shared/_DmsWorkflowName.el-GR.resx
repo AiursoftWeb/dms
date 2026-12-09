@@ -36,6 +36,21 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Ενεργοποίηση μηχανής</value>
   </data>
+  <data name="Flush bcache dirty writeback data" xml:space="preserve">
+    <value>Εκκαθάριση βρώμικων δεδομένων εγγραφής ελέγχου bcache</value>
+  </data>
+  <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
+    <value>Εξετάστε τους κανόνες Sieve του Mailcow</value>
+  </data>
+  <data name="Inspect Mailcow sender messages" xml:space="preserve">
+    <value>Εξερεύνηση μηνυμάτων αποστολέα Mailcow</value>
+  </data>
+  <data name="Inspect bcache topology and parameters" xml:space="preserve">
+    <value>Εξέταση της τοπολογίας και των παραμέτρων bcache</value>
+  </data>
+  <data name="Mark Mailcow sender as junk" xml:space="preserve">
+    <value>Σημείωση αποστολέα Mailcow ως ανεπιθύμητο</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Άνοιγμα SSH lease</value>
   </data>
@@ -66,6 +81,12 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Ορισμός μυστικού Box</value>
   </data>
+  <data name="Tune bcache runtime parameters" xml:space="preserve">
+    <value>Ρύθμιση παραμέτρων εκτέλεσης bcache</value>
+  </data>
+  <data name="Unmark Mailcow junk sender" xml:space="preserve">
+    <value>Αφαίρεση σήμανσης spam αποστολέα Mailcow</value>
+  </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>Ενημέρωση μεταδεδομένων μυστικού Box</value>
   </data>
@@ -74,6 +95,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>Αναβάθμιση διαθέσιμων πακέτων APT</value>
+  </data>
+  <data name="Upsert Mailcow folder routing rule" xml:space="preserve">
+    <value>Εισαγωγή ή ενημέρωση κανόνα διαδρομής φακέλου Mailcow</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
     <value>Εκκαθάριση καταγραφών ημερολογίου systemd</value>

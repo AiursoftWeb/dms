@@ -36,6 +36,21 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Activer la machine</value>
   </data>
+  <data name="Flush bcache dirty writeback data" xml:space="preserve">
+    <value>Vider les données sales d&apos;écriture en arrière-plan de bcache</value>
+  </data>
+  <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
+    <value>Inspecter les règles Sieve de Mailcow</value>
+  </data>
+  <data name="Inspect Mailcow sender messages" xml:space="preserve">
+    <value>Inspecter les messages de l&apos;expéditeur Mailcow</value>
+  </data>
+  <data name="Inspect bcache topology and parameters" xml:space="preserve">
+    <value>Inspecter la topologie et les paramètres de bcache</value>
+  </data>
+  <data name="Mark Mailcow sender as junk" xml:space="preserve">
+    <value>Marquer l&apos;expéditeur Mailcow comme courrier indésirable</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Ouvrir une location SSH</value>
   </data>
@@ -66,6 +81,12 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Définir le secret Box</value>
   </data>
+  <data name="Tune bcache runtime parameters" xml:space="preserve">
+    <value>Ajuster les paramètres d&apos;exécution de bcache</value>
+  </data>
+  <data name="Unmark Mailcow junk sender" xml:space="preserve">
+    <value>Désigner l&apos;expéditeur Mailcow comme non indésirable</value>
+  </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>Mettre à jour les métadonnées du secret Box</value>
   </data>
@@ -74,6 +95,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>Mettre à niveau les paquets APT disponibles</value>
+  </data>
+  <data name="Upsert Mailcow folder routing rule" xml:space="preserve">
+    <value>Créer ou mettre à jour une règle de routage de dossier Mailcow</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
     <value>Vider les journaux systemd</value>

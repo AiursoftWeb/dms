@@ -36,6 +36,21 @@
   <data name="Enable machine" xml:space="preserve">
     <value>マシンの有効化</value>
   </data>
+  <data name="Flush bcache dirty writeback data" xml:space="preserve">
+    <value>bcacheのディートライトバックデータをフラッシュ</value>
+  </data>
+  <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
+    <value>Mailcow Sieveルールを確認</value>
+  </data>
+  <data name="Inspect Mailcow sender messages" xml:space="preserve">
+    <value>Mailcowの送信者メッセージを確認</value>
+  </data>
+  <data name="Inspect bcache topology and parameters" xml:space="preserve">
+    <value>bcacheのトポロジーとパラメータを確認</value>
+  </data>
+  <data name="Mark Mailcow sender as junk" xml:space="preserve">
+    <value>Mailcowの送信者をスパムとしてマークする</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>SSHリースを開く</value>
   </data>
@@ -66,6 +81,12 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Box シークレットを設定</value>
   </data>
+  <data name="Tune bcache runtime parameters" xml:space="preserve">
+    <value>bcacheのランタイムパラメータを調整</value>
+  </data>
+  <data name="Unmark Mailcow junk sender" xml:space="preserve">
+    <value>Mailcowの迷惑メール送信元を解除</value>
+  </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>Boxシークレットメタデータの更新</value>
   </data>
@@ -74,6 +95,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>利用可能な APT パッケージをアップグレード</value>
+  </data>
+  <data name="Upsert Mailcow folder routing rule" xml:space="preserve">
+    <value>Mailcowフォルダルーティングルールの作成または更新</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
     <value>systemdジャーナルログのvacuum</value>

@@ -36,6 +36,21 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Ota kone käyttöön</value>
   </data>
+  <data name="Flush bcache dirty writeback data" xml:space="preserve">
+    <value>Tyhjennä bcache:n likainen kirjoitustakaisintieto</value>
+  </data>
+  <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
+    <value>Tarkista Mailcow Sieve -säännöt</value>
+  </data>
+  <data name="Inspect Mailcow sender messages" xml:space="preserve">
+    <value>Tarkista Mailcow-lähetäjän viestit</value>
+  </data>
+  <data name="Inspect bcache topology and parameters" xml:space="preserve">
+    <value>Tarkista bcache-topologia ja -parametrit</value>
+  </data>
+  <data name="Mark Mailcow sender as junk" xml:space="preserve">
+    <value>Merkitse Mailcow-lähettäjät roskapostiksi</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Avaa SSH-vuokraus</value>
   </data>
@@ -66,6 +81,12 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Aseta Box-salaisuus</value>
   </data>
+  <data name="Tune bcache runtime parameters" xml:space="preserve">
+    <value>Säädä bcache-runtime-parametreja</value>
+  </data>
+  <data name="Unmark Mailcow junk sender" xml:space="preserve">
+    <value>Poista Mailcow-lähettäjän roskaposti-merkintä</value>
+  </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>Päivitä Box-salaisen metatiedot</value>
   </data>
@@ -74,6 +95,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>Päivitä käytettävissä olevat APT-paketit</value>
+  </data>
+  <data name="Upsert Mailcow folder routing rule" xml:space="preserve">
+    <value>Luo tai päivitä Mailcow-kansion reitityssääntö</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
     <value>Tyhjennä systemd-lokin tiedostot</value>

@@ -36,6 +36,21 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Aktivera maskin</value>
   </data>
+  <data name="Flush bcache dirty writeback data" xml:space="preserve">
+    <value>Rensa smutsig writeback-data i bcache</value>
+  </data>
+  <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
+    <value>Inspektera Mailcow Sieve-regler</value>
+  </data>
+  <data name="Inspect Mailcow sender messages" xml:space="preserve">
+    <value>Inspektera Mailcow avsändar meddelanden</value>
+  </data>
+  <data name="Inspect bcache topology and parameters" xml:space="preserve">
+    <value>Inspektera bcache-topologi och parametrar</value>
+  </data>
+  <data name="Mark Mailcow sender as junk" xml:space="preserve">
+    <value>Markera Mailcow avsändare som skräppost</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Öppna ett SSH-lease</value>
   </data>
@@ -66,6 +81,12 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Sätt Box-secret</value>
   </data>
+  <data name="Tune bcache runtime parameters" xml:space="preserve">
+    <value>Justera bcache:s körstidsparametrar</value>
+  </data>
+  <data name="Unmark Mailcow junk sender" xml:space="preserve">
+    <value>Avmarkera skräppostavskickare i Mailcow</value>
+  </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>Uppdatera Box-hemmelighetsmetadata</value>
   </data>
@@ -74,6 +95,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>Uppgradera tillgängliga APT-paket</value>
+  </data>
+  <data name="Upsert Mailcow folder routing rule" xml:space="preserve">
+    <value>Skapa eller uppdatera Mailcow-mappvägdirigeringsregel</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
     <value>Rensa systemd-journalloggar</value>

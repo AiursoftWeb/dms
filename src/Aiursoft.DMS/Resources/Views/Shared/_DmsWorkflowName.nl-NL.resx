@@ -36,6 +36,21 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Machine inschakelen</value>
   </data>
+  <data name="Flush bcache dirty writeback data" xml:space="preserve">
+    <value>Schoon schone bcache-schrijvgegevens</value>
+  </data>
+  <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
+    <value>Inspecteer Mailcow Sieve-regels</value>
+  </data>
+  <data name="Inspect Mailcow sender messages" xml:space="preserve">
+    <value>Inspecteer Mailcow afzenderberichten</value>
+  </data>
+  <data name="Inspect bcache topology and parameters" xml:space="preserve">
+    <value>Inspecteer bcache-topologie en parameters</value>
+  </data>
+  <data name="Mark Mailcow sender as junk" xml:space="preserve">
+    <value>Markeer Mailcow-afzender als ongewenst</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Open een SSH lease</value>
   </data>
@@ -66,6 +81,12 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Box-secret instellen</value>
   </data>
+  <data name="Tune bcache runtime parameters" xml:space="preserve">
+    <value>Bcache-runtimeparameters aanpassen</value>
+  </data>
+  <data name="Unmark Mailcow junk sender" xml:space="preserve">
+    <value>Mark Mailcow junk sender as not junk</value>
+  </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>Box-secret metagegevens bijwerken</value>
   </data>
@@ -74,6 +95,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>Beschikbare APT-pakketten upgraden</value>
+  </data>
+  <data name="Upsert Mailcow folder routing rule" xml:space="preserve">
+    <value>Upsert Mailcow-maproutingregel</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
     <value>Verwijder ongebruikte systemd-journallogbestanden</value>

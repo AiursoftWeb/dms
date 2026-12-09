@@ -36,6 +36,21 @@
   <data name="Enable machine" xml:space="preserve">
     <value>启用机器</value>
   </data>
+  <data name="Flush bcache dirty writeback data" xml:space="preserve">
+    <value>刷新 bcache 脏回写数据</value>
+  </data>
+  <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
+    <value>查看 Mailcow Sieve 规则</value>
+  </data>
+  <data name="Inspect Mailcow sender messages" xml:space="preserve">
+    <value>查看 Mailcow 发件人消息</value>
+  </data>
+  <data name="Inspect bcache topology and parameters" xml:space="preserve">
+    <value>查看 bcache 拓扑和参数</value>
+  </data>
+  <data name="Mark Mailcow sender as junk" xml:space="preserve">
+    <value>将 Mailcow 发件人标记为垃圾邮件</value>
+  </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>打开 SSH 租约</value>
   </data>
@@ -66,6 +81,12 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>设置 Box 密钥</value>
   </data>
+  <data name="Tune bcache runtime parameters" xml:space="preserve">
+    <value>调整 bcache 运行时参数</value>
+  </data>
+  <data name="Unmark Mailcow junk sender" xml:space="preserve">
+    <value>取消标记 Mailcow 垃圾邮件发件人</value>
+  </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>更新 Box 密钥元数据</value>
   </data>
@@ -74,6 +95,9 @@
   </data>
   <data name="Upgrade available APT packages" xml:space="preserve">
     <value>批量升级 APT 软件包</value>
+  </data>
+  <data name="Upsert Mailcow folder routing rule" xml:space="preserve">
+    <value>更新或创建 Mailcow 文件夹路由规则</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
     <value>清理 systemd 日志</value>
