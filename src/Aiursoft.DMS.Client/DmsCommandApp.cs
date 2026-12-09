@@ -418,12 +418,35 @@ public static partial class DmsCommandApp
             DefaultValueFactory = _ => false,
             Description = "Skip fast-forwarding the local Box repository before deploying."
         };
+        var resolveImage = new Option<string>("--resolve-image")
+        {
+            DefaultValueFactory = _ => "changed",
+            Description = "Registry image resolution mode passed to docker stack deploy: changed (default), always, or never."
+        };
+        var noWaitRollout = new Option<bool>("--no-wait-rollout")
+        {
+            DefaultValueFactory = _ => false,
+            Description = "Return after docker stack deploy exits without waiting to verify Swarm service rollout."
+        };
+        var rolloutTimeout = new Option<int>("--rollout-timeout")
+        {
+            DefaultValueFactory = _ => 60,
+            Description = "Seconds to wait for Swarm services in the stack to converge after deploy (5 to 600, default 60)."
+        };
         return StandardCommand("deploy-stack",
             "Deploy one stage-4 Box stack directly without rebuilding unrelated stage images.",
             MachineWorkflows.BoxDeployStack,
-            context => new BoxDeployStackInput(context.GetValue(stack)!, !context.GetValue(noPull)),
+            context => new BoxDeployStackInput(
+                context.GetValue(stack)!,
+                !context.GetValue(noPull),
+                context.GetValue(resolveImage)!,
+                !context.GetValue(noWaitRollout),
+                context.GetValue(rolloutTimeout)),
             stack,
-            noPull);
+            noPull,
+            resolveImage,
+            noWaitRollout,
+            rolloutTimeout);
     }
 
     private static ActionCommand DirectoryUsageCommand()
