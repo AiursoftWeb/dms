@@ -75,10 +75,12 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
                 var message = exception switch
                 {
                     AiurUnexpectedServerResponseException response => response.Response.Message ?? "Controller rejected the request.",
-                    AiurHttpResponseException { StatusCode: System.Net.HttpStatusCode.Unauthorized } => _zeroTrust.Enabled(context)
+                    AiurHttpResponseException { StatusCode: System.Net.HttpStatusCode.Unauthorized }
+                        or HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized } => _zeroTrust.Enabled(context)
                         ? "SSH session authentication failed. Run 'dms login --zero-trust' again. The command was not automatically resubmitted."
                         : "Authentication failed. Check your personal API Key and its expiry.",
                     AiurHttpResponseException http => $"Controller returned HTTP {(int)http.StatusCode} ({http.StatusCode}).",
+                    HttpRequestException { StatusCode: { } statusCode } => $"Controller returned HTTP {(int)statusCode} ({statusCode}).",
                     ArgumentException argument => argument.Message,
                     IOException => "Local file or artifact transfer failed. Inspect the path, available space and artifact metadata.",
                     System.Text.Json.JsonException => "The input or Controller response is not valid JSON.",

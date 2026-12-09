@@ -226,6 +226,101 @@ public class CliLoginTests : TestBase
         Assert.AreEqual(previous, await File.ReadAllTextAsync(AuthPath));
     }
 
+    [TestMethod]
+    public async Task ZeroTrustArtifactCommandsWorkAndReportAccurateHttpErrors()
+    {
+        var apiKey = await CreateKeyAsync();
+        var identity = Path.Combine(_home, "artifact-identity");
+        var start = new ProcessStartInfo("ssh-keygen") { RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var value in new[] { "-q", "-t", "ed25519", "-N", "", "-f", identity }) start.ArgumentList.Add(value);
+        using (var keygen = Process.Start(start)!)
+        {
+            await keygen.WaitForExitAsync();
+            Assert.AreEqual(0, keygen.ExitCode, await keygen.StandardError.ReadToEndAsync());
+        }
+
+        Guid keyId;
+        var audience = new UriBuilder(Http.BaseAddress!) { Scheme = "https", Port = Http.BaseAddress!.Port }.Uri.AbsoluteUri;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var monitor = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Configuration.SshAuthenticationOptions>>();
+            monitor.CurrentValue.Audience = audience;
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var ownerId = db.PersonalApiKeys.Single(key => key.KeyHash == DmsKeyAuthenticationHandler.Hash(apiKey)).UserId;
+            db.UserClaims.Add(new IdentityUserClaim<string>
+            {
+                UserId = ownerId,
+                ClaimType = Authorization.AppPermissions.Type,
+                ClaimValue = Authorization.AppPermissionNames.CanReadDmsOperations
+            });
+            var parsed = Contracts.SshPublicKey.Parse(await File.ReadAllTextAsync(identity + ".pub"));
+            var key = new PersonalSshKey
+            {
+                UserId = ownerId,
+                Name = "Artifact SSH",
+                Slot = 1,
+                VerifiedAt = DateTime.UtcNow,
+                PublicKey = parsed.Key,
+                Fingerprint = parsed.Fingerprint
+            };
+            db.PersonalSshKeys.Add(key);
+            await db.SaveChangesAsync();
+            keyId = key.Id;
+        }
+
+        var endpoint = Http.BaseAddress!.ToString();
+        var login = await RunAsync(["login", "--zero-trust", "--dms-server-endpoint", endpoint, "--identity", identity]);
+        Assert.AreEqual(0, login.Code, login.Error);
+
+        var sourceFile = Path.Combine(_home, "bcache-info.json");
+        const string payload = "{\"bcache\":[{\"name\":\"bcache0\"}]}\n";
+        await File.WriteAllTextAsync(sourceFile, payload);
+
+        var upload = await RunAsync(["artifact", "upload", "--file", sourceFile, "--output-format", "json", "--zero-trust"]);
+        Assert.AreEqual(0, upload.Code, upload.Error);
+        using var uploadDoc = JsonDocument.Parse(upload.Output);
+        var artifactId = uploadDoc.RootElement.GetProperty("Data").GetProperty("Id").GetString()!;
+
+        var get = await RunAsync(["artifact", "get", "--id", artifactId, "--zero-trust"]);
+        Assert.AreEqual(0, get.Code, get.Error);
+        StringAssert.Contains(get.Output, "bcache-info.json");
+
+        var downloadFile = Path.Combine(_home, "downloaded-bcache-info.json");
+        var download = await RunAsync(["artifact", "download", "--id", artifactId, "--file", downloadFile, "--zero-trust"]);
+        Assert.AreEqual(0, download.Code, download.Error);
+        Assert.AreEqual(payload, await File.ReadAllTextAsync(downloadFile));
+
+        // HTTP 404 from DmsArtifactClient must report HTTP 404 instead of "Cannot reach the Controller".
+        var missing = await RunAsync(["artifact", "get", "--id", Guid.NewGuid().ToString("D"), "--zero-trust"]);
+        Assert.AreEqual(1, missing.Code);
+        StringAssert.Contains(missing.Error, "Controller returned HTTP 404 (NotFound).");
+        Assert.DoesNotContain("Cannot reach the Controller", missing.Error);
+
+        // Invalid API key on artifact endpoint must report authentication failure, not network failure.
+        var badKey = await RunAsync(["artifact", "get", "--id", artifactId, "--dms-server-endpoint", endpoint, "--api-key", "dmsu_invalid"]);
+        Assert.AreEqual(1, badKey.Code);
+        StringAssert.Contains(badKey.Error, "Authentication failed. Check your personal API Key and its expiry.");
+        Assert.DoesNotContain("Cannot reach the Controller", badKey.Error);
+
+        // Revoked SSH session on artifact endpoint must report SSH session auth failure, not network failure.
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var key = await db.PersonalSshKeys.FindAsync(keyId);
+            key!.RevokedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+        }
+        var revoked = await RunAsync(["artifact", "get", "--id", artifactId, "--zero-trust"]);
+        Assert.AreEqual(1, revoked.Code);
+        StringAssert.Contains(revoked.Error, "SSH session authentication failed. Run 'dms login --zero-trust' again.");
+        Assert.DoesNotContain("Cannot reach the Controller", revoked.Error);
+
+        // Actual connection failure must still report unreachable Controller.
+        var unreachable = await RunAsync(["artifact", "get", "--id", artifactId, "--dms-server-endpoint", "http://127.0.0.1:1", "--api-key", apiKey]);
+        Assert.AreEqual(1, unreachable.Code);
+        StringAssert.Contains(unreachable.Error, "Cannot reach the Controller. Check the endpoint and network connection.");
+    }
+
     [TestCleanup]
     public override async Task CleanServer()
     {

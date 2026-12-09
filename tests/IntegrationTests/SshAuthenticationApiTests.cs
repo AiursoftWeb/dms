@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using Aiursoft.AiurProtocol.Models;
 using Aiursoft.DMS.Entities;
+using Aiursoft.DMS.SDK;
 using Aiursoft.DMS.Services.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json.Linq;
@@ -94,6 +95,110 @@ public sealed class SshAuthenticationApiTests : TestBase
             Assert.AreEqual(HttpStatusCode.Unauthorized, revoked.StatusCode);
         }
         finally { directory.Delete(true); }
+    }
+
+    [TestMethod]
+    public async Task SshSessionAuthenticatesArtifactUploadGetDownloadAndRevocationWins()
+    {
+        var directory = Directory.CreateTempSubdirectory("dms-auth-artifact-");
+        try
+        {
+            var owner = await CreateSshSessionAsync(directory.FullName, "owner", "ssh-artifact-owner-" + Guid.NewGuid().ToString("N"));
+            var other = await CreateSshSessionAsync(directory.FullName, "other", "ssh-artifact-other-" + Guid.NewGuid().ToString("N"));
+
+            var sourcePath = Path.Combine(directory.FullName, "bcache-info.json");
+            const string payload = "{\"devices\":[\"bcache0\"],\"cache_mode\":\"writeback\"}\n";
+            await File.WriteAllTextAsync(sourcePath, payload);
+
+            var ownerArtifacts = new DmsArtifactClient(Http.BaseAddress!.ToString(), owner.Token);
+            var uploaded = await ownerArtifacts.UploadAsync(sourcePath, "bcache-info.json", "file");
+            var fetched = await ownerArtifacts.GetAsync(uploaded.Id);
+            Assert.AreEqual(uploaded, fetched);
+
+            var downloadedPath = Path.Combine(directory.FullName, "downloaded.json");
+            await ownerArtifacts.DownloadAsync(fetched, downloadedPath);
+            Assert.AreEqual(payload, await File.ReadAllTextAsync(downloadedPath));
+
+            using (var scope = Server!.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+                var auditActions = await db.AuditEvents
+                    .Where(a => a.ActorId == owner.UserId && a.ResourceId == uploaded.Id)
+                    .ToListAsync();
+                foreach (var expectedAction in new[] { "artifact.upload-start", "artifact.upload-complete", "artifact.download" })
+                {
+                    var entry = auditActions.Single(a => a.Action == expectedAction);
+                    StringAssert.Contains(entry.Detail, "AuthenticationEventId");
+                    StringAssert.Contains(entry.Detail, "SshSignature");
+                }
+            }
+
+            // Another SSH-authenticated user without approval access cannot read or download private artifacts.
+            var otherArtifacts = new DmsArtifactClient(Http.BaseAddress!.ToString(), other.Token);
+            var forbiddenGet = await Assert.ThrowsAsync<HttpRequestException>(() => otherArtifacts.GetAsync(uploaded.Id));
+            Assert.AreEqual(HttpStatusCode.Forbidden, forbiddenGet.StatusCode);
+
+            // Revoking the SSH key immediately revokes artifact access for the session token.
+            using (var scope = Server!.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+                var key = await db.PersonalSshKeys.SingleAsync(k => k.Id == owner.KeyId);
+                key.RevokedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync();
+            }
+
+            var revokedGet = await Assert.ThrowsAsync<HttpRequestException>(() => ownerArtifacts.GetAsync(uploaded.Id));
+            Assert.AreEqual(HttpStatusCode.Unauthorized, revokedGet.StatusCode);
+            var revokedDownload = await Assert.ThrowsAsync<HttpRequestException>(() =>
+                ownerArtifacts.DownloadAsync(fetched, Path.Combine(directory.FullName, "revoked.json")));
+            Assert.AreEqual(HttpStatusCode.Unauthorized, revokedDownload.StatusCode);
+        }
+        finally { directory.Delete(true); }
+    }
+
+    private async Task<(string UserId, Guid KeyId, string Token)> CreateSshSessionAsync(string directory, string prefix, string userName)
+    {
+        var keyPath = Path.Combine(directory, prefix + "-key");
+        await RunAsync("-q", "-t", "ed25519", "-N", "", "-f", keyPath);
+        Guid keyId;
+        string userId;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var user = new User { UserName = userName, DisplayName = userName, SecurityStamp = "test-stamp" };
+            var key = new PersonalSshKey
+            {
+                UserId = user.Id,
+                Name = prefix,
+                PublicKey = await File.ReadAllTextAsync(keyPath + ".pub"),
+                Fingerprint = "fixture-" + prefix,
+                Slot = 1,
+                VerifiedAt = DateTime.UtcNow
+            };
+            db.Users.Add(user);
+            db.PersonalSshKeys.Add(key);
+            db.UserClaims.Add(new Microsoft.AspNetCore.Identity.IdentityUserClaim<string>
+            {
+                UserId = user.Id,
+                ClaimType = Authorization.AppPermissions.Type,
+                ClaimValue = Authorization.AppPermissionNames.CanReadDmsOperations
+            });
+            await db.SaveChangesAsync();
+            keyId = key.Id;
+            userId = user.Id;
+        }
+        using var challengeResponse = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/challenge", new { KeyId = keyId });
+        Assert.AreEqual(HttpStatusCode.OK, challengeResponse.StatusCode);
+        var challenge = JObject.Parse(await challengeResponse.Content.ReadAsStringAsync())["Data"]!;
+        var messagePath = Path.Combine(directory, prefix + "-message");
+        await File.WriteAllTextAsync(messagePath, challenge["Message"]!.ToString());
+        await RunAsync("-Y", "sign", "-n", challenge["Namespace"]!.ToString(), "-f", keyPath, messagePath);
+        using var sessionResponse = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/session",
+            new { ChallengeId = challenge["ChallengeId"]!.ToString(), Signature = await File.ReadAllTextAsync(messagePath + ".sig") });
+        Assert.AreEqual(HttpStatusCode.OK, sessionResponse.StatusCode);
+        var token = JObject.Parse(await sessionResponse.Content.ReadAsStringAsync())["Data"]!["AccessToken"]!.ToString();
+        Assert.StartsWith(SshAuthenticationService.TokenPrefix, token);
+        return (userId, keyId, token);
     }
 
     [TestMethod]
