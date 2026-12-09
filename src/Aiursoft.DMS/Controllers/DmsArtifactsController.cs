@@ -27,7 +27,7 @@ public abstract class DmsArtifactControllerBase : ControllerBase
     }
 }
 
-[Authorize(AuthenticationSchemes = DmsKeyAuthenticationHandler.SchemeName, Policy = "DmsHuman")]
+[Authorize(AuthenticationSchemes = LocalApiAuthenticationDefaults.HumanApiSchemes, Policy = "DmsHuman")]
 [Route("api/v1/dms/artifacts")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed partial class DmsArtifactsController(DmsArtifactStore store, AccessService access, TemplateDbContext db, DmsArtifactAccess artifacts) : DmsArtifactControllerBase
