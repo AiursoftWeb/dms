@@ -24,7 +24,6 @@ public sealed partial class BoxDeployStackWorkflow(
     private readonly record struct UpdateStatusSnapshot(string? State, string? Message, string? StartedAt, string? CompletedAt);
 
     private sealed record PreDeployServiceSnapshot(
-        long VersionIndex,
         UpdateStatusSnapshot UpdateStatus,
         HashSet<string> KnownProblemTaskIds);
 
@@ -158,7 +157,6 @@ public sealed partial class BoxDeployStackWorkflow(
             {
                 var id = service.GetProperty("ID").GetString();
                 if (string.IsNullOrEmpty(id)) continue;
-                var version = service.GetProperty("Version").GetProperty("Index").GetInt64();
                 var updateStatus = ReadUpdateStatus(service);
                 var tasks = await ReadServiceTasksAsync(http, id, token);
                 var knownProblemTaskIds = tasks
@@ -167,7 +165,7 @@ public sealed partial class BoxDeployStackWorkflow(
                     .Where(tid => !string.IsNullOrEmpty(tid))
                     .Cast<string>()
                     .ToHashSet(StringComparer.Ordinal);
-                snapshot[id] = new PreDeployServiceSnapshot(version, updateStatus, knownProblemTaskIds);
+                snapshot[id] = new PreDeployServiceSnapshot(updateStatus, knownProblemTaskIds);
             }
         }
         catch (OperationCanceledException)
@@ -192,7 +190,6 @@ public sealed partial class BoxDeployStackWorkflow(
         using var http = host.CreateDockerClient();
         var started = Stopwatch.StartNew();
         var deadline = DateTimeOffset.UtcNow.AddSeconds(timeoutSeconds);
-        BoxDeployStackServiceStatus[] lastStatuses = [];
 
         while (true)
         {
@@ -215,7 +212,6 @@ public sealed partial class BoxDeployStackWorkflow(
                 var id = service.GetProperty("ID").GetString()!;
                 var spec = service.GetProperty("Spec");
                 var name = spec.GetProperty("Name").GetString() ?? id;
-                var version = service.GetProperty("Version").GetProperty("Index").GetInt64();
                 var updateStatus = ReadUpdateStatus(service);
                 var tasks = await ReadServiceTasksAsync(http, id, token);
 
@@ -235,7 +231,6 @@ public sealed partial class BoxDeployStackWorkflow(
                 }
 
                 // Fail fast on any newly rejected or failed task created after pre-deploy snapshot.
-                string? recentTaskError = null;
                 foreach (var task in tasks)
                 {
                     var taskState = ReadTaskState(task);
@@ -243,7 +238,6 @@ public sealed partial class BoxDeployStackWorkflow(
                     var taskId = task.GetProperty("ID").GetString() ?? string.Empty;
                     if (baseline != null && baseline.KnownProblemTaskIds.Contains(taskId)) continue;
                     var err = ReadTaskError(task);
-                    recentTaskError = string.IsNullOrWhiteSpace(err) ? taskState : $"{taskState}: {err}";
                     throw new IOException($"Service '{name}' task '{taskId}' entered '{taskState}'{(string.IsNullOrWhiteSpace(err) ? string.Empty : $": {err}")}.");
                 }
 
@@ -254,14 +248,13 @@ public sealed partial class BoxDeployStackWorkflow(
                     updateStatus.Message,
                     evaluation.RunningTasks,
                     evaluation.DesiredReplicas,
-                    evaluation.Converged,
-                    recentTaskError));
+                    evaluation.Converged));
 
                 if (!evaluation.Converged)
                     allConverged = false;
             }
 
-            lastStatuses = currentStatuses.ToArray();
+            var lastStatuses = currentStatuses.ToArray();
 
             // Wait a brief settle window when Swarm has not yet emitted a fresh update transition so we do not
             // falsely declare convergence before Swarm begins scheduling replacement tasks.

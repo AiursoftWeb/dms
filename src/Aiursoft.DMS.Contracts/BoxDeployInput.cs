@@ -39,14 +39,15 @@ public sealed partial record BoxDeployStackInput(
     private static partial Regex StackName();
 }
 
+// ReSharper disable NotAccessedPositionalProperty.Global
 public sealed record BoxDeployStackServiceStatus(
     string Service,
     string? UpdateState,
     string? UpdateMessage,
     int RunningTasks,
     int DesiredReplicas,
-    bool Converged,
-    string? RecentTaskError = null);
+    bool Converged);
+// ReSharper restore NotAccessedPositionalProperty.Global
 
 public sealed record BoxDeployStackResult(
     string Repository,
