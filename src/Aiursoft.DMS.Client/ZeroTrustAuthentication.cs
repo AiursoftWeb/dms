@@ -33,24 +33,55 @@ internal sealed record ZeroTrustSession(string Endpoint, Guid KeyId, string Iden
 
 internal static class ZeroTrustAuthentication
 {
-    private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".DMS", "ssh-session.json");
+    private static readonly TimeSpan DefaultLockTimeout = TimeSpan.FromSeconds(120);
+    private static string SessionDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".DMS");
+    private static string FilePath => Path.Combine(SessionDirectory, "ssh-session.json");
+    private static string LockPath => Path.Combine(SessionDirectory, "ssh-session.lock");
+
+    internal static Task<DmsCredentials> ResolveAsync(string? endpoint, Guid? keyId, string? identity,
+        TextWriter error, bool forceLogin = false) =>
+        ResolveAsync(endpoint, keyId, identity, error, forceLogin, DefaultLockTimeout);
 
     internal static async Task<DmsCredentials> ResolveAsync(string? endpoint, Guid? keyId, string? identity,
-        TextWriter error, bool forceLogin = false)
+        TextWriter error, bool forceLogin, TimeSpan lockTimeout)
     {
-        var saved = Load();
-        endpoint = DmsCredentials.NormalizeEndpoint(endpoint ?? Environment.GetEnvironmentVariable("DMS_SERVER") ?? saved?.Endpoint ?? "https://dms.aiursoft.com/");
+        var initial = ResolveTarget(endpoint, keyId, identity, Load(), forceLogin);
+        if (initial.Reusable != null)
+            return new DmsCredentials(initial.Endpoint, initial.Reusable.AccessToken);
+
+        await using var renewalLock = await AcquireLockAsync(LockPath, lockTimeout);
+
+        // 持锁后重读缓存：若并发进程已完成续签，直接复用新会话，避免重复请求挑战触发服务端限流。
+        var target = ResolveTarget(endpoint, keyId, identity, Load(), forceLogin);
+        if (target.Reusable != null)
+            return new DmsCredentials(target.Endpoint, target.Reusable.AccessToken);
+
+        return await AuthenticateAndSaveAsync(target.Endpoint, target.Uri, target.KeyId, target.Identity, error);
+    }
+
+    private static (string Endpoint, Uri Uri, string Identity, Guid? KeyId, ZeroTrustSession? Reusable)
+        ResolveTarget(string? requestedEndpoint, Guid? requestedKeyId, string? requestedIdentity, ZeroTrustSession? saved, bool forceLogin)
+    {
+        var endpoint = DmsCredentials.NormalizeEndpoint(
+            requestedEndpoint ?? Environment.GetEnvironmentVariable("DMS_SERVER") ?? saved?.Endpoint ?? "https://dms.aiursoft.com/");
         var uri = new Uri(endpoint);
         if (uri.Scheme != "https" && !uri.IsLoopback)
             throw new ArgumentException("SSH authentication requires HTTPS, except for local loopback development.");
-        var sameEndpoint = saved?.Endpoint == endpoint;
-        identity = ExpandIdentity(identity ?? (sameEndpoint ? saved?.Identity : null) ?? "~/.ssh/id_ed25519");
+        var matched = saved is { } existing && existing.Endpoint == endpoint ? existing : null;
+        var identity = ExpandIdentity(requestedIdentity ?? matched?.Identity ?? "~/.ssh/id_ed25519");
         // 显式切换 identity 时不得沿用上一把密钥的登记 ID。
-        keyId ??= sameEndpoint && saved!.Identity == identity ? saved.KeyId : null;
+        var keyId = requestedKeyId ?? (matched?.Identity == identity ? matched.KeyId : null);
         if (keyId == Guid.Empty) throw new ArgumentException("--ssh-key-id must be a non-empty registration ID.");
-        if (!forceLogin && sameEndpoint && saved!.KeyId == keyId && saved.Identity == identity && saved.ExpiresAt > DateTimeOffset.UtcNow.AddSeconds(15))
-            return new DmsCredentials(endpoint, saved.AccessToken);
+        var reusable = !forceLogin && matched != null && matched.KeyId == keyId && matched.Identity == identity &&
+                       matched.ExpiresAt > DateTimeOffset.UtcNow.AddSeconds(15)
+            ? matched
+            : null;
+        return (endpoint, uri, identity, keyId, reusable);
+    }
 
+    private static async Task<DmsCredentials> AuthenticateAndSaveAsync(
+        string endpoint, Uri uri, Guid? keyId, string identity, TextWriter error)
+    {
         using var handler = new HttpClientHandler();
         handler.AllowAutoRedirect = false;
         handler.UseCookies = false;
@@ -88,6 +119,43 @@ internal static class ZeroTrustAuthentication
         await api.CurrentUserAsync();
         await SaveAsync(new ZeroTrustSession(endpoint, keyId.Value, identity, session.AccessToken, session.ExpiresAt));
         return new DmsCredentials(endpoint, session.AccessToken);
+    }
+
+    internal static async Task<FileStream> AcquireLockAsync(string lockPath, TimeSpan timeout)
+    {
+        EnsureDirectory(Path.GetDirectoryName(lockPath)!);
+        var deadline = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                var options = new FileStreamOptions
+                {
+                    Mode = FileMode.OpenOrCreate,
+                    Access = FileAccess.ReadWrite,
+                    Share = FileShare.None
+                };
+                if (!OperatingSystem.IsWindows())
+                    options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+                return new FileStream(lockPath, options);
+            }
+            catch (IOException exception) when (IsLockContention(exception))
+            {
+                if (deadline.Elapsed >= timeout)
+                    throw new ArgumentException("Timed out waiting for another DMS SSH login to complete. Retry the command.");
+                await Task.Delay(50);
+            }
+        }
+    }
+
+    private static bool IsLockContention(IOException exception) => OperatingSystem.IsWindows()
+        ? exception.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021)
+        : exception.HResult is 11 or 35;
+
+    private static void EnsureDirectory(string directory)
+    {
+        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(directory);
+        else Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
     private static string ExpandIdentity(string path)
@@ -155,9 +223,8 @@ internal static class ZeroTrustAuthentication
 
     private static async Task SaveAsync(ZeroTrustSession session)
     {
-        var directory = Path.GetDirectoryName(FilePath)!;
-        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(directory);
-        else Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        var directory = SessionDirectory;
+        EnsureDirectory(directory);
         var temporary = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
