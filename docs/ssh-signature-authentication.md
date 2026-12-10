@@ -78,7 +78,7 @@ Responses are not cached. Anonymous authentication requests are limited to 12 pe
 
 Session tokens use the `dmss_` prefix. The database stores only token hashes. Sessions are bound to the user, registered key, configured Controller audience, account security stamp and expiry. Authentication rechecks account lockout, key revocation and session revocation. Existing RBAC and Lockbox checks continue to determine authorization.
 
-Only APIs using `HumanApiSchemes` (including `/api/v1/dms` and `/api/v1/dms/artifacts`) accept these sessions. Secret endpoints restricted to DmsKey (such as box-secrets and database-secrets) retain that restriction. Approval-update long polling revalidates the session before querying and when returning after a timeout.
+All human DMS API controllers using `HumanApiSchemes` (`/api/v1/dms`, `/api/v1/dms/artifacts`, `/api/v1/dms/box-secrets` and `/api/v1/dms/database-secrets`) accept these sessions. Secret endpoints continue to require HTTPS, existing RBAC permissions and independent approval where applicable. Agent-only endpoints remain restricted to `DmsKey`. Approval-update long polling revalidates the session before querying and when returning after a timeout.
 
 A session token remains a Bearer credential: anyone who obtains it may be able to use it until it expires or is invalidated. Use HTTPS and keep tokens out of logs, tickets and chat. Non-development environments reject HTTP requests to the signature authentication endpoints.
 
