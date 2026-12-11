@@ -321,6 +321,115 @@ public class CliLoginTests : TestBase
         StringAssert.Contains(unreachable.Error, "Cannot reach the Controller. Check the endpoint and network connection.");
     }
 
+    [TestMethod]
+    public async Task ConcurrentZeroTrustRenewalsCoalesceThroughLocalFileLock()
+    {
+        var apiKey = await CreateKeyAsync();
+        var identity = Path.Combine(_home, "concurrent-identity");
+        var start = new ProcessStartInfo("ssh-keygen") { RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var value in new[] { "-q", "-t", "ed25519", "-N", "", "-f", identity }) start.ArgumentList.Add(value);
+        using (var keygen = Process.Start(start)!)
+        {
+            await keygen.WaitForExitAsync();
+            Assert.AreEqual(0, keygen.ExitCode, await keygen.StandardError.ReadToEndAsync());
+        }
+
+        Guid keyId;
+        var audience = new UriBuilder(Http.BaseAddress!) { Scheme = "https", Port = Http.BaseAddress!.Port }.Uri.AbsoluteUri;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var monitor = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Configuration.SshAuthenticationOptions>>();
+            monitor.CurrentValue.Audience = audience;
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            var ownerId = db.PersonalApiKeys.Single(key => key.KeyHash == DmsKeyAuthenticationHandler.Hash(apiKey)).UserId;
+            var parsed = Contracts.SshPublicKey.Parse(await File.ReadAllTextAsync(identity + ".pub"));
+            var key = new PersonalSshKey
+            {
+                UserId = ownerId,
+                Name = "Concurrent SSH",
+                Slot = 1,
+                VerifiedAt = DateTime.UtcNow,
+                PublicKey = parsed.Key,
+                Fingerprint = parsed.Fingerprint
+            };
+            db.PersonalSshKeys.Add(key);
+            await db.SaveChangesAsync();
+            keyId = key.Id;
+        }
+
+        var endpoint = Http.BaseAddress!.ToString();
+
+        // 1. Seed an expired cached session and launch 6 concurrent CLI processes (exceeding both
+        //    the server's 4-concurrent ssh-auth limit and 5-unexpired-challenge limit).
+        var dmsDir = Path.Combine(_home, ".DMS");
+        Directory.CreateDirectory(dmsDir);
+        var sessionPath = Path.Combine(dmsDir, "ssh-session.json");
+        var expiredToken = "dmss_" + new string('0', 64);
+        await File.WriteAllTextAsync(sessionPath, JsonSerializer.Serialize(new
+        {
+            Endpoint = endpoint.TrimEnd('/'),
+            KeyId = keyId,
+            Identity = identity,
+            AccessToken = expiredToken,
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1)
+        }));
+
+        var expiredRenewalResults = await Task.WhenAll(
+            Enumerable.Range(0, 6).Select(_ => RunAsync(["access", "whoami", "--zero-trust"])));
+
+        foreach (var result in expiredRenewalResults)
+        {
+            Assert.AreEqual(0, result.Code, result.Error);
+            StringAssert.Contains(result.Output, "login-");
+        }
+
+        var lockPath = Path.Combine(dmsDir, "ssh-session.lock");
+        Assert.IsTrue(File.Exists(lockPath));
+        if (!OperatingSystem.IsWindows())
+            Assert.AreEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(lockPath));
+
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            Assert.AreEqual(1, db.SshAuthenticationChallenges.Count(c => c.KeyId == keyId));
+            Assert.AreEqual(1, db.SshAuthenticationSessions.Count(s => s.KeyId == keyId));
+        }
+
+        // 2. Remove the cached session and launch 6 concurrent cold-start processes without --ssh-key-id.
+        File.Delete(sessionPath);
+        var coldStartResults = await Task.WhenAll(
+            Enumerable.Range(0, 6).Select(_ => RunAsync(["access", "whoami", "--zero-trust", "--dms-server-endpoint", endpoint, "--identity", identity])));
+
+        foreach (var result in coldStartResults)
+        {
+            Assert.AreEqual(0, result.Code, result.Error);
+            StringAssert.Contains(result.Output, "login-");
+        }
+
+        using (var scope = Server.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+            Assert.AreEqual(2, db.SshAuthenticationChallenges.Count(c => c.KeyId == keyId));
+            Assert.AreEqual(2, db.SshAuthenticationSessions.Count(s => s.KeyId == keyId));
+        }
+    }
+
+    [TestMethod]
+    public async Task RenewalLockTimesOutCleanlyWhenHeldAndSucceedsAfterRelease()
+    {
+        var lockPath = Path.Combine(_home, ".DMS", "timeout-test.lock");
+        await using (var held = await Client.ZeroTrustAuthentication.AcquireLockAsync(lockPath, TimeSpan.FromSeconds(5)))
+        {
+            var error = await Assert.ThrowsAsync<ArgumentException>(() =>
+                Client.ZeroTrustAuthentication.AcquireLockAsync(lockPath, TimeSpan.FromMilliseconds(150)));
+            StringAssert.Contains(error.Message, "Timed out waiting for another DMS SSH login");
+            Assert.IsNotNull(held);
+        }
+
+        await using var reacquired = await Client.ZeroTrustAuthentication.AcquireLockAsync(lockPath, TimeSpan.FromSeconds(5));
+        Assert.IsNotNull(reacquired);
+    }
+
     [TestCleanup]
     public override async Task CleanServer()
     {

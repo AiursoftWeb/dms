@@ -1,10 +1,13 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using Aiursoft.AiurProtocol.Models;
+using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Entities;
 using Aiursoft.DMS.SDK;
 using Aiursoft.DMS.Services.Authentication;
+using Aiursoft.DMS.Services.Dms;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json.Linq;
 
@@ -60,8 +63,6 @@ public sealed class SshAuthenticationApiTests : TestBase
             using var whoami = await Http.GetAsync("/api/v1/dms/access/identity");
             Assert.AreEqual(HttpStatusCode.OK, whoami.StatusCode);
             Assert.AreEqual(userId, JObject.Parse(await whoami.Content.ReadAsStringAsync())["Data"]!["Id"]!.ToString());
-            using var secret = await Http.PostAsJsonAsync("/api/v1/dms/box-secrets/set", new { });
-            Assert.AreEqual(HttpStatusCode.Unauthorized, secret.StatusCode);
             using var replay = await Http.PostAsJsonAsync("/api/v1/dms/auth/ssh/session", exchange);
             Assert.AreEqual(HttpStatusCode.Unauthorized, replay.StatusCode);
             var replayEnvelope = JObject.Parse(await replay.Content.ReadAsStringAsync());
@@ -157,7 +158,7 @@ public sealed class SshAuthenticationApiTests : TestBase
     }
 
     [TestMethod]
-    public async Task SshSessionCoversUploadStatusAndSecretEndpointsRemainDmsKeyOnly()
+    public async Task SshSessionCoversArtifactUploadStatusAndRejectsAgentKeys()
     {
         var directory = Directory.CreateTempSubdirectory("dms-auth-endpoints-");
         try
@@ -165,7 +166,7 @@ public sealed class SshAuthenticationApiTests : TestBase
             var owner = await CreateSshSessionAsync(directory.FullName, "owner", "ssh-endpoints-owner-" + Guid.NewGuid().ToString("N"));
             var bytes = "upload-status-check"u8.ToArray();
             var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
-            var reference = new Contracts.ArtifactReference(Guid.NewGuid(), hash, bytes.Length, "file", "status.txt");
+            var reference = new ArtifactReference(Guid.NewGuid(), hash, bytes.Length, "file", "status.txt");
 
             Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", owner.Token);
 
@@ -178,18 +179,6 @@ public sealed class SshAuthenticationApiTests : TestBase
                 Assert.AreEqual(HttpStatusCode.OK, append.StatusCode);
             using (var complete = await Http.PostAsync($"/api/v1/dms/artifacts/uploads/{reference.Id:D}/complete", new ByteArrayContent([])))
                 Assert.AreEqual(HttpStatusCode.OK, complete.StatusCode);
-
-            // Secret-only human controllers must continue rejecting SSH sessions with 401 Unauthorized.
-            foreach (var secretRoute in new[]
-                     {
-                         "/api/v1/dms/box-secrets/set",
-                         $"/api/v1/dms/box-secrets/{Guid.NewGuid():D}/reveal",
-                         "/api/v1/dms/database-secrets/upsert"
-                     })
-            {
-                using var rejected = await Http.PostAsJsonAsync(secretRoute, new { });
-                Assert.AreEqual(HttpStatusCode.Unauthorized, rejected.StatusCode, $"Expected 401 for SSH session on {secretRoute}.");
-            }
 
             // Agent keys must not satisfy DmsHuman on /api/v1/dms/artifacts.
             var agentKey = DmsKeyAuthenticationHandler.CreateKey(machine: true);
@@ -208,6 +197,228 @@ public sealed class SshAuthenticationApiTests : TestBase
             Assert.AreEqual(HttpStatusCode.Forbidden, agentRejected.StatusCode);
         }
         finally { directory.Delete(true); }
+    }
+
+    [TestMethod]
+    public async Task SshSessionAuthenticatesBoxAndDatabaseSecretsOverHttpsAndEnforcesGuardrails()
+    {
+        var directory = Directory.CreateTempSubdirectory("dms-auth-secrets-");
+        try
+        {
+            var owner = await CreateSshSessionAsync(directory.FullName, "secret-owner", "ssh-secret-owner-" + Guid.NewGuid().ToString("N"));
+            var agentKey = DmsKeyAuthenticationHandler.CreateKey(machine: true);
+            Guid targetId;
+            Guid revealBoxId;
+            const string boxSetValue = "ssh-session-box-set-value-1";
+            const string boxRevealValue = "ssh-session-box-reveal-value-2";
+            const string dbSecretValue = "ssh-session-db-secret-value-3";
+
+            using (var scope = Server!.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+                var workflows = scope.ServiceProvider.GetRequiredService<WorkflowService>();
+                var approver = new User { UserName = "ssh-secret-approver-" + Guid.NewGuid().ToString("N"), DisplayName = "Approver" };
+                var target = new Machine { Name = "ssh-secret-target-" + Guid.NewGuid().ToString("N"), KeyHash = DmsKeyAuthenticationHandler.Hash(agentKey) };
+                db.Users.Add(approver);
+                db.Machines.Add(target);
+                DmsTestPermissions.Risk(db, owner.UserId, RiskLevel.High, request: true, automatic: true);
+                DmsTestPermissions.Risk(db, owner.UserId, RiskLevel.VeryHigh, request: true, automatic: true);
+                DmsTestPermissions.Risk(db, approver.Id, RiskLevel.VeryHigh, approve: true);
+                await db.SaveChangesAsync();
+                targetId = target.Id;
+
+                // Prepare an independently approved box secret reveal request for the SSH-authenticated owner.
+                var revealBox = await workflows.SubmitAsync(owner.UserId,
+                    MachineWorkflows.BoxGetSecretRaw.Request(new BoxSecretInput("CLOUDFLARE_API_TOKEN"), "SSH reveal test", [target.Id]));
+                revealBox = await workflows.DecideAsync(approver.Id, revealBox.Id, approve: true, "Approved for SSH reveal");
+                var revealTask = new WorkflowRun
+                {
+                    ParentId = revealBox.WorkflowId,
+                    RootId = revealBox.WorkflowId!.Value,
+                    LockboxId = revealBox.Id,
+                    MachineId = target.Id,
+                    IsMachineTask = true,
+                    Definition = revealBox.Definition,
+                    Version = revealBox.Version,
+                    State = RunState.Running,
+                    Input = JsonSerializer.Deserialize<OperationRequest>(revealBox.Parameters)!.Input
+                };
+                db.WorkflowRuns.Add(revealTask);
+                await db.SaveChangesAsync();
+
+                using var published = await PostSecretAsync($"/api/agent/box-secrets/{revealTask.Id:D}/publish-raw", agentKey, new BoxSecretValue(boxRevealValue));
+                Assert.AreEqual(HttpStatusCode.NoContent, published.StatusCode);
+
+                revealTask.State = RunState.Succeeded;
+                var revealRoot = await db.WorkflowRuns.SingleAsync(r => r.Id == revealTask.RootId);
+                revealRoot.State = RunState.Succeeded;
+                await db.SaveChangesAsync();
+                revealBoxId = revealBox.Id;
+            }
+
+            // 1. Box secret set succeeds over HTTPS with an SSH session and links the SSH session in audit.
+            var boxSubmission = new BoxSecretSubmission(targetId, "SSH set secret", BoxSetSecretInput.Create("SSH_TEST_SECRET", "2027-06-01", "SSH session test"), boxSetValue);
+            using (var insecureSet = await PostSecretAsync("/api/v1/dms/box-secrets/set", owner.Token, boxSubmission, secure: false))
+                Assert.AreEqual(HttpStatusCode.Forbidden, insecureSet.StatusCode);
+            using (var agentSet = await PostSecretAsync("/api/v1/dms/box-secrets/set", agentKey, boxSubmission))
+                Assert.AreEqual(HttpStatusCode.Forbidden, agentSet.StatusCode);
+
+            Guid setBoxId;
+            using (var setResponse = await PostSecretAsync("/api/v1/dms/box-secrets/set", owner.Token, boxSubmission))
+            {
+                Assert.AreEqual(HttpStatusCode.OK, setResponse.StatusCode);
+                var data = JObject.Parse(await setResponse.Content.ReadAsStringAsync())["Data"]!;
+                Assert.IsTrue(LockboxId.TryParse(data["LockboxId"]!.ToString(), out var parsed));
+                setBoxId = parsed.Value;
+            }
+
+            using (var scope = Server!.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+                var box = await db.Lockboxes.SingleAsync(b => b.Id == setBoxId);
+                Assert.IsFalse(box.Parameters.Contains(boxSetValue, StringComparison.Ordinal));
+                var submitAudit = await db.AuditEvents.SingleAsync(a => a.Action == "lockbox.submit" && a.ResourceId == setBoxId);
+                StringAssert.Contains(submitAudit.Detail, "SshSignature");
+                StringAssert.Contains(submitAudit.Detail, "AuthenticationEventId");
+
+                var setTask = new WorkflowRun
+                {
+                    ParentId = box.WorkflowId,
+                    RootId = box.WorkflowId!.Value,
+                    LockboxId = box.Id,
+                    MachineId = targetId,
+                    IsMachineTask = true,
+                    Definition = box.Definition,
+                    Version = box.Version,
+                    State = RunState.Running,
+                    Input = JsonSerializer.Deserialize<OperationRequest>(box.Parameters)!.Input
+                };
+                db.WorkflowRuns.Add(setTask);
+                await db.SaveChangesAsync();
+
+                using var taken = await PostSecretAsync($"/api/agent/box-secrets/{setTask.Id:D}/take-set", agentKey);
+                Assert.AreEqual(HttpStatusCode.OK, taken.StatusCode);
+                Assert.AreEqual(new BoxSecretValue(boxSetValue), await taken.Content.ReadFromJsonAsync<BoxSecretValue>());
+            }
+
+            // 2. Box secret reveal succeeds once over HTTPS with an SSH session and links the SSH session in audit.
+            var revealPath = $"/api/v1/dms/box-secrets/{revealBoxId:D}/reveal";
+            using (var insecureReveal = await PostSecretAsync(revealPath, owner.Token, secure: false))
+                Assert.AreEqual(HttpStatusCode.Forbidden, insecureReveal.StatusCode);
+            using (var agentReveal = await PostSecretAsync(revealPath, agentKey))
+                Assert.AreEqual(HttpStatusCode.Forbidden, agentReveal.StatusCode);
+            using (var revealed = await PostSecretAsync(revealPath, owner.Token))
+            {
+                Assert.AreEqual(HttpStatusCode.OK, revealed.StatusCode);
+                var data = JObject.Parse(await revealed.Content.ReadAsStringAsync())["Data"]!;
+                Assert.AreEqual(boxRevealValue, data["Value"]!.ToString());
+            }
+            using (var replayed = await PostSecretAsync(revealPath, owner.Token))
+                Assert.AreEqual(HttpStatusCode.Gone, replayed.StatusCode);
+
+            using (var scope = Server!.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+                var revealAudit = await db.AuditEvents.SingleAsync(a => a.Action == "box.secret.reveal" && a.ResourceId == revealBoxId);
+                StringAssert.Contains(revealAudit.Detail, "CLOUDFLARE_API_TOKEN");
+                StringAssert.Contains(revealAudit.Detail, "SshSignature");
+                StringAssert.Contains(revealAudit.Detail, "AuthenticationEventId");
+            }
+
+            // 3. Database secret upsert succeeds over HTTPS with an SSH session and links the SSH session in audit.
+            var upsertInput = new DatabaseUpsertInput(
+                null,
+                "appdb",
+                "Settings",
+                ["CfgKey"],
+                new Dictionary<string, JsonElement>
+                {
+                    ["CfgKey"] = JsonSerializer.SerializeToElement("ZeroTrustApi"),
+                    ["Enabled"] = JsonSerializer.SerializeToElement(true)
+                },
+                SecretColumns: ["ApiKey"],
+                Container: new string('a', 64));
+            var dbSubmission = new DatabaseUpsertSubmission(
+                targetId,
+                "SSH database secret upsert",
+                OperationsWorkflows.DatabaseUpsert.Serialize(upsertInput),
+                new Dictionary<string, string> { ["ApiKey"] = dbSecretValue });
+
+            using (var insecureDb = await PostSecretAsync("/api/v1/dms/database-secrets/upsert", owner.Token, dbSubmission, secure: false))
+                Assert.AreEqual(HttpStatusCode.Forbidden, insecureDb.StatusCode);
+            using (var agentDb = await PostSecretAsync("/api/v1/dms/database-secrets/upsert", agentKey, dbSubmission))
+                Assert.AreEqual(HttpStatusCode.Forbidden, agentDb.StatusCode);
+
+            Guid dbBoxId;
+            using (var dbResponse = await PostSecretAsync("/api/v1/dms/database-secrets/upsert", owner.Token, dbSubmission))
+            {
+                Assert.AreEqual(HttpStatusCode.OK, dbResponse.StatusCode);
+                var data = JObject.Parse(await dbResponse.Content.ReadAsStringAsync())["Data"]!;
+                Assert.IsTrue(LockboxId.TryParse(data["LockboxId"]!.ToString(), out var parsed));
+                dbBoxId = parsed.Value;
+            }
+
+            using (var scope = Server!.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+                var box = await db.Lockboxes.SingleAsync(b => b.Id == dbBoxId);
+                Assert.IsFalse(box.Parameters.Contains(dbSecretValue, StringComparison.Ordinal));
+                var submitAudit = await db.AuditEvents.SingleAsync(a => a.Action == "lockbox.submit" && a.ResourceId == dbBoxId);
+                StringAssert.Contains(submitAudit.Detail, "SshSignature");
+                StringAssert.Contains(submitAudit.Detail, "AuthenticationEventId");
+
+                var dbTask = new WorkflowRun
+                {
+                    ParentId = box.WorkflowId,
+                    RootId = box.WorkflowId!.Value,
+                    LockboxId = box.Id,
+                    MachineId = targetId,
+                    IsMachineTask = true,
+                    Definition = box.Definition,
+                    Version = box.Version,
+                    State = RunState.Running,
+                    Input = JsonSerializer.Deserialize<OperationRequest>(box.Parameters)!.Input
+                };
+                db.WorkflowRuns.Add(dbTask);
+                await db.SaveChangesAsync();
+
+                using var taken = await PostSecretAsync($"/api/agent/database-secrets/{dbTask.Id:D}/take", agentKey);
+                Assert.AreEqual(HttpStatusCode.OK, taken.StatusCode);
+                var payload = await taken.Content.ReadFromJsonAsync<DatabaseUpsertSecretsPayload>();
+                Assert.IsNotNull(payload);
+                Assert.AreEqual(dbSecretValue, payload.Secrets["ApiKey"]);
+            }
+
+            // 4. Revoking the SSH key immediately invalidates secret endpoints for the session token.
+            using (var scope = Server!.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+                var key = await db.PersonalSshKeys.SingleAsync(k => k.Id == owner.KeyId);
+                key.RevokedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync();
+            }
+
+            foreach (var secretRoute in new[]
+                     {
+                         "/api/v1/dms/box-secrets/set",
+                         revealPath,
+                         "/api/v1/dms/database-secrets/upsert"
+                     })
+            {
+                using var revoked = await PostSecretAsync(secretRoute, owner.Token, new { });
+                Assert.AreEqual(HttpStatusCode.Unauthorized, revoked.StatusCode, $"Expected 401 after key revocation on {secretRoute}.");
+            }
+        }
+        finally { directory.Delete(true); }
+    }
+
+    private async Task<HttpResponseMessage> PostSecretAsync(string path, string token, object? value = null, bool secure = true)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (secure) request.Headers.Add("X-Forwarded-Proto", "https");
+        if (value != null) request.Content = JsonContent.Create(value);
+        return await Http.SendAsync(request);
     }
 
     private async Task<(string UserId, Guid KeyId, string Token)> CreateSshSessionAsync(string directory, string prefix, string userName)
@@ -270,7 +481,7 @@ public sealed class SshAuthenticationApiTests : TestBase
     public async Task PublicKeyLookupRequiresUniqueVerifiedRegistrationAndDoesNotRevealAccounts()
     {
         const string publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHpyp+C8Ia2B6RVM1UCr5HG+EtGR2xz5OF05P9kPz84D";
-        var canonical = Contracts.SshPublicKey.Parse(publicKey);
+        var canonical = SshPublicKey.Parse(publicKey);
         Guid keyId;
         Guid duplicateId;
         using (var scope = Server!.Services.CreateScope())

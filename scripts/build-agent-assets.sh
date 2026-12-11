@@ -28,7 +28,7 @@ for runtime in linux-x64 linux-arm64; do
     # The independent native helper can migrate an existing service and survives stopping its Agent.
     dotnet publish "$repository/src/Aiursoft.DMS.Agent/Aiursoft.DMS.Agent.csproj" \
         --configuration Release --runtime "$runtime" --self-contained true \
-        -p:UseAppHost=true -p:RuntimeFrameworkVersion=10.0.15 \
+        -p:UseAppHost=true -p:RuntimeFrameworkVersion=10.0.16 \
         -p:PackAsTool=false -p:GeneratePackageOnBuild=false \
         --output "$temporary/$runtime" "${source_args[@]}"
     cp "$output/agent.nupkg" "$temporary/$runtime/agent.nupkg"

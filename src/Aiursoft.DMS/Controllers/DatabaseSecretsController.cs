@@ -11,7 +11,7 @@ using EFCoreSecondLevelCacheInterceptor;
 
 namespace Aiursoft.DMS.Controllers;
 
-[Authorize(AuthenticationSchemes = DmsKeyAuthenticationHandler.SchemeName, Policy = "DmsHuman")]
+[Authorize(AuthenticationSchemes = LocalApiAuthenticationDefaults.HumanApiSchemes, Policy = "DmsHuman")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("api/v1/dms/database-secrets")]
 public sealed class DatabaseSecretsController(WorkflowService workflows) : ControllerBase

@@ -17,7 +17,7 @@ namespace Aiursoft.DMS.Tests;
 public sealed class ZeroTrustGuardrailTests
 {
     [TestMethod]
-    public void HumanDmsApiControllersMustAcceptHumanApiSchemesUnlessExplicitlySecretOnly()
+    public void EveryHumanDmsApiControllerMustAcceptHumanApiSchemes()
     {
         var schemes = LocalApiAuthenticationDefaults.HumanApiSchemes
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -25,19 +25,12 @@ public sealed class ZeroTrustGuardrailTests
         Assert.Contains(DmsKeyAuthenticationHandler.SchemeName, schemes);
         Assert.Contains(SshAuthenticationService.Scheme, schemes);
 
-        // Secret controllers intentionally remain DmsKey-only; any other DmsHuman API controller must accept HumanApiSchemes.
-        var secretOnlyControllers = new HashSet<string>(StringComparer.Ordinal)
-        {
-            nameof(BoxSecretsController),
-            nameof(DatabaseSecretsController)
-        };
         var anonymousDmsApiControllers = new HashSet<string>(StringComparer.Ordinal)
         {
             nameof(SshAuthenticationController)
         };
 
         var verifiedHumanSchemeControllers = new HashSet<string>(StringComparer.Ordinal);
-        var verifiedSecretOnlyControllers = new HashSet<string>(StringComparer.Ordinal);
 
         var controllers = typeof(Startup).Assembly
             .GetTypes()
@@ -70,26 +63,16 @@ public sealed class ZeroTrustGuardrailTests
 
             foreach (var authorize in humanAuthorize)
             {
-                if (secretOnlyControllers.Contains(controller.Name))
-                {
-                    Assert.AreEqual(DmsKeyAuthenticationHandler.SchemeName, authorize.AuthenticationSchemes,
-                        $"Secret controller {controller.Name} must remain restricted to {DmsKeyAuthenticationHandler.SchemeName}.");
-                    verifiedSecretOnlyControllers.Add(controller.Name);
-                }
-                else
-                {
-                    Assert.AreEqual(LocalApiAuthenticationDefaults.HumanApiSchemes, authorize.AuthenticationSchemes,
-                        $"Human API controller {controller.Name} must use LocalApiAuthenticationDefaults.HumanApiSchemes so --zero-trust SSH sessions work. " +
-                        "If it intentionally handles raw secrets and must remain DmsKey-only, add it explicitly to secretOnlyControllers and add a 401 SSH-session integration test.");
-                    verifiedHumanSchemeControllers.Add(controller.Name);
-                }
+                Assert.AreEqual(LocalApiAuthenticationDefaults.HumanApiSchemes, authorize.AuthenticationSchemes,
+                    $"Human API controller {controller.Name} must use LocalApiAuthenticationDefaults.HumanApiSchemes so --zero-trust SSH sessions work.");
+                verifiedHumanSchemeControllers.Add(controller.Name);
             }
         }
 
-        Assert.IsTrue(secretOnlyControllers.SetEquals(verifiedSecretOnlyControllers),
-            "Secret-only controller allowlist must exactly match existing DmsKey-only DmsHuman controllers.");
         Assert.Contains(nameof(DmsApiController), verifiedHumanSchemeControllers);
         Assert.Contains(nameof(DmsArtifactsController), verifiedHumanSchemeControllers);
+        Assert.Contains(nameof(BoxSecretsController), verifiedHumanSchemeControllers);
+        Assert.Contains(nameof(DatabaseSecretsController), verifiedHumanSchemeControllers);
     }
 
     [TestMethod]
@@ -115,6 +98,8 @@ public sealed class ZeroTrustGuardrailTests
         }
 
         Assert.Contains(nameof(AgentArtifactsController), agentControllers);
+        Assert.Contains(nameof(AgentBoxSecretsController), agentControllers);
+        Assert.Contains(nameof(AgentDatabaseSecretsController), agentControllers);
         Assert.Contains(nameof(AgentChannelController), agentControllers);
     }
 
