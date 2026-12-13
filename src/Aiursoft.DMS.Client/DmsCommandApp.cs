@@ -259,6 +259,7 @@ public static partial class DmsCommandApp
                 new DatabaseUpsertCommand(),
                 NewDatabaseDiagnosticsCommand()
             ]),
+            CleanTrafficCommands(),
             ClickHouseCommands(),
             MailcowCommands(),
             new Group("networking", "Inspect interfaces, routes, firewall rules, and connectivity.",

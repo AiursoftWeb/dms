@@ -251,6 +251,25 @@ public class OperationsApprovalTests : TestBase
         yield return (OperationsWorkflows.MailcowFolderRule,
             new MailcowFolderRuleInput("user@example.com", "INBOX/Lockbox", SubjectContains: ["[DMS Lockbox]"]),
             RiskLevel.Medium, "machine mailcow folder-rule");
+        yield return (OperationsWorkflows.CleanTrafficStatus, new EmptyInput(), RiskLevel.Low,
+            "machine clean-traffic status");
+        yield return (OperationsWorkflows.CleanTrafficList,
+            new CleanTrafficListInput("v6", "2001:db8::1", "manual", 50), RiskLevel.Low,
+            "machine clean-traffic list");
+        yield return (OperationsWorkflows.CleanTrafficTest,
+            new CleanTrafficTestInput("2001:db8::1"), RiskLevel.Low,
+            "machine clean-traffic test");
+        yield return (OperationsWorkflows.CleanTrafficBan,
+            new CleanTrafficBanInput("2001:db8::/64", "88e98341", KillExisting: true), RiskLevel.Medium,
+            "machine clean-traffic ban");
+        yield return (OperationsWorkflows.CleanTrafficUnban,
+            new CleanTrafficUnbanInput("2001:db8::/64"), RiskLevel.High,
+            "machine clean-traffic unban");
+        yield return (OperationsWorkflows.CleanTrafficRefresh, new EmptyInput(), RiskLevel.Medium,
+            "machine clean-traffic refresh");
+        yield return (OperationsWorkflows.CleanTrafficFlush,
+            new CleanTrafficFlushInput("all", "all"), RiskLevel.High,
+            "machine clean-traffic flush");
     }
 
     [TestMethod]
@@ -274,6 +293,46 @@ public class OperationsApprovalTests : TestBase
         var box = await service.SubmitAsync(user.Id, smi);
         Assert.AreEqual(RiskLevel.Safe, box.Risk);
         Assert.AreEqual(DecisionState.Pending, box.Decision);
+    }
+
+    [TestMethod]
+    public async Task CleanTrafficUnbanAndFlushRequireHighRiskAndFlushIsSingleMachineOnly()
+    {
+        using var scope = Server!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+        var user = new User { UserName = "ct-" + Guid.NewGuid().ToString("N"), DisplayName = "Clean Traffic Operator" };
+        var machine = new Machine { Name = "Edge fixture", KeyHash = "fixture" };
+        db.Users.Add(user);
+        db.Machines.Add(machine);
+        DmsTestPermissions.Risk(db, user.Id, RiskLevel.Medium, request: true);
+        await db.SaveChangesAsync();
+
+        var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
+
+        var ban = OperationsWorkflows.CleanTrafficBan.Request(
+            new CleanTrafficBanInput("2001:db8::/64", "88e98341"), "Block confirmed abuser", [machine.Id]);
+        var banBox = await service.SubmitAsync(user.Id, ban);
+        Assert.AreEqual(RiskLevel.Medium, banBox.Risk);
+        Assert.AreEqual(DecisionState.Pending, banBox.Decision);
+
+        var unban = OperationsWorkflows.CleanTrafficUnban.Request(
+            new CleanTrafficUnbanInput("2001:db8::/64"), "Remove block", [machine.Id]);
+        var unbanDenied = await Assert.ThrowsAsync<DmsException>(() => service.SubmitAsync(user.Id, unban));
+        Assert.AreEqual(403, unbanDenied.StatusCode);
+
+        var flush = OperationsWorkflows.CleanTrafficFlush.Request(
+            new CleanTrafficFlushInput("all", "all"), "Flush sets", [machine.Id]);
+        var flushDenied = await Assert.ThrowsAsync<DmsException>(() => service.SubmitAsync(user.Id, flush));
+        Assert.AreEqual(403, flushDenied.StatusCode);
+
+        DmsTestPermissions.Risk(db, user.Id, RiskLevel.High, request: true);
+        await db.SaveChangesAsync();
+
+        var flushMulti = OperationsWorkflows.CleanTrafficFlush.Request(
+            new CleanTrafficFlushInput("all", "all"), "Flush everywhere", allMachines: true);
+        var scopeRejected = await Assert.ThrowsAsync<DmsException>(() => service.SubmitAsync(user.Id, flushMulti));
+        Assert.AreEqual(400, scopeRejected.StatusCode);
+        Assert.AreEqual("This workflow requires a single machine.", scopeRejected.Message);
     }
 
     [TestMethod]
@@ -308,8 +367,8 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("2", OperationsWorkflows.LayoutBcacheInfo.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheTune.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheFlush.Version);
-        Assert.HasCount(116, cases);
-        Assert.AreEqual(116, cases.Select(c => c.Definition.Name).Distinct().Count());
+        Assert.HasCount(123, cases);
+        Assert.AreEqual(123, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
         var allMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", allMachines: true);
         var multipleMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", [machine.Id, Guid.NewGuid()]);

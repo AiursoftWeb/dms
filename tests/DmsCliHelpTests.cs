@@ -32,6 +32,7 @@ public class DmsCliHelpTests
     [DataRow("lockbox", "eligible approvers")]
     [DataRow("machine filesystem", "Permanently remove")]
     [DataRow("machine box", "set-git-ssh-identity")]
+    [DataRow("machine clean-traffic", "established sockets")]
     [DataRow("machine mailcow", "mark-as-junk")]
     [DataRow("machine swarm service", "Scale a replicated Swarm service to zero")]
     public async Task NavigationShowsHelpWithoutRequiringASubcommand(string path, string description)
@@ -138,6 +139,14 @@ public class DmsCliHelpTests
     [DataRow("machine mailcow mark-as-junk", "INBOX/From annoying person")]
     [DataRow("machine mailcow unmark-junk", "--move-back")]
     [DataRow("machine mailcow folder-rule", "--subject-contains")]
+    [DataRow("machine clean-traffic status", "ledger drift")]
+    [DataRow("machine clean-traffic list", "--contains")]
+    [DataRow("machine clean-traffic test", "--ip")]
+    [DataRow("machine clean-traffic ban", "--kill-existing")]
+    [DataRow("machine clean-traffic ban", "--incident")]
+    [DataRow("machine clean-traffic unban", "--cidr")]
+    [DataRow("machine clean-traffic refresh", "auto-blacklist-update")]
+    [DataRow("machine clean-traffic flush", "--confirm")]
     public async Task HelpLetsUsersFindDirectoryAndArtifactCommands(string path, string guidance)
     {
         var args = path.Split(' ', StringSplitOptions.RemoveEmptyEntries);

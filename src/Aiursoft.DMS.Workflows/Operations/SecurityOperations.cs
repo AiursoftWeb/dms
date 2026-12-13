@@ -1,10 +1,9 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Aiursoft.DMS.Contracts;
 
 namespace Aiursoft.DMS.Workflows.Operations;
 
-public static partial class SecurityOperations
+public static class SecurityOperations
 {
     public static async Task<OperationResult> SecureBootAsync(MachineWorkflowContext context, EmptyInput input, AgentEnvironment agent, CancellationToken token)
     {
@@ -74,45 +73,22 @@ public static partial class SecurityOperations
     }
     public static async Task<OperationResult> CleanTrafficStatusAsync(MachineWorkflowContext context, EmptyInput input, AgentEnvironment agent, CancellationToken token)
     {
-        var host = OperationOutput.Host(agent);
-        var installed = host.Exists("/etc/ufw/after.init") && host.Exists("/etc/cron.daily/auto-blacklist-update");
-        if (!installed) return await OperationOutput.ReportAsync(context, "Clean Traffic installation hooks were not found.", new { Installed = false, Running = (bool?)null });
-        var script = await host.ReadAsync("/etc/cron.daily/auto-blacklist-update", token, 262144);
-        var sources = SourceUrl().Matches(script).Select(m => m.Value).Distinct(StringComparer.Ordinal).Take(50).ToArray();
-        List<object> sets = []; var active = true;
-        foreach (var name in new[] { "ufw-blocklist-ipsum", "ufw-blocklist-ipsum-ipv6" })
-        {
-            var result = await host.RunAsync(new NativeCommand("ipset", ["list", name, "-terse"]), token);
-            sets.Add(new { Name = name, result.ExitCode, Metadata = result.Output }); active &= result.ExitCode == 0;
-        }
-        List<object> counters = [];
-        foreach (var tool in new[] { "iptables", "ip6tables" })
-            foreach (var chain in new[] { "ufw-blocklist-input", "ufw-blocklist-forward" })
-            {
-                var result = await host.RunAsync(new NativeCommand(tool, ["--list", chain, "--numeric", "--verbose", "--exact"]), token);
-                active &= result.ExitCode == 0;
-                counters.Add(new { Tool = tool, Chain = chain, result.ExitCode, Counters = result.Output });
-            }
-        List<object> attachments = [];
-        foreach (var (tool, set) in new[] { ("iptables", "ufw-blocklist-ipsum"), ("ip6tables", "ufw-blocklist-ipsum-ipv6") })
-            foreach (var (parent, target) in new[] { ("INPUT", "ufw-blocklist-input"), ("FORWARD", "ufw-blocklist-forward") })
-            {
-                var result = await host.RunAsync(new NativeCommand(tool, ["--list-rules", parent]), token);
-                var attached = result.ExitCode == 0 && result.Output.Split('\n').Any(line => line.Contains("-j " + target, StringComparison.Ordinal)
-                    && line.Contains("--match-set " + set + " src", StringComparison.Ordinal));
-                active &= attached;
-                attachments.Add(new { Tool = tool, Parent = parent, Target = target, Attached = attached });
-            }
-        var args = SystemOperations.JournalArguments(null, null, 200); args.Add("--dmesg");
-        var events = await host.RunAsync(new NativeCommand("journalctl", args), token);
-        var blocked = events.Output.Split('\n').Where(l => l.Contains("UFW BLOCKLIST", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var snapshot = await CleanTrafficOperations.CollectStatusSnapshotAsync(OperationOutput.Host(agent), token);
+        if (snapshot == null)
+            return await OperationOutput.ReportAsync(context, "Clean Traffic installation hooks were not found.", new { Installed = false, Running = (bool?)null });
         return await OperationOutput.ReportAsync(context, "Clean Traffic hooks, sources, in-memory sets and available block evidence collected.", new
         {
-            Installed = true, Running = active, Sources = sources, Sets = sets, Counters = counters, Attachments = attachments, RecentLoggedBlocks = blocked,
-            UpdateScriptModifiedAt = File.GetLastWriteTimeUtc(host.FilePath("/etc/cron.daily/auto-blacklist-update")),
+            Installed = true,
+            Running = snapshot.Active,
+            snapshot.Sources,
+            Sets = snapshot.Sets.Select(s => new { s.Name, s.ExitCode, s.Metadata }).ToArray(),
+            snapshot.Counters,
+            snapshot.Attachments,
+            snapshot.RecentLoggedBlocks,
+            snapshot.UpdateScriptModifiedAt,
             LastSuccessfulRefresh = "Unknown unless a refresh event is present; script modification time is not a refresh timestamp.",
             Note = "Aggregate drop counters do not identify every blocked IP. An empty log does not prove no packets were blocked."
-        }, active);
+        }, snapshot.Active);
     }
     public static async Task<OperationResult> AuthEventsAsync(MachineWorkflowContext context, EventWindowInput input, AgentEnvironment agent, CancellationToken token)
     {
@@ -188,6 +164,4 @@ public static partial class SecurityOperations
         }
         return await OperationOutput.ReportAsync(context, "Versioned security baseline comparison completed; null checks are unknown.", new { baseline.Version, Checks = checks, Observations = reports }, checks.Values.All(v => v == true));
     }
-    [GeneratedRegex("https?://[^\\s\"'<>]+", RegexOptions.CultureInvariant)]
-    private static partial Regex SourceUrl();
 }

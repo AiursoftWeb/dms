@@ -31,6 +31,13 @@
         var name when name == OperationsWorkflows.MailcowMarkAsJunk.Name => @Localizer["Mark Mailcow sender as junk"].Value,
         var name when name == OperationsWorkflows.MailcowUnmarkJunk.Name => @Localizer["Unmark Mailcow junk sender"].Value,
         var name when name == OperationsWorkflows.MailcowFolderRule.Name => @Localizer["Upsert Mailcow folder routing rule"].Value,
+        var name when name == OperationsWorkflows.CleanTrafficStatus.Name => @Localizer["Inspect Clean Traffic status"].Value,
+        var name when name == OperationsWorkflows.CleanTrafficList.Name => @Localizer["List Clean Traffic blocklist entries"].Value,
+        var name when name == OperationsWorkflows.CleanTrafficTest.Name => @Localizer["Test IP against Clean Traffic blocklist"].Value,
+        var name when name == OperationsWorkflows.CleanTrafficBan.Name => @Localizer["Ban IP/CIDR in Clean Traffic"].Value,
+        var name when name == OperationsWorkflows.CleanTrafficUnban.Name => @Localizer["Unban IP/CIDR in Clean Traffic"].Value,
+        var name when name == OperationsWorkflows.CleanTrafficRefresh.Name => @Localizer["Refresh Clean Traffic blocklists"].Value,
+        var name when name == OperationsWorkflows.CleanTrafficFlush.Name => @Localizer["Flush Clean Traffic blocklists"].Value,
         _ => Model
     };
 }
