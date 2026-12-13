@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Tarkista Box-salasanan vanhentuminen</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Lisää IP/CIDR Clean Traffic -estolistaan</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>Tarkista SSH-vuokraus</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Ota kone käyttöön</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Tyhjennä Clean Traffic -lohkoluettelot</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>Tyhjennä bcache:n likainen kirjoitustakaisintieto</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Tarkista Clean Trafficin tila</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Tarkista Mailcow Sieve -säännöt</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Tarkista bcache-topologia ja -parametrit</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Asenna tai päivitä Clean Traffic</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Näytä Clean Traffic -estolistan kirjaamot</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Merkitse Mailcow-lähettäjät roskapostiksi</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>Päivitä APT-pakettihakemistot</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Päivitä Clean Traffic -lohkolistat</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Päivitä kuvat Box Pullerilla</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Aseta Box-salaisuus</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>Testaa IP-osoite Clean Traffic -lohkolistaa vasten</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>Säädä bcache-runtime-parametreja</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Poista IP/CIDR-osoite Clean Trafficin estolistasta</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Poista Clean Traffic -ohjelmisto</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Poista Mailcow-lähettäjän roskaposti-merkintä</value>

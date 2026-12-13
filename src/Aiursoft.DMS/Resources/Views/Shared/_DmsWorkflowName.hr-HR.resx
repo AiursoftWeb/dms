@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Revizija isteka tajnog ključa Boxa</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Zabranite IP/CIDR u Clean Trafficu</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>Provjeri SSH izdavanje</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Omogući stroj</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Isprazni popis blokiranih IP adresa Clean Traffic</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>Isprazni prljave podatke bcache writebacka</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Pregledaj status Clean Traffic</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Pregledajte Mailcow Sieve pravila</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Pregledaj bcache topologiju i parametre</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Instaliraj ili nadogradi Clean Traffic</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Prikaz stavki popisa blokiranja Clean Traffic</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Označi pošiljatelja Mailcow-a kao neželjenu poštu</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>Osvježi APT indekse paketa</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Osvježi Clean Traffic liste blokiranih adresa</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Osvježite slike pomoću Box Pullera</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Postavi tajnik Boxa</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>Testiraj IP adresu prema Clean Traffic popisu blokiranja</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>Prilagodite radne parametre bcache sustava</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Ukloni blokadu IP/CIDR u Clean Trafficu</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Deinstaliraj Clean Traffic</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Ukloni označbu neželjene pošte za pošiljatelja u Mailcowu</value>

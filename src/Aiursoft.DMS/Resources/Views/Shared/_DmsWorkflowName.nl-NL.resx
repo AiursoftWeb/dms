@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Audit van Box-secretverval</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>IP/CIDR blokkeren in Clean Traffic</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>Controleer SSH-verhuur</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Machine inschakelen</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Flush Clean Traffic blocklists</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>Schoon schone bcache-schrijvgegevens</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Inspecteer Clean Traffic-status</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Inspecteer Mailcow Sieve-regels</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Inspecteer bcache-topologie en parameters</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic installeren of upgraden</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Lijst Clean Traffic-blocklijstinvoer</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Markeer Mailcow-afzender als ongewenst</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>APT-pakketindexen bijwerken</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Clean Traffic-blocklijsten vernieuwen</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Beeldvernieuwing met Box Puller</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Box-secret instellen</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>Test IP tegen Clean Traffic-blocklijst</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>Bcache-runtimeparameters aanpassen</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>IP/CIDR deblokkeren in Clean Traffic</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic verwijderen</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Mark Mailcow junk sender as not junk</value>

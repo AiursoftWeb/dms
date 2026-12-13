@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Revisionskontrol af Box-hemmelighedens udløb</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Læg IP/CIDR på bloklisten i Clean Traffic</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>Tjek SSH-leje</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Aktivér maskine</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Tøm Clean Traffic-blocklister</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>Tøm snavset writeback-data i bcache</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Inspiktør Clean Traffic-status</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Inspiktér Mailcow Sieve-regler</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Inspiktér bcache-topologi og parametre</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Installer eller opgradér Clean Traffic</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Vis Clean Traffic-bloklisterposter</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Markér Mailcow-afsender som spam</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>Opdater APT-pakkeindekser</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Opdater Clean Traffic-bloklister</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Opdater billeder med Box Puller</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Sæt Box-hemmelighed</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>Test IP mod Clean Traffic-blockliste</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>Justér bcache-runtimeparametre</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Løslad IP/CIDR i Clean Traffic</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Afinstaller Clean Traffic</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Fjern spam-markering af Mailcow afsender</value>

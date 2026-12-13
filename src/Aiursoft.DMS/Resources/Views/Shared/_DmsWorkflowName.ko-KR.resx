@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Box 시크릿 만료 감사</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic에서 IP/CIDR 차단</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>SSH 리스 확인</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>머신 활성화</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Clean Traffic 차단 목록 초기화</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>bcache의 디렉티 쓰기백 데이터를 플러시합니다</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Clean Traffic 상태 검사</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Mailcow Sieve 규칙 검사</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>bcache 토폴로지 및 매개변수 검사</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic 설치 또는 업그레이드</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Clean Traffic 차단 목록 항목 나열</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Mailcow 발신자를 스팸으로 표시</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>APT 패키지 인덱스 새로고침</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Clean Traffic 차단 목록 새로고침</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Box Puller로 이미지 새로고침</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Box 시크릿 설정</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>Clean Traffic 차단 목록과 IP를 테스트합니다</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>bcache 런타임 파라미터 조정</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic에서 IP/CIDR 차단 해제</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic 제거</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Mailcow 스팸 발신자 해제</value>

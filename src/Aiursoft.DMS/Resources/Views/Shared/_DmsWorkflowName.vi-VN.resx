@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Kiểm toán thời hạn hết hạn của bí mật Box</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Cấm IP/CIDR trong Clean Traffic</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>Kiểm tra thuê bao SSH</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Bật máy</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Xóa danh sách chặn Clean Traffic</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>Xóa dữ liệu ghi lại bẩn của bcache</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Kiểm tra trạng thái Clean Traffic</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Kiểm tra quy tắc Sieve của Mailcow</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Kiểm tra cấu trúc và tham số bcache</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Cài đặt hoặc nâng cấp Clean Traffic</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Liệt kê các mục trong danh sách chặn của Clean Traffic</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Đánh dấu người gửi Mailcow là thư rác</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>Làm mới chỉ mục gói APT</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Làm mới danh sách chặn Clean Traffic</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Làm mới hình ảnh bằng Box Puller</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Đặt bí mật Box</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>Kiểm tra IP với danh sách chặn Clean Traffic</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>Điều chỉnh các tham số thời gian chạy của bcache</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Gỡ cấm IP/CIDR trong Clean Traffic</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Gỡ cài đặt Clean Traffic</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Hủy đánh dấu người gửi rác Mailcow</value>

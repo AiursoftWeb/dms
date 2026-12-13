@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Audit d&apos;expiration du secret Box</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Interdire une IP/CIDR dans Clean Traffic</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>Vérifier la location SSH</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Activer la machine</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Vider les listes de blocage Clean Traffic</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>Vider les données sales d&apos;écriture en arrière-plan de bcache</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Inspecter l&apos;état de Clean Traffic</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Inspecter les règles Sieve de Mailcow</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Inspecter la topologie et les paramètres de bcache</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Installer ou mettre à niveau Clean Traffic</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Lister les entrées de la liste de blocage Clean Traffic</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Marquer l&apos;expéditeur Mailcow comme courrier indésirable</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>Actualiser les index des paquets APT</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Actualiser les listes de blocage Clean Traffic</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Actualiser les images avec Box Puller</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Définir le secret Box</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>Tester l&apos;IP contre la liste de blocage Clean Traffic</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>Ajuster les paramètres d&apos;exécution de bcache</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Lever le bannissement d&apos;une IP/CIDR dans Clean Traffic</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Désinstaller Clean Traffic</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Désigner l&apos;expéditeur Mailcow comme non indésirable</value>

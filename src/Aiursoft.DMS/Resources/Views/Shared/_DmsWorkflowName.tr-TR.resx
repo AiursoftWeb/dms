@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Box gizli anahtarı sona erme denetimi</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic&apos;te IP/CIDR&apos;yi yasakla</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>SSH kirasını kontrol et</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>Makineyi etkinleştir</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Clean Traffic blok listelerini boşalt</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>bcache kirli geri yazma verilerini boşalt</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Clean Traffic durumunu denetleyin</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Mailcow Sieve kurallarını denetle</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>bcache topolojisini ve parametrelerini incele</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic&apos;ı yükle veya yükselt</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Clean Traffic kara liste girdilerini listele</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Mailcow göndericisini gereksiz olarak işaretle</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>APT paket indekslerini yenile</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Clean Traffic engel listelerini yenile</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Box Puller ile görüntüleri yenile</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Box gizli anahtarını ayarla</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>IP&apos;yi Clean Traffic engel listesine karşı test et</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>bcache çalışma zamanı parametrelerini ayarla</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic&apos;te IP/CIDR yasağını kaldır</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic&apos;i Kaldır</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Mailcow istenmeyen göndericiyi işaretle</value>

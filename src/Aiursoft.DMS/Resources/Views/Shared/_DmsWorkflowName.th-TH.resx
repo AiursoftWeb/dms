@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>ตรวจสอบการหมดอายุของรหัสลับ Box</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>บล็อก IP/CIDR ใน Clean Traffic</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>ตรวจสอบ SSH lease</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>เปิดใช้งานเครื่อง</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>ล้างรายการบล็อกลิสต์ของ Clean Traffic</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>ล้างข้อมูล writeback ที่ยังไม่บันทึกของ bcache</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>ตรวจสอบสถานะ Clean Traffic</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>ตรวจสอบกฎ Sieve ของ Mailcow</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>ตรวจสอบโครงสร้างและพารามิเตอร์ของ bcache</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>ติดตั้งหรืออัปเกรด Clean Traffic</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>รายการรายการบล็อกลิสต์ของ Clean Traffic</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>ทำเครื่องหมายผู้ส่ง Mailcow เป็นสแปม</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>รีเฟรชดัชนีแพ็กเกจ APT</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>รีเฟรชรายการบล็อกของ Clean Traffic</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>รีเฟรชภาพด้วย Box Puller</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>ตั้งค่า Box secret</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>ทดสอบ IP กับรายการบล็อกของ Clean Traffic</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>ปรับค่าพารามิเตอร์ขณะทำงานของ bcache</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>ยกเลิกการบล็อก IP/CIDR ใน Clean Traffic</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>ถอนการติดตั้ง Clean Traffic</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>ยกเลิกการตั้งค่าผู้ส่งสแปม Mailcow</value>
