@@ -143,6 +143,11 @@ internal static partial class CleanTrafficOperations
 
         var ipv4Set = snapshot.Sets.FirstOrDefault(s => s.Family == "v4");
         var ipv6Set = snapshot.Sets.FirstOrDefault(s => s.Family == "v6");
+        var afterInitSha256 = TryComputeFileSha256Hex(host, CleanTrafficValidation.AfterInitPath);
+        var updateScriptSha256 = TryComputeFileSha256Hex(host, CleanTrafficValidation.UpdateScriptPath);
+        var scriptsMatchBundledRelease =
+            string.Equals(afterInitSha256, BundledAfterInitSha256, StringComparison.Ordinal) &&
+            string.Equals(updateScriptSha256, BundledUpdateScriptSha256, StringComparison.Ordinal);
 
         return await OperationOutput.ReportAsync(
             context,
@@ -161,6 +166,10 @@ internal static partial class CleanTrafficOperations
                 snapshot.Attachments,
                 snapshot.RecentLoggedBlocks,
                 snapshot.UpdateScriptModifiedAt,
+                BundledCommit = BundledReleaseCommit,
+                AfterInitSha256 = afterInitSha256,
+                UpdateScriptSha256 = updateScriptSha256,
+                ScriptsMatchBundledRelease = scriptsMatchBundledRelease,
                 Ledger = new
                 {
                     Path = CleanTrafficLedger.FilePath,

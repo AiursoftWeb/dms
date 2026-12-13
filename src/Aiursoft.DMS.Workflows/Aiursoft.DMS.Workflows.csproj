@@ -13,5 +13,7 @@
     <PackageReference Include="Cronos" Version="0.13.0" />
     <InternalsVisibleTo Include="Aiursoft.DMS.Tests" />
     <ProjectReference Include="../Aiursoft.DMS.Contracts/Aiursoft.DMS.Contracts.csproj" />
+    <EmbeddedResource Include="Assets/CleanTraffic/after.init" LogicalName="Aiursoft.DMS.Workflows.Assets.CleanTraffic.after.init" />
+    <EmbeddedResource Include="Assets/CleanTraffic/auto-blacklist-update" LogicalName="Aiursoft.DMS.Workflows.Assets.CleanTraffic.auto-blacklist-update" />
   </ItemGroup>
 </Project>

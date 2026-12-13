@@ -837,4 +837,21 @@ public static class OperationsWorkflows
             ValidateInput: input => input.Validate(),
             PublicEntry: true)
         { SingleMachineOnly = true };
+
+    [WorkflowRisk(RiskLevel.High)]
+    public static readonly MachineWorkflowDefinition<CleanTrafficInstallInput, OperationResult> CleanTrafficInstall =
+        new("machine.clean-traffic.install",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficInstall)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.High)]
+    public static readonly MachineWorkflowDefinition<CleanTrafficUninstallInput, OperationResult> CleanTrafficUninstall =
+        new("machine.clean-traffic.uninstall",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficUninstall)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true)
+        { SingleMachineOnly = true };
 }

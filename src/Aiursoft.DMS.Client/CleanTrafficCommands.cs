@@ -6,8 +6,10 @@ namespace Aiursoft.DMS.Client;
 public static partial class DmsCommandApp
 {
     private static Group CleanTrafficCommands() =>
-        new("clean-traffic", "Inspect and manage Clean Traffic IPv4/IPv6 ipset blocklists on a machine.",
+        new("clean-traffic", "Install, inspect, and manage Clean Traffic IPv4/IPv6 ipset blocklists on a machine.",
         [
+            NewCleanTrafficInstallCommand(),
+            NewCleanTrafficUninstallCommand(),
             NewCleanTrafficStatusCommand(),
             NewCleanTrafficListCommand(),
             NewCleanTrafficTestCommand(),
@@ -16,6 +18,36 @@ public static partial class DmsCommandApp
             NewCleanTrafficRefreshCommand(),
             NewCleanTrafficFlushCommand()
         ]);
+
+    private static ActionCommand NewCleanTrafficInstallCommand()
+    {
+        var skipInitialRefresh = new Option<bool>("--skip-initial-refresh")
+        {
+            DefaultValueFactory = _ => false,
+            Description = "Install/upgrade Clean Traffic hooks and reload UFW without running the initial upstream blocklist download."
+        };
+
+        return StandardCommand("install",
+            "Install or upgrade Clean Traffic hooks from verified bundled scripts, reload active UFW, run initial refresh, and verify active state.",
+            OperationsWorkflows.CleanTrafficInstall,
+            p => new CleanTrafficInstallInput(p.GetValue(skipInitialRefresh)),
+            skipInitialRefresh);
+    }
+
+    private static ActionCommand NewCleanTrafficUninstallCommand()
+    {
+        var confirm = new Option<string>("--confirm")
+        {
+            Required = true,
+            Description = "Explicit confirmation token; must be 'uninstall' to stop and remove Clean Traffic."
+        };
+
+        return StandardCommand("uninstall",
+            "Stop and remove Clean Traffic hooks on a single machine (preserving APT packages) and verify ipsets/hooks are removed.",
+            OperationsWorkflows.CleanTrafficUninstall,
+            p => new CleanTrafficUninstallInput(p.GetValue(confirm)!),
+            confirm);
+    }
 
     private static ActionCommand NewCleanTrafficStatusCommand() =>
         StandardCommand("status",

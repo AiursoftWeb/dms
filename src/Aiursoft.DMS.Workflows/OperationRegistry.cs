@@ -647,5 +647,15 @@ public sealed partial class MachineWorkflowRegistry
                 input,
                 CleanTrafficOperations.FlushAsync,
                 agent));
+        Register(OperationsWorkflows.CleanTrafficInstall,
+            (input, agent) => new OperationWorkflow<CleanTrafficInstallInput>(OperationsWorkflows.CleanTrafficInstall,
+                input,
+                CleanTrafficOperations.InstallAsync,
+                agent));
+        Register(OperationsWorkflows.CleanTrafficUninstall,
+            (input, agent) => new OperationWorkflow<CleanTrafficUninstallInput>(OperationsWorkflows.CleanTrafficUninstall,
+                input,
+                CleanTrafficOperations.UninstallAsync,
+                agent));
     }
 }

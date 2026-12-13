@@ -38,6 +38,8 @@
         var name when name == OperationsWorkflows.CleanTrafficUnban.Name => @Localizer["Unban IP/CIDR in Clean Traffic"].Value,
         var name when name == OperationsWorkflows.CleanTrafficRefresh.Name => @Localizer["Refresh Clean Traffic blocklists"].Value,
         var name when name == OperationsWorkflows.CleanTrafficFlush.Name => @Localizer["Flush Clean Traffic blocklists"].Value,
+        var name when name == OperationsWorkflows.CleanTrafficInstall.Name => @Localizer["Install or upgrade Clean Traffic"].Value,
+        var name when name == OperationsWorkflows.CleanTrafficUninstall.Name => @Localizer["Uninstall Clean Traffic"].Value,
         _ => Model
     };
 }
