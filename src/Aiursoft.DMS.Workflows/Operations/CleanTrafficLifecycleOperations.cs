@@ -254,6 +254,12 @@ internal static partial class CleanTrafficOperations
                 await ledger.UpdateAsync(doc => { doc.LastRefreshAtUtc = now; }, token);
             }
 
+            if (input.SkipInitialRefresh && v4Count == 0 && v6Count == 0)
+            {
+                await context.WarningAsync(
+                    "Clean Traffic ipsets are empty because ufw reload recreated in-memory sets and --skip-initial-refresh was specified. Run 'dms machine clean-traffic refresh' to populate upstream blocklists.");
+            }
+
             return await OperationOutput.ReportAsync(
                 context,
                 $"Clean Traffic {action} (bundled commit {BundledReleaseCommit[..7]}) and verified active (v4: {v4Count.ToString(CultureInfo.InvariantCulture)}, v6: {v6Count.ToString(CultureInfo.InvariantCulture)}).",

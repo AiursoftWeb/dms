@@ -64,6 +64,7 @@ public class CleanTrafficWorkflowTests
         public bool SetsExist { get; set; } = true;
         public bool UfwActive { get; set; } = true;
         public bool FailUfwReload { get; set; }
+        public string? JournalOutput { get; set; }
         public HashSet<string> InstalledPackages { get; } = new(["ufw", "ipset", "curl"], StringComparer.Ordinal);
 
         public OperationHost BuildHost(string root) => new(root, HandleCommand);
@@ -164,7 +165,7 @@ public class CleanTrafficWorkflowTests
             }
 
             if (command.Executable == "journalctl")
-                return Task.FromResult(new NativeResult(0, "[UFW BLOCKLIST FORWARD v6] SRC=2001:db8::1\n", ""));
+                return Task.FromResult(new NativeResult(0, JournalOutput ?? "[UFW BLOCKLIST FORWARD v6] SRC=2001:db8::1\n", ""));
 
             if (command.Executable == "ss")
             {
@@ -812,6 +813,80 @@ public class CleanTrafficWorkflowTests
             var uninstallEx = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 RunAsync(OperationsWorkflows.CleanTrafficUninstall, new CleanTrafficUninstallInput("uninstall"), host));
             StringAssert.Contains(uninstallEx.Message, "symbolic link");
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task StatusCompactsLargeJsonJournalLogsSoInlineFactsStayUnderLimit()
+    {
+        var dir = CreateInstalledRoot();
+        try
+        {
+            var journalLines = Enumerable.Range(1, 100).Select(i =>
+                JsonSerializer.Serialize(new Dictionary<string, string>
+                {
+                    ["__CURSOR"] = $"s=d36068e8753e4f0895ad8581a44423c4;i={i:x6};b=6e0c78973f8c40638335e650d3b3a24a;m=af1ea57a813;t=66284e180b351;x=6e07ac74d2de97b1",
+                    ["__REALTIME_TIMESTAMP"] = (1797172718000000L + i * 1_000_000L).ToString(),
+                    ["_BOOT_ID"] = "6e0c78973f8c40638335e650d3b3a24a",
+                    ["_MACHINE_ID"] = "87132c7290464e9497300c19704ce2e8",
+                    ["_HOSTNAME"] = "apkg-us",
+                    ["SYSLOG_IDENTIFIER"] = "kernel",
+                    ["PRIORITY"] = "3",
+                    ["MESSAGE"] = $"[UFW BLOCKLIST FORWARD] IN=enp1s0 OUT=br-1f78123cb8d5 SRC=198.51.100.{i % 250} DST=172.18.0.3 PROTO=TCP SPT={40000 + i} DPT=80 SYN"
+                }));
+
+            var machine = new FakeCleanTrafficMachine
+            {
+                JournalOutput = string.Join('\n', journalLines) + "\n"
+            };
+            machine.V4.Add("198.51.100.1");
+            machine.V6.Add("2001:db8::/64");
+            var host = machine.BuildHost(dir);
+
+            var (status, _, _) = await RunAsync(OperationsWorkflows.CleanTrafficStatus, new EmptyInput(), host);
+
+            Assert.IsTrue(status.Complete);
+            Assert.IsNotNull(status.Facts, "Status inline Facts must stay under 8192 bytes even with 100 JSON journal hits.");
+            var facts = status.Facts.Value;
+            Assert.IsTrue(facts.GetProperty("Installed").GetBoolean());
+            Assert.IsTrue(facts.GetProperty("Running").GetBoolean());
+            Assert.AreEqual(100, facts.GetProperty("RecentLoggedBlockCount").GetInt32());
+            var recent = facts.GetProperty("RecentLoggedBlocks");
+            Assert.AreEqual(10, recent.GetArrayLength());
+            var last = recent[9].GetString()!;
+            StringAssert.Contains(last, "[UFW BLOCKLIST FORWARD]");
+            StringAssert.Contains(last, "SPT=40100");
+            Assert.IsFalse(last.Contains("__CURSOR", StringComparison.Ordinal));
+            Assert.IsTrue(facts.TryGetProperty("ScriptsMatchBundledRelease", out _));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task InstallWithSkipInitialRefreshWarnsWhenReloadLeavesSetsEmpty()
+    {
+        var dir = CreateInstalledRoot();
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(dir, "etc/ufw/after.init"), "#!/bin/bash\n# ufw-blocklist\n");
+            var machine = new FakeCleanTrafficMachine();
+            var host = machine.BuildHost(dir);
+
+            var (result, traces, hasWarnings) = await RunAsync(
+                OperationsWorkflows.CleanTrafficInstall,
+                new CleanTrafficInstallInput(SkipInitialRefresh: true),
+                host);
+
+            Assert.IsTrue(hasWarnings);
+            Assert.IsFalse(result.Complete);
+            Assert.IsTrue(traces.Any(t => t.Message.Contains("--skip-initial-refresh", StringComparison.Ordinal)));
         }
         finally
         {
