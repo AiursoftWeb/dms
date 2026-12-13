@@ -139,6 +139,8 @@ public class DmsCliHelpTests
     [DataRow("machine mailcow mark-as-junk", "INBOX/From annoying person")]
     [DataRow("machine mailcow unmark-junk", "--move-back")]
     [DataRow("machine mailcow folder-rule", "--subject-contains")]
+    [DataRow("machine clean-traffic install", "--skip-initial-refresh")]
+    [DataRow("machine clean-traffic uninstall", "--confirm")]
     [DataRow("machine clean-traffic status", "ledger drift")]
     [DataRow("machine clean-traffic list", "--contains")]
     [DataRow("machine clean-traffic test", "--ip")]

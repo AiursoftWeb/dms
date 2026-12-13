@@ -11,6 +11,7 @@ internal static class CleanTrafficLedgerStates
     public const string DroppedByRefresh = "dropped-by-refresh";
     public const string Unbanned = "unbanned";
     public const string Flushed = "flushed";
+    public const string Uninstalled = "uninstalled";
 }
 
 internal sealed class CleanTrafficLedgerEntry
@@ -257,6 +258,33 @@ internal sealed class CleanTrafficLedger(OperationHost host)
             entry.State = CleanTrafficLedgerStates.Flushed;
             entry.UpdatedAtUtc = now;
             entry.LastEvent = "flush";
+            entry.LastEventById = actorId;
+            entry.LastEventByName = actorName;
+            entry.LastEventReason = reason;
+            entry.LastEventLockboxId = lockboxId;
+            entry.LastEventWorkflowId = context.Id;
+            cleared.Add(entry);
+        }
+
+        return cleared;
+    }
+
+    public static List<CleanTrafficLedgerEntry> RecordUninstall(
+        CleanTrafficLedgerDocument document,
+        MachineWorkflowContext context,
+        DateTimeOffset now)
+    {
+        var actorId = context.Lockbox?.RequesterId;
+        var actorName = context.Lockbox?.RequesterName;
+        var reason = context.Lockbox?.Reason;
+        var lockboxId = context.Lockbox?.LockboxId.ToString();
+
+        List<CleanTrafficLedgerEntry> cleared = [];
+        foreach (var entry in document.Entries.Where(e => e.State == CleanTrafficLedgerStates.ActiveManual))
+        {
+            entry.State = CleanTrafficLedgerStates.Uninstalled;
+            entry.UpdatedAtUtc = now;
+            entry.LastEvent = "uninstall";
             entry.LastEventById = actorId;
             entry.LastEventByName = actorName;
             entry.LastEventReason = reason;

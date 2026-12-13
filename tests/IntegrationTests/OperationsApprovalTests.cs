@@ -270,6 +270,12 @@ public class OperationsApprovalTests : TestBase
         yield return (OperationsWorkflows.CleanTrafficFlush,
             new CleanTrafficFlushInput("all", "all"), RiskLevel.High,
             "machine clean-traffic flush");
+        yield return (OperationsWorkflows.CleanTrafficInstall,
+            new CleanTrafficInstallInput(SkipInitialRefresh: false), RiskLevel.High,
+            "machine clean-traffic install");
+        yield return (OperationsWorkflows.CleanTrafficUninstall,
+            new CleanTrafficUninstallInput("uninstall"), RiskLevel.High,
+            "machine clean-traffic uninstall");
     }
 
     [TestMethod]
@@ -325,6 +331,16 @@ public class OperationsApprovalTests : TestBase
         var flushDenied = await Assert.ThrowsAsync<DmsException>(() => service.SubmitAsync(user.Id, flush));
         Assert.AreEqual(403, flushDenied.StatusCode);
 
+        var install = OperationsWorkflows.CleanTrafficInstall.Request(
+            new CleanTrafficInstallInput(), "Install Clean Traffic", [machine.Id]);
+        var installDenied = await Assert.ThrowsAsync<DmsException>(() => service.SubmitAsync(user.Id, install));
+        Assert.AreEqual(403, installDenied.StatusCode);
+
+        var uninstall = OperationsWorkflows.CleanTrafficUninstall.Request(
+            new CleanTrafficUninstallInput("uninstall"), "Uninstall Clean Traffic", [machine.Id]);
+        var uninstallDenied = await Assert.ThrowsAsync<DmsException>(() => service.SubmitAsync(user.Id, uninstall));
+        Assert.AreEqual(403, uninstallDenied.StatusCode);
+
         DmsTestPermissions.Risk(db, user.Id, RiskLevel.High, request: true);
         await db.SaveChangesAsync();
 
@@ -333,6 +349,12 @@ public class OperationsApprovalTests : TestBase
         var scopeRejected = await Assert.ThrowsAsync<DmsException>(() => service.SubmitAsync(user.Id, flushMulti));
         Assert.AreEqual(400, scopeRejected.StatusCode);
         Assert.AreEqual("This workflow requires a single machine.", scopeRejected.Message);
+
+        var uninstallMulti = OperationsWorkflows.CleanTrafficUninstall.Request(
+            new CleanTrafficUninstallInput("uninstall"), "Uninstall everywhere", allMachines: true);
+        var uninstallScopeRejected = await Assert.ThrowsAsync<DmsException>(() => service.SubmitAsync(user.Id, uninstallMulti));
+        Assert.AreEqual(400, uninstallScopeRejected.StatusCode);
+        Assert.AreEqual("This workflow requires a single machine.", uninstallScopeRejected.Message);
     }
 
     [TestMethod]
@@ -367,8 +389,8 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("2", OperationsWorkflows.LayoutBcacheInfo.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheTune.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheFlush.Version);
-        Assert.HasCount(123, cases);
-        Assert.AreEqual(123, cases.Select(c => c.Definition.Name).Distinct().Count());
+        Assert.HasCount(125, cases);
+        Assert.AreEqual(125, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
         var allMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", allMachines: true);
         var multipleMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", [machine.Id, Guid.NewGuid()]);

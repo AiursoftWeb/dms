@@ -289,3 +289,20 @@ public sealed record CleanTrafficFlushInput(string Set, string Confirm)
             throw new ArgumentException($"Confirmation mismatch: specify --confirm {set} to flush '{set}'.");
     }
 }
+
+public sealed record CleanTrafficInstallInput(bool SkipInitialRefresh = false)
+{
+    public void Validate()
+    {
+    }
+}
+
+public sealed record CleanTrafficUninstallInput(string Confirm)
+{
+    public void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(Confirm) ||
+            !string.Equals(Confirm.Trim(), "uninstall", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Confirmation mismatch: specify --confirm uninstall to remove Clean Traffic.");
+    }
+}

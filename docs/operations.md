@@ -273,12 +273,14 @@ The Agent finds the unique local ClickHouse server container and runs its native
 | `clickhouse sql` (read) | Low | `--sql`, `--sql-file`, or standard input; `--timeout-seconds=30`; `--max-rows=100` |
 | `clickhouse sql` (write) | High | Same SQL sources; `--reason` required |
 
-### Clean Traffic blocklist management (7)
+### Clean Traffic blocklist management (9)
 
 Manage [Clean-Traffic](https://github.com/Anduin2017/Clean-Traffic) IPv4 (`ufw-blocklist-ipsum`) and IPv6 (`ufw-blocklist-ipsum-ipv6`) ipset blocklists using only the standard README commands (`ipset`, `/etc/ufw/after.init`, `/etc/cron.daily/auto-blacklist-update`) without hand-writing `iptables`/`ip6tables` rules. Mutating operations reuse the DMS Lockbox audit context (`--reason`, requester, Lockbox ID), persist a thin machine-side ledger at `/var/lib/aiursoft-dms-clean-traffic/entries.json` to distinguish `manual` vs `upstream` entries across daily refreshes, and perform mandatory read-back verification. Removing protection (`unban` and single-machine `flush`) is intentionally elevated to `High` risk so lowering firewall defenses requires stricter approval than adding a temporary block (`ban`, `Medium`). Because Clean Traffic matches `ctstate NEW`, `ban` reports active `ESTABLISHED` TCP sockets from the banned CIDR and supports optional `--kill-existing` (bounded `ss -K`). Manual ipset entries are temporary and cleared on daily refresh, `ufw reload`, or reboot; permanent blocks belong in the ShameList GitLab source MR workflow.
 
 | Command | Risk | Options |
 | --- | --- | --- |
+| `clean-traffic install` | High | `--skip-initial-refresh`; `--reason` required (verifies active UFW, deploys SHA-256 verified hooks, reloads UFW, verifies active state) |
+| `clean-traffic uninstall` | High | Single machine only; `--confirm uninstall` required; `--reason` required (runs `/etc/ufw/after.init stop`, removes verified hooks, preserves APT packages) |
 | `clean-traffic status` | Low | — |
 | `clean-traffic list` | Low | `--family=all` (`v4`, `v6`, `all`); `--contains`; `--source=all` (`all`, `manual`, `upstream`); `--limit=200` |
 | `clean-traffic test` | Low | `--ip` required |

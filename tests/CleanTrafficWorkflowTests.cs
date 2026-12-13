@@ -61,6 +61,10 @@ public class CleanTrafficWorkflowTests
         public Action<FakeCleanTrafficMachine>? OnRefresh { get; set; }
         public bool FailReadBackTest { get; set; }
         public bool LeaveEntryAfterFlush { get; set; }
+        public bool SetsExist { get; set; } = true;
+        public bool UfwActive { get; set; } = true;
+        public bool FailUfwReload { get; set; }
+        public HashSet<string> InstalledPackages { get; } = new(["ufw", "ipset", "curl"], StringComparer.Ordinal);
 
         public OperationHost BuildHost(string root) => new(root, HandleCommand);
 
@@ -76,7 +80,7 @@ public class CleanTrafficWorkflowTests
                 var set = setName == CleanTrafficValidation.Ipv4SetName ? V4
                     : setName == CleanTrafficValidation.Ipv6SetName ? V6
                     : null;
-                if (set == null)
+                if (set == null || !SetsExist)
                     return Task.FromResult(new NativeResult(1, "", $"ipset v7.19: The set with the given name does not exist: {setName}"));
 
                 if (action == "list" && args.Contains("-terse"))
@@ -192,6 +196,55 @@ public class CleanTrafficWorkflowTests
                     V6.Add("2001:db8::1");
                 return Task.FromResult(new NativeResult(0, "Flushing all blocklists and resetting counters...\n", ""));
             }
+
+            if (command.Executable == CleanTrafficValidation.AfterInitPath && args.SequenceEqual(["stop"]))
+            {
+                V4.Clear();
+                V6.Clear();
+                SetsExist = false;
+                Attached = false;
+                return Task.FromResult(new NativeResult(0, "", ""));
+            }
+
+            if (command.Executable == "dpkg-query" && args.Count >= 3)
+            {
+                var pkg = args[^1];
+                return Task.FromResult(InstalledPackages.Contains(pkg)
+                    ? new NativeResult(0, "install ok installed", "")
+                    : new NativeResult(1, "", $"dpkg-query: no packages found matching {pkg}"));
+            }
+
+            if (command.Executable == "apt-get")
+            {
+                if (args.Count > 0 && args[0] == "update")
+                    return Task.FromResult(new NativeResult(0, "Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\n", ""));
+                if (args.Count > 0 && args[0] == "install")
+                {
+                    foreach (var pkg in args.SkipWhile(a => a == "install" || a.StartsWith('-')))
+                        InstalledPackages.Add(pkg);
+                    return Task.FromResult(new NativeResult(0, "Setting up packages...\n", ""));
+                }
+            }
+
+            if (command.Executable == "ufw")
+            {
+                if (args.SequenceEqual(["status"]))
+                    return Task.FromResult(new NativeResult(0, UfwActive ? "Status: active\n" : "Status: inactive\n", ""));
+                if (args.SequenceEqual(["reload"]))
+                {
+                    if (FailUfwReload)
+                        return Task.FromResult(new NativeResult(1, "", "ERROR: problem running ufw-init"));
+                    SetsExist = true;
+                    Attached = true;
+                    V4.Clear();
+                    V6.Clear();
+                    return Task.FromResult(new NativeResult(0, "Firewall reloaded\n", ""));
+                }
+                Assert.Fail($"Unexpected ufw command: ufw {string.Join(' ', args)}");
+            }
+
+            if (command.Executable == "run-parts")
+                return Task.FromResult(new NativeResult(0, "/etc/cron.daily/auto-blacklist-update\n", ""));
 
             return Task.FromResult(new NativeResult(1, "", $"Unhandled fake command: {command.Executable} {string.Join(' ', args)}"));
         }
@@ -505,6 +558,260 @@ public class CleanTrafficWorkflowTests
             machine.LeaveEntryAfterFlush = true;
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 RunAsync(OperationsWorkflows.CleanTrafficFlush, new CleanTrafficFlushInput("all", "all"), host));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
+    public void BundledCleanTrafficScriptsMatchPinnedChecksums()
+    {
+        var (afterInit, updateScript) = CleanTrafficOperations.LoadVerifiedBundledScripts();
+        Assert.AreEqual(CleanTrafficOperations.BundledAfterInitSha256, CleanTrafficOperations.ComputeSha256Hex(afterInit));
+        Assert.AreEqual(CleanTrafficOperations.BundledUpdateScriptSha256, CleanTrafficOperations.ComputeSha256Hex(updateScript));
+    }
+
+    [TestMethod]
+    public async Task InstallInstallsMissingPackagesDeploysVerifiedScriptsAndVerifiesReadBack()
+    {
+        var dir = Directory.CreateTempSubdirectory("dms-ct-install-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "etc/ufw"));
+            var originalSample = "#!/bin/sh\n# stock ufw sample after.init\n";
+            await File.WriteAllTextAsync(Path.Combine(dir, "etc/ufw/after.init"), originalSample);
+
+            var machine = new FakeCleanTrafficMachine
+            {
+                SetsExist = false,
+                Attached = false,
+                OnRefresh = m =>
+                {
+                    m.V4.Add("198.51.100.10");
+                    m.V6.Add("2001:db8::/64");
+                }
+            };
+            machine.InstalledPackages.Remove("ipset");
+            var host = machine.BuildHost(dir);
+
+            var (result, _, hasWarnings) = await RunAsync(
+                OperationsWorkflows.CleanTrafficInstall,
+                new CleanTrafficInstallInput(),
+                host);
+
+            Assert.IsTrue(result.Complete);
+            Assert.IsFalse(hasWarnings);
+            var facts = result.Facts!.Value;
+            Assert.AreEqual("installed", facts.GetProperty("Action").GetString());
+            Assert.AreEqual(CleanTrafficOperations.BundledReleaseCommit, facts.GetProperty("BundledCommit").GetString());
+            Assert.IsTrue(facts.GetProperty("OriginalAfterInitBackedUp").GetBoolean());
+            Assert.AreEqual(1, facts.GetProperty("Ipv4Count").GetInt32());
+            Assert.AreEqual(1, facts.GetProperty("Ipv6Count").GetInt32());
+            Assert.IsTrue(facts.GetProperty("Verified").GetBoolean());
+
+            Assert.IsTrue(File.Exists(Path.Combine(dir, "etc/ufw/after.init.orig")));
+            Assert.AreEqual(originalSample, await File.ReadAllTextAsync(Path.Combine(dir, "etc/ufw/after.init.orig")));
+            Assert.IsTrue(machine.Commands.Any(c => c.Executable == "apt-get" && c.Arguments.Contains("ipset")));
+            Assert.IsTrue(machine.Commands.Any(c => c.Executable == "ufw" && c.Arguments.SequenceEqual(["reload"])));
+            Assert.IsTrue(machine.Commands.Any(c => c.Executable == CleanTrafficValidation.UpdateScriptPath));
+
+            if (OperatingSystem.IsLinux())
+            {
+                Assert.AreEqual(
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                    UnixFileMode.GroupRead | UnixFileMode.GroupExecute,
+                    File.GetUnixFileMode(Path.Combine(dir, "etc/ufw/after.init")));
+                Assert.AreEqual(
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                    UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+                    UnixFileMode.OtherRead | UnixFileMode.OtherExecute,
+                    File.GetUnixFileMode(Path.Combine(dir, "etc/cron.daily/auto-blacklist-update")));
+            }
+
+            var (status, _, _) = await RunAsync(OperationsWorkflows.CleanTrafficStatus, new EmptyInput(), host);
+            Assert.IsTrue(status.Complete);
+            Assert.IsTrue(status.Facts!.Value.GetProperty("ScriptsMatchBundledRelease").GetBoolean());
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task InstallRejectsInactiveUfwWithoutEnablingOrModifyingHooks()
+    {
+        var dir = Directory.CreateTempSubdirectory("dms-ct-ufw-off-").FullName;
+        try
+        {
+            var machine = new FakeCleanTrafficMachine { UfwActive = false, SetsExist = false, Attached = false };
+            var host = machine.BuildHost(dir);
+
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                RunAsync(OperationsWorkflows.CleanTrafficInstall, new CleanTrafficInstallInput(), host));
+
+            StringAssert.Contains(ex.Message, "UFW is not active");
+            Assert.IsFalse(File.Exists(Path.Combine(dir, "etc/ufw/after.init")));
+            Assert.IsFalse(machine.Commands.Any(c => c.Executable == "ufw" && c.Arguments.Contains("enable")));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task InstallRollsBackPreviousHooksWhenUfwReloadFails()
+    {
+        var dir = CreateInstalledRoot();
+        try
+        {
+            var previousAfterInit = "#!/bin/bash\n# ufw-blocklist previous version\n";
+            var previousUpdate = "#!/bin/bash\n# ufw-blocklist previous update\n";
+            await File.WriteAllTextAsync(Path.Combine(dir, "etc/ufw/after.init"), previousAfterInit);
+            await File.WriteAllTextAsync(Path.Combine(dir, "etc/cron.daily/auto-blacklist-update"), previousUpdate);
+
+            var machine = new FakeCleanTrafficMachine { FailUfwReload = true };
+            var host = machine.BuildHost(dir);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                RunAsync(OperationsWorkflows.CleanTrafficInstall, new CleanTrafficInstallInput(), host));
+
+            Assert.AreEqual(previousAfterInit, await File.ReadAllTextAsync(Path.Combine(dir, "etc/ufw/after.init")));
+            Assert.AreEqual(previousUpdate, await File.ReadAllTextAsync(Path.Combine(dir, "etc/cron.daily/auto-blacklist-update")));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task InstallUpgradeSkipsAptAndWarnsOnClearedManualLedgerEntries()
+    {
+        var dir = CreateInstalledRoot();
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(dir, "etc/ufw/after.init"), "#!/bin/bash\n# old ufw-blocklist\n");
+            var machine = new FakeCleanTrafficMachine
+            {
+                OnRefresh = m =>
+                {
+                    m.V4.Add("198.51.100.99");
+                }
+            };
+            var host = machine.BuildHost(dir);
+
+            await RunAsync(OperationsWorkflows.CleanTrafficBan, new CleanTrafficBanInput("240e:946:6002:200::/64"), host);
+
+            var (result, _, hasWarnings) = await RunAsync(
+                OperationsWorkflows.CleanTrafficInstall,
+                new CleanTrafficInstallInput(),
+                host);
+
+            Assert.IsFalse(result.Complete);
+            Assert.IsTrue(hasWarnings);
+            Assert.IsFalse(machine.Commands.Any(c => c.Executable == "apt-get"));
+            var facts = result.Facts!.Value;
+            Assert.AreEqual("upgraded", facts.GetProperty("Action").GetString());
+            Assert.AreEqual(1, facts.GetProperty("DroppedManualEntries").GetArrayLength());
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task UninstallValidatesConfirmStopsHooksRemovesFilesAndVerifiesClean()
+    {
+        Assert.Throws<ArgumentException>(() => new CleanTrafficUninstallInput("").Validate());
+        Assert.Throws<ArgumentException>(() => new CleanTrafficUninstallInput("yes").Validate());
+
+        var dir = CreateInstalledRoot();
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(dir, "etc/ufw/after.init"), "#!/bin/bash\n# ufw-blocklist\n");
+            await File.WriteAllTextAsync(Path.Combine(dir, "etc/cron.daily/auto-blacklist-update"), "#!/bin/bash\n# ufw-blocklist-ipsum\n");
+            var machine = new FakeCleanTrafficMachine();
+            var host = machine.BuildHost(dir);
+
+            await RunAsync(OperationsWorkflows.CleanTrafficBan, new CleanTrafficBanInput("198.51.100.7"), host);
+
+            var (result, _, hasWarnings) = await RunAsync(
+                OperationsWorkflows.CleanTrafficUninstall,
+                new CleanTrafficUninstallInput("uninstall"),
+                host);
+
+            Assert.IsTrue(result.Complete);
+            Assert.IsFalse(hasWarnings);
+            Assert.IsFalse(File.Exists(Path.Combine(dir, "etc/ufw/after.init")));
+            Assert.IsFalse(File.Exists(Path.Combine(dir, "etc/cron.daily/auto-blacklist-update")));
+            Assert.IsTrue(machine.Commands.Any(c => c.Executable == CleanTrafficValidation.AfterInitPath && c.Arguments.SequenceEqual(["stop"])));
+            Assert.IsFalse(machine.Commands.Any(c => c.Executable == "apt-get"));
+
+            var ledger = new CleanTrafficLedger(host).ReadReadOnly();
+            Assert.IsTrue(ledger.Entries.All(e => e.State == CleanTrafficLedgerStates.Uninstalled));
+
+            // Idempotent second uninstall call
+            var (second, _, _) = await RunAsync(
+                OperationsWorkflows.CleanTrafficUninstall,
+                new CleanTrafficUninstallInput("uninstall"),
+                host);
+            Assert.IsTrue(second.Complete);
+            Assert.AreEqual("already-uninstalled", second.Facts!.Value.GetProperty("Action").GetString());
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task UninstallRefusesToDeleteUnrelatedAfterInitScript()
+    {
+        var dir = CreateInstalledRoot();
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(dir, "etc/ufw/after.init"), "#!/bin/bash\n# custom firewall rules\n");
+            var machine = new FakeCleanTrafficMachine();
+            var host = machine.BuildHost(dir);
+
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                RunAsync(OperationsWorkflows.CleanTrafficUninstall, new CleanTrafficUninstallInput("uninstall"), host));
+
+            StringAssert.Contains(ex.Message, "does not appear to be a Clean Traffic script");
+            Assert.IsTrue(File.Exists(Path.Combine(dir, "etc/ufw/after.init")));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task InstallAndUninstallRejectSymlinkTargets()
+    {
+        var dir = Directory.CreateTempSubdirectory("dms-ct-symlink-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "etc/ufw"));
+            var target = Path.Combine(dir, "target.sh");
+            await File.WriteAllTextAsync(target, "#!/bin/bash\n# ufw-blocklist\n");
+            File.CreateSymbolicLink(Path.Combine(dir, "etc/ufw/after.init"), target);
+
+            var machine = new FakeCleanTrafficMachine();
+            var host = machine.BuildHost(dir);
+
+            var installEx = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                RunAsync(OperationsWorkflows.CleanTrafficInstall, new CleanTrafficInstallInput(), host));
+            StringAssert.Contains(installEx.Message, "symbolic link");
+
+            var uninstallEx = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                RunAsync(OperationsWorkflows.CleanTrafficUninstall, new CleanTrafficUninstallInput("uninstall"), host));
+            StringAssert.Contains(uninstallEx.Message, "symbolic link");
         }
         finally
         {
