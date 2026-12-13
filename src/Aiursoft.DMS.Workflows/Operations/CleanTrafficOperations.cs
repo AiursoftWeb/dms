@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Aiursoft.DMS.Contracts;
 
@@ -11,6 +12,7 @@ internal sealed record CleanTrafficStatusSnapshot(
     object[] Counters,
     object[] Attachments,
     string[] RecentLoggedBlocks,
+    int RecentLoggedBlockCount,
     bool Active,
     DateTime UpdateScriptModifiedAt);
 
@@ -18,6 +20,8 @@ internal static partial class CleanTrafficOperations
 {
     private const int MaxIpsetListCharacters = 16 * 1024 * 1024;
     private const int MaxLedgerDriftChecks = 200;
+    private const int MaxRecentLoggedBlocks = 10;
+    private const int MaxRecentLoggedBlockLineLength = 240;
 
     internal const string PersistenceWarning =
         "Temporary in-memory ipset entry; daily /etc/cron.daily/auto-blacklist-update, ufw reload, or reboot will clear it. Submit a ShameList GitLab MR for permanent blocking.";
@@ -74,8 +78,12 @@ internal static partial class CleanTrafficOperations
         var args = SystemOperations.JournalArguments(null, null, 200);
         args.Add("--dmesg");
         var events = await host.RunAsync(new NativeCommand("journalctl", args), token);
-        var blocked = events.Output.Split('\n')
+        var matchedBlocks = events.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Where(l => l.Contains("UFW BLOCKLIST", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        var recentBlocks = matchedBlocks
+            .TakeLast(MaxRecentLoggedBlocks)
+            .Select(FormatRecentBlockedLogLine)
             .ToArray();
 
         return new CleanTrafficStatusSnapshot(
@@ -83,9 +91,59 @@ internal static partial class CleanTrafficOperations
             sets.ToArray(),
             counters.ToArray(),
             attachments.ToArray(),
-            blocked,
+            recentBlocks,
+            matchedBlocks.Length,
             active,
             File.GetLastWriteTimeUtc(host.FilePath(CleanTrafficValidation.UpdateScriptPath)));
+    }
+
+    internal static string FormatRecentBlockedLogLine(string rawLine)
+    {
+        var trimmed = rawLine.Trim();
+        var text = trimmed;
+        if (trimmed.StartsWith('{'))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(trimmed);
+                if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                {
+                    var message = doc.RootElement.TryGetProperty("MESSAGE", out var msgEl) &&
+                                  msgEl.ValueKind == JsonValueKind.String
+                        ? msgEl.GetString()?.Trim()
+                        : null;
+                    if (!string.IsNullOrWhiteSpace(message))
+                    {
+                        string? ts = null;
+                        if (doc.RootElement.TryGetProperty("__REALTIME_TIMESTAMP", out var tsEl))
+                        {
+                            var rawTs = tsEl.ValueKind == JsonValueKind.String
+                                ? tsEl.GetString()
+                                : tsEl.ValueKind == JsonValueKind.Number
+                                    ? tsEl.GetRawText()
+                                    : null;
+                            if (long.TryParse(rawTs, NumberStyles.Integer, CultureInfo.InvariantCulture, out var micros) &&
+                                micros > 0)
+                            {
+                                ts = DateTimeOffset.FromUnixTimeMilliseconds(micros / 1000)
+                                    .ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+                            }
+                        }
+
+                        text = ts != null ? $"{ts} {message}" : message;
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                // Fall back to raw text if the journal line is not valid JSON.
+            }
+        }
+
+        text = text.Replace('\r', ' ').Replace('\n', ' ').Trim();
+        return text.Length <= MaxRecentLoggedBlockLineLength
+            ? text
+            : text[..(MaxRecentLoggedBlockLineLength - 3)] + "...";
     }
 
     public static async Task<OperationResult> StatusAsync(
@@ -164,6 +222,7 @@ internal static partial class CleanTrafficOperations
                 Sets = snapshot.Sets.Select(s => new { s.Name, s.Family, s.ExitCode, s.EntryCount, s.Metadata }).ToArray(),
                 snapshot.Counters,
                 snapshot.Attachments,
+                snapshot.RecentLoggedBlockCount,
                 snapshot.RecentLoggedBlocks,
                 snapshot.UpdateScriptModifiedAt,
                 BundledCommit = BundledReleaseCommit,

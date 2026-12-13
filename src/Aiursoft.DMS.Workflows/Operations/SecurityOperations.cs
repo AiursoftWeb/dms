@@ -84,6 +84,7 @@ public static class SecurityOperations
             Sets = snapshot.Sets.Select(s => new { s.Name, s.ExitCode, s.Metadata }).ToArray(),
             snapshot.Counters,
             snapshot.Attachments,
+            snapshot.RecentLoggedBlockCount,
             snapshot.RecentLoggedBlocks,
             snapshot.UpdateScriptModifiedAt,
             LastSuccessfulRefresh = "Unknown unless a refresh event is present; script modification time is not a refresh timestamp.",
