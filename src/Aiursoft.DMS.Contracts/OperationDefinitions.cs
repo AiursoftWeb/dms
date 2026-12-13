@@ -782,4 +782,59 @@ public static class OperationsWorkflows
             ValidateInput: input => input.Validate(),
             PublicEntry: true)
         { SingleMachineOnly = true };
+
+    [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> CleanTrafficStatus =
+        new("machine.clean-traffic.status",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficStatus)),
+            "1",
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<CleanTrafficListInput, OperationResult> CleanTrafficList =
+        new("machine.clean-traffic.list",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficList)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<CleanTrafficTestInput, OperationResult> CleanTrafficTest =
+        new("machine.clean-traffic.test",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficTest)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<CleanTrafficBanInput, OperationResult> CleanTrafficBan =
+        new("machine.clean-traffic.ban",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficBan)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.High)]
+    public static readonly MachineWorkflowDefinition<CleanTrafficUnbanInput, OperationResult> CleanTrafficUnban =
+        new("machine.clean-traffic.unban",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficUnban)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> CleanTrafficRefresh =
+        new("machine.clean-traffic.refresh",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficRefresh)),
+            "1",
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.High)]
+    public static readonly MachineWorkflowDefinition<CleanTrafficFlushInput, OperationResult> CleanTrafficFlush =
+        new("machine.clean-traffic.flush",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficFlush)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true)
+        { SingleMachineOnly = true };
 }

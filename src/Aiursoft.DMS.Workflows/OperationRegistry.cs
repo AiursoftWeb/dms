@@ -612,5 +612,40 @@ public sealed partial class MachineWorkflowRegistry
                 input,
                 MailcowOperations.FolderRuleAsync,
                 agent));
+        Register(OperationsWorkflows.CleanTrafficStatus,
+            (input, agent) => new OperationWorkflow<EmptyInput>(OperationsWorkflows.CleanTrafficStatus,
+                input,
+                CleanTrafficOperations.StatusAsync,
+                agent));
+        Register(OperationsWorkflows.CleanTrafficList,
+            (input, agent) => new OperationWorkflow<CleanTrafficListInput>(OperationsWorkflows.CleanTrafficList,
+                input,
+                CleanTrafficOperations.ListAsync,
+                agent));
+        Register(OperationsWorkflows.CleanTrafficTest,
+            (input, agent) => new OperationWorkflow<CleanTrafficTestInput>(OperationsWorkflows.CleanTrafficTest,
+                input,
+                CleanTrafficOperations.TestAsync,
+                agent));
+        Register(OperationsWorkflows.CleanTrafficBan,
+            (input, agent) => new OperationWorkflow<CleanTrafficBanInput>(OperationsWorkflows.CleanTrafficBan,
+                input,
+                CleanTrafficOperations.BanAsync,
+                agent));
+        Register(OperationsWorkflows.CleanTrafficUnban,
+            (input, agent) => new OperationWorkflow<CleanTrafficUnbanInput>(OperationsWorkflows.CleanTrafficUnban,
+                input,
+                CleanTrafficOperations.UnbanAsync,
+                agent));
+        Register(OperationsWorkflows.CleanTrafficRefresh,
+            (input, agent) => new OperationWorkflow<EmptyInput>(OperationsWorkflows.CleanTrafficRefresh,
+                input,
+                CleanTrafficOperations.RefreshAsync,
+                agent));
+        Register(OperationsWorkflows.CleanTrafficFlush,
+            (input, agent) => new OperationWorkflow<CleanTrafficFlushInput>(OperationsWorkflows.CleanTrafficFlush,
+                input,
+                CleanTrafficOperations.FlushAsync,
+                agent));
     }
 }
