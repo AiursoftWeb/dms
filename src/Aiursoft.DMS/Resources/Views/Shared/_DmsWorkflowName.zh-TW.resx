@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>稽核 Box 密鑰到期</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>在 Clean Traffic 中封鎖 IP/CIDR</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>檢查 SSH 租約</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>啟用機器</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>清除 Clean Traffic 封鎖清單</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>清除 bcache 髒資料寫回</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>檢視 Clean Traffic 狀態</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>檢視 Mailcow Sieve 規則</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>檢視 bcache 拓撲與參數</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>安裝或升級 Clean Traffic</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>列出 Clean Traffic 封鎖清單項目</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>將 Mailcow 寄件者標記為垃圾郵件</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>重新整理 APT 套件索引</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>重新整理 Clean Traffic 封鎖清單</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>使用 Box Puller 重新整理映像</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>設定 Box 密鑰</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>測試 IP 是否位於 Clean Traffic 封鎖清單中</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>調整 bcache 執行階段參數</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>在 Clean Traffic 中解除 IP/CIDR 封鎖</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>卸載 Clean Traffic</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>取消 Mailcow 垃圾寄件者標記</value>

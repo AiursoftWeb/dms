@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Box シークレットの有効期限監査</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic で IP/CIDR を BAN する</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>SSHリースを確認</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>マシンの有効化</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Clean Traffic のブロックリストをフラッシュ</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>bcacheのディートライトバックデータをフラッシュ</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Clean Traffic の状態を確認</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Mailcow Sieveルールを確認</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>bcacheのトポロジーとパラメータを確認</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Clean Trafficのインストールまたはアップグレード</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Clean Traffic のブロックリストエントリをリスト表示</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Mailcowの送信者をスパムとしてマークする</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>APTパッケージインデックスを更新</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Clean Trafficのブロックリストを更新</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Box Pullerでイメージを更新</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Box シークレットを設定</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>Clean Trafficブロックリストに対してIPアドレスをテスト</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>bcacheのランタイムパラメータを調整</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Clean TrafficでIP/CIDRのBANを解除</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Clean Trafficをアンインストール</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Mailcowの迷惑メール送信元を解除</value>

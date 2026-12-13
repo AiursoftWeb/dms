@@ -24,6 +24,9 @@
   <data name="Audit Box secret expiration" xml:space="preserve">
     <value>Box की गुप्तता की समाप्ति का ऑडिट</value>
   </data>
+  <data name="Ban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic में IP/CIDR को प्रतिबंधित करें</value>
+  </data>
   <data name="Check SSH lease" xml:space="preserve">
     <value>SSH लीज़ की जाँच करें</value>
   </data>
@@ -36,8 +39,14 @@
   <data name="Enable machine" xml:space="preserve">
     <value>मशीन सक्षम करें</value>
   </data>
+  <data name="Flush Clean Traffic blocklists" xml:space="preserve">
+    <value>Clean Traffic ब्लॉकलिस्ट फ्लश करें</value>
+  </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
     <value>bcache डर्टी राइटबैक डेटा फ्लश करें</value>
+  </data>
+  <data name="Inspect Clean Traffic status" xml:space="preserve">
+    <value>Clean Traffic स्थिति की जाँच करें</value>
   </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Mailcow Sieve नियमों की जाँच करें</value>
@@ -47,6 +56,12 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>bcache टोपोलॉजी और पैरामीटर का निरीक्षण करें</value>
+  </data>
+  <data name="Install or upgrade Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic इंस्टॉल या अपग्रेड करें</value>
+  </data>
+  <data name="List Clean Traffic blocklist entries" xml:space="preserve">
+    <value>Clean Traffic ब्लॉकलिस्ट प्रविष्टियों की सूची</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Mailcow प्रेषक को कचरा के रूप में चिह्नित करें</value>
@@ -62,6 +77,9 @@
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>APT पैकेज सूचकांक ताज़ा करें</value>
+  </data>
+  <data name="Refresh Clean Traffic blocklists" xml:space="preserve">
+    <value>Clean Traffic ब्लॉकलिस्ट रीफ़्रेश करें</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
     <value>Box Puller से छवियों को रीफ्रेश करें</value>
@@ -81,8 +99,17 @@
   <data name="Set Box secret" xml:space="preserve">
     <value>Box सीक्रेट सेट करें</value>
   </data>
+  <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
+    <value>Clean Traffic ब्लॉकलिस्ट के विरुद्ध IP का परीक्षण करें</value>
+  </data>
   <data name="Tune bcache runtime parameters" xml:space="preserve">
     <value>bcache चालू पैरामीटर समायोजित करें</value>
+  </data>
+  <data name="Unban IP/CIDR in Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic में IP/CIDR अनबैन करें</value>
+  </data>
+  <data name="Uninstall Clean Traffic" xml:space="preserve">
+    <value>Clean Traffic को अनइंस्टॉल करें</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Mailcow जंक प्रेषक को अनमार्क करें</value>
