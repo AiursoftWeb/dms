@@ -51,7 +51,7 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
 
     protected sealed override IEnumerable<Option> GetCommandOptions()
     {
-        foreach (var option in _endpoint.Options) yield return option;
+        yield return _endpoint.Option;
         yield return _key; yield return _format;
         foreach (var option in _zeroTrust.Options) yield return option;
         foreach (var option in GetActionOptions()) yield return option;
