@@ -10,22 +10,23 @@ namespace Aiursoft.DMS.Client;
 internal sealed class ZeroTrustOptions
 {
     private readonly Option<bool> _enabled = new("--zero-trust")
-        { Description = "Use an SSH-signature short session instead of a personal API key. No API-key fallback." };
+        { Description = "Force SSH-signature short-session authentication (default when SSH session or DMS_SSH_IDENTITY is configured). Never falls back to an API key." };
     private readonly Option<string?> _identity = new("--identity")
-        { Description = "SSH identity file, or public key file for ssh-agent. Requires --zero-trust." };
+        { Description = "SSH identity file, or public key file for ssh-agent. Overrides DMS_SSH_IDENTITY and implies SSH authentication." };
     private readonly Option<Guid?> _keyId = new("--ssh-key-id")
-        { Description = "Optional SSH registration ID to disambiguate a public key registered to multiple accounts." };
+        { Description = "Optional SSH registration ID to disambiguate a public key registered to multiple accounts. Implies SSH authentication." };
 
     internal IEnumerable<Option> Options => [_enabled, _identity, _keyId];
     internal bool Enabled(ParseResult context) => context.GetValue(_enabled);
     internal string? Identity(ParseResult context) => context.GetValue(_identity);
     internal Guid? KeyId(ParseResult context) => context.GetValue(_keyId);
+    internal bool HasExplicitSshOption(ParseResult context) =>
+        Enabled(context) || Identity(context) != null || KeyId(context) != null;
+
     internal void Validate(ParseResult context, string? apiKey = null)
     {
-        if (!Enabled(context) && (Identity(context) != null || KeyId(context) != null))
-            throw new ArgumentException("--identity and --ssh-key-id require --zero-trust.");
-        if (Enabled(context) && apiKey != null)
-            throw new ArgumentException("--zero-trust cannot be combined with --api-key.");
+        if (HasExplicitSshOption(context) && apiKey != null)
+            throw new ArgumentException("SSH authentication options (--zero-trust, --identity, --ssh-key-id) cannot be combined with --api-key.");
     }
 }
 
@@ -33,10 +34,28 @@ internal sealed record ZeroTrustSession(string Endpoint, Guid KeyId, string Iden
 
 internal static class ZeroTrustAuthentication
 {
+    internal const string IdentityEnvironmentVariable = "DMS_SSH_IDENTITY";
     private static readonly TimeSpan DefaultLockTimeout = TimeSpan.FromSeconds(120);
     private static string SessionDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".DMS");
     private static string FilePath => Path.Combine(SessionDirectory, "ssh-session.json");
     private static string LockPath => Path.Combine(SessionDirectory, "ssh-session.lock");
+
+    internal static string? ReadEnvironmentIdentity()
+    {
+        var value = Environment.GetEnvironmentVariable(IdentityEnvironmentVariable);
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    internal static bool ShouldUseSsh(ZeroTrustOptions options, ParseResult context, string? explicitApiKey)
+    {
+        options.Validate(context, explicitApiKey);
+        if (options.HasExplicitSshOption(context)) return true;
+        if (explicitApiKey != null) return false;
+        if (ReadEnvironmentIdentity() != null) return true;
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DMS_API_KEY"))) return false;
+        if (File.Exists(FilePath)) return true;
+        return !File.Exists(DmsCredentials.FilePath);
+    }
 
     internal static Task<DmsCredentials> ResolveAsync(string? endpoint, Guid? keyId, string? identity,
         TextWriter error, bool forceLogin = false) =>
@@ -68,7 +87,7 @@ internal static class ZeroTrustAuthentication
         if (uri.Scheme != "https" && !uri.IsLoopback)
             throw new ArgumentException("SSH authentication requires HTTPS, except for local loopback development.");
         var matched = saved is { } existing && existing.Endpoint == endpoint ? existing : null;
-        var identity = ExpandIdentity(requestedIdentity ?? matched?.Identity ?? "~/.ssh/id_ed25519");
+        var identity = ExpandIdentity(requestedIdentity ?? ReadEnvironmentIdentity() ?? matched?.Identity ?? "~/.ssh/id_ed25519");
         // 显式切换 identity 时不得沿用上一把密钥的登记 ID。
         var keyId = requestedKeyId ?? (matched?.Identity == identity ? matched.KeyId : null);
         if (keyId == Guid.Empty) throw new ArgumentException("--ssh-key-id must be a non-empty registration ID.");
@@ -160,9 +179,10 @@ internal static class ZeroTrustAuthentication
 
     private static string ExpandIdentity(string path)
     {
-        if (path.StartsWith("~/", StringComparison.Ordinal)) path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path[2..]);
+        if (path.StartsWith("~/", StringComparison.Ordinal) || path.StartsWith("~\\", StringComparison.Ordinal))
+            path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path[2..]);
         var fullPath = Path.GetFullPath(path);
-        if (!File.Exists(fullPath)) throw new ArgumentException("The SSH identity file does not exist. Specify --identity <file>.");
+        if (!File.Exists(fullPath)) throw new ArgumentException($"The SSH identity file does not exist. Specify --identity <file> or set {IdentityEnvironmentVariable}.");
         return fullPath;
     }
 

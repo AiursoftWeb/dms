@@ -11,17 +11,20 @@ namespace Aiursoft.DMS.Client;
 internal sealed class LoginCommand : ExecutableCommandHandlerBuilder
 {
     protected override string Name => "login";
-    protected override string Description => "Sign in to a Controller with a personal API key.";
+    protected override string Description => "Sign in to a Controller with an SSH key (default) or a legacy personal API key.";
     private readonly DmsEndpointOptions _endpoint =
-        new("DMS Controller URL, such as https://dms.aiursoft.com. DMS prompts for it when omitted.");
+        new("DMS Controller URL, such as https://dms.aiursoft.com. Defaults to DMS_SERVER, saved login, or https://dms.aiursoft.com/.");
     private readonly ZeroTrustOptions _zeroTrust = new();
-    protected override IEnumerable<Option> GetCommandOptions() => [.. _endpoint.Options, .. _zeroTrust.Options];
+    private readonly Option<bool> _legacyApiKey = new("--legacy-api-key")
+        { Description = "Sign in with a legacy personal API key and save it to ~/.DMS/auth.json." };
+    protected override IEnumerable<Option> GetCommandOptions() => [.. _endpoint.Options, .. _zeroTrust.Options, _legacyApiKey];
 
     public override Command BuildAsCommand()
     {
         var command = base.BuildAsCommand();
         command.SetAction(async context =>
         {
+            var useSsh = !context.GetValue(_legacyApiKey);
             try { await Execute(context); return 0; }
             catch (Exception exception) when (exception is AiurUnexpectedServerResponseException or AiurHttpResponseException or ArgumentException or IOException or UnauthorizedAccessException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
             {
@@ -29,9 +32,9 @@ internal sealed class LoginCommand : ExecutableCommandHandlerBuilder
                 context.InvocationConfiguration.Error.WriteLine(exception switch
                 {
                     ArgumentException argument => $"Error: {argument.Message}",
-                    IOException or UnauthorizedAccessException when _zeroTrust.Enabled(context) => "Error: Cannot access the SSH identity or session cache. Check OpenSSH and file permissions.",
+                    IOException or UnauthorizedAccessException when useSsh => "Error: Cannot access the SSH identity or session cache. Check OpenSSH and file permissions.",
                     IOException or UnauthorizedAccessException => "Error: Cannot save authentication to ~/.DMS/auth.json. Check file permissions.",
-                    _ when _zeroTrust.Enabled(context) => "Error: SSH login failed or was cancelled. Existing API-key login was not changed.",
+                    _ when useSsh => "Error: SSH login failed or was cancelled. Existing API-key login was not changed.",
                     _ => "Error: Login failed. Check the Controller URL, personal API Key and its expiry. Existing saved authentication was not changed."
                 });
                 return 1;
@@ -43,14 +46,19 @@ internal sealed class LoginCommand : ExecutableCommandHandlerBuilder
     protected override async Task Execute(ParseResult context)
     {
         var output = context.InvocationConfiguration.Output;
-        _zeroTrust.Validate(context);
+        var legacyApiKey = context.GetValue(_legacyApiKey);
+        if (legacyApiKey && _zeroTrust.HasExplicitSshOption(context))
+            throw new ArgumentException("--legacy-api-key cannot be combined with SSH authentication options (--zero-trust, --identity, --ssh-key-id).");
         var endpoint = _endpoint.GetValue(context);
-        if (_zeroTrust.Enabled(context))
+        if (!legacyApiKey)
         {
             var credentials = await ZeroTrustAuthentication.ResolveAsync(endpoint, _zeroTrust.KeyId(context),
                 _zeroTrust.Identity(context), context.InvocationConfiguration.Error, forceLogin: true);
             output.WriteLine($"SSH login verified for {credentials.Endpoint}. Short session saved to ~/.DMS/ssh-session.json; API-key login was not changed.");
-            output.WriteLine("Add --zero-trust to each command that should use this session.");
+            output.WriteLine("Subsequent commands use this SSH session automatically. Run 'dms access whoami' or 'dms machine list' to get started.");
+            if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DMS_API_KEY")) &&
+                ZeroTrustAuthentication.ReadEnvironmentIdentity() == null)
+                output.WriteLine("DMS_API_KEY is set and overrides saved sessions unless --zero-trust or DMS_SSH_IDENTITY is used. Unset DMS_API_KEY to use this SSH login by default.");
             return;
         }
         if (endpoint == null)
