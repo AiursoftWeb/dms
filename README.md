@@ -83,7 +83,7 @@ The SDK connects to your own DMS server; install and configure that server separ
 
 ## Lockbox for Android
 
-The [Lockbox Android app](docs/lockbox-android.md) provides an approvals queue, review details, personal approval history, and optional on-call notifications. It can be installed directly as an APK and connects to a DMS Controller using a personal API key. Notifications do not use Google Play Services or an external relay.
+The [Lockbox Android app](docs/lockbox-android.md) provides an approvals queue, review details, personal approval history, and optional on-call notifications. It can be installed directly as an APK and connects to a DMS Controller via OIDC SSO or local account sign-in. Notifications do not use Google Play Services or an external relay.
 
 ## Try
 

@@ -43,17 +43,12 @@ public sealed class LoginActivity : AppCompatActivity
     private TextInputEditText _passwordInput = null!;
     private MaterialButton _localSignInButton = null!;
     private MaterialButton _registerButton = null!;
-    private MaterialButton _toggleApiKeyButton = null!;
-    private LinearLayout _apiKeySection = null!;
-    private TextInputEditText _apiKeyInput = null!;
-    private MaterialButton _apiKeySignInButton = null!;
     private TextView _statusText = null!;
 
     private AppSession Session => ((LockboxApplication)Application!).Session;
     private CancellationTokenSource? _activeCts;
     private bool _busy;
     private bool _registerMode;
-    private bool _apiKeyExpanded;
     private Uri? _connectedServer;
 
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -121,16 +116,7 @@ public sealed class LoginActivity : AppCompatActivity
         _passwordInput = FindViewById<TextInputEditText>(Resource.Id.password_input)!;
         _localSignInButton = FindViewById<MaterialButton>(Resource.Id.local_sign_in_button)!;
         _registerButton = FindViewById<MaterialButton>(Resource.Id.register_button)!;
-        _toggleApiKeyButton = FindViewById<MaterialButton>(Resource.Id.toggle_api_key_button)!;
-        _apiKeySection = FindViewById<LinearLayout>(Resource.Id.api_key_section)!;
-        _apiKeyInput = FindViewById<TextInputEditText>(Resource.Id.api_key_input)!;
-        _apiKeySignInButton = FindViewById<MaterialButton>(Resource.Id.api_key_sign_in_button)!;
         _statusText = FindViewById<TextView>(Resource.Id.login_status)!;
-
-        if (OperatingSystem.IsAndroidVersionAtLeast(26))
-        {
-            _apiKeyInput.ImportantForAutofill = ImportantForAutofill.No;
-        }
     }
 
     private void WireEvents()
@@ -180,31 +166,12 @@ public sealed class LoginActivity : AppCompatActivity
             _registerButton.Text = _registerMode ? "已有账号？返回登录" : "创建新账号";
             SetStatus(null);
         };
-
-        _toggleApiKeyButton.Click += (_, _) =>
-        {
-            if (_busy) return;
-            _apiKeyExpanded = !_apiKeyExpanded;
-            _apiKeySection.Visibility = _apiKeyExpanded ? ViewStates.Visible : ViewStates.Gone;
-            _toggleApiKeyButton.Text = _apiKeyExpanded ? "收起个人 API Key 登录" : "改用个人 API Key (dmsu_)";
-        };
-
-        _apiKeySignInButton.Click += async (_, _) => await SignInApiKeyAsync();
-
-        _apiKeyInput.EditorAction += async (_, args) =>
-        {
-            if (args.ActionId == ImeAction.Done && !_busy)
-            {
-                await SignInApiKeyAsync();
-            }
-        };
     }
 
     private void ShowServerEntry()
     {
         _connectedServer = null;
         _registerMode = false;
-        _apiKeyExpanded = false;
         _serverContainer.Visibility = ViewStates.Visible;
         _connectButton.Visibility = ViewStates.Visible;
         _connectButton.Text = "连接服务器";
@@ -238,11 +205,7 @@ public sealed class LoginActivity : AppCompatActivity
             {
                 _oidcSignInButton.Visibility = ViewStates.Visible;
                 _localAuthSection.Visibility = ViewStates.Gone;
-                _apiKeyExpanded = false;
-                _apiKeySection.Visibility = ViewStates.Gone;
-                _toggleApiKeyButton.Visibility = ViewStates.Visible;
-                _toggleApiKeyButton.Text = "改用个人 API Key (dmsu_)";
-                SetStatus("已连接到 DMS，推荐使用单点登录。");
+                SetStatus("已连接到 DMS，请使用单点登录。");
             }
             else if (config is not null &&
                      string.Equals(config.AuthenticationMode, "Local", StringComparison.OrdinalIgnoreCase))
@@ -250,21 +213,14 @@ public sealed class LoginActivity : AppCompatActivity
                 _oidcSignInButton.Visibility = ViewStates.Gone;
                 _localAuthSection.Visibility = ViewStates.Visible;
                 _registerButton.Visibility = config.AllowRegistration ? ViewStates.Visible : ViewStates.Gone;
-                _apiKeyExpanded = false;
-                _apiKeySection.Visibility = ViewStates.Gone;
-                _toggleApiKeyButton.Visibility = ViewStates.Visible;
-                _toggleApiKeyButton.Text = "改用个人 API Key (dmsu_)";
                 SetStatus("已连接到 DMS，请使用账号密码登录。");
             }
             else
             {
-                // Older server without /api/v1/config, or OIDC mobile client not yet configured.
+                // Server is missing /api/v1/config or has not configured mobile OIDC.
                 _oidcSignInButton.Visibility = ViewStates.Gone;
                 _localAuthSection.Visibility = ViewStates.Gone;
-                _apiKeyExpanded = true;
-                _apiKeySection.Visibility = ViewStates.Visible;
-                _toggleApiKeyButton.Visibility = ViewStates.Gone;
-                SetStatus("当前服务器暂未开启移动端 SSO，请使用 DMS 个人 API Key (dmsu_) 登录。");
+                SetStatus("当前服务器暂未开启移动端 OIDC 单点登录或本地登录，请联系管理员配置后再登录。", isError: true);
             }
         });
 
@@ -317,23 +273,6 @@ public sealed class LoginActivity : AppCompatActivity
         });
     }
 
-    private async Task SignInApiKeyAsync()
-    {
-        if (_connectedServer is null) return;
-        var key = _apiKeyInput.Text?.Trim() ?? string.Empty;
-        if (!LockboxClient.IsPersonalKey(key))
-        {
-            SetStatus("请输入有效的 69 位 DMS 个人 API Key（以 dmsu_ 开头）。", isError: true);
-            return;
-        }
-
-        await RunBusyAsync("正在验证个人 API Key…", async token =>
-        {
-            await Session.SignInApiKeyAsync(_connectedServer, key, token);
-            OpenWorkspace();
-        });
-    }
-
     private async Task RunBusyAsync(string status, Func<CancellationToken, Task> work)
     {
         if (_busy) return;
@@ -371,9 +310,6 @@ public sealed class LoginActivity : AppCompatActivity
         _passwordInput.Enabled = enabled;
         _localSignInButton.Enabled = enabled;
         _registerButton.Enabled = enabled;
-        _toggleApiKeyButton.Enabled = enabled;
-        _apiKeyInput.Enabled = enabled;
-        _apiKeySignInButton.Enabled = enabled;
     }
 
     private void SetStatus(string? message, bool isError = false)
