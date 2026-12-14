@@ -114,7 +114,7 @@ public class CliLoginTests : TestBase
     }
 
     [TestMethod]
-    public async Task EndpointHelpUsesNewNameAndLegacyScriptsStillConnect()
+    public async Task EndpointHelpUsesCanonicalNameAndRejectsRemovedServerFlag()
     {
         foreach (var command in new[] { new[] { "login" }, new[] { "artifact", "ls" } })
         {
@@ -131,12 +131,25 @@ public class CliLoginTests : TestBase
 
         var key = await CreateKeyAsync();
         var endpoint = Http.BaseAddress!.ToString();
-        var login = await RunAsync(["login", "--server", endpoint], $"{key}\n");
+
+        var legacyLogin = await RunAsync(["login", "--server", endpoint], $"{key}\n");
+        Assert.AreNotEqual(0, legacyLogin.Code);
+        StringAssert.Contains(legacyLogin.Error, "--server");
+        Assert.IsFalse(File.Exists(AuthPath));
+
+        var login = await RunAsync(["login", "--dms-server-endpoint", endpoint], $"{key}\n");
         Assert.AreEqual(0, login.Code, login.Error);
-        var legacy = await RunAsync(["access", "whoami", "--server", endpoint]);
-        Assert.AreEqual(0, legacy.Code, legacy.Error);
-        var explicitEndpoint = await RunAsync(["access", "whoami", "--dms-server-endpoint", endpoint, "--server", "http://127.0.0.1:1"]);
-        Assert.AreEqual(0, explicitEndpoint.Code, explicitEndpoint.Error);
+
+        var legacyCommand = await RunAsync(["access", "whoami", "--server", endpoint]);
+        Assert.AreNotEqual(0, legacyCommand.Code);
+        StringAssert.Contains(legacyCommand.Error, "--server");
+
+        var mixedFlags = await RunAsync(["access", "whoami", "--dms-server-endpoint", endpoint, "--server", "http://127.0.0.1:1"]);
+        Assert.AreNotEqual(0, mixedFlags.Code);
+        StringAssert.Contains(mixedFlags.Error, "--server");
+
+        var canonical = await RunAsync(["access", "whoami", "--dms-server-endpoint", endpoint]);
+        Assert.AreEqual(0, canonical.Code, canonical.Error);
     }
 
     [TestMethod]

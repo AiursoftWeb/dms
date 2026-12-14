@@ -15,7 +15,7 @@ internal sealed class LoginCommand : ExecutableCommandHandlerBuilder
     private readonly DmsEndpointOptions _endpoint =
         new("DMS Controller URL, such as https://dms.aiursoft.com. DMS prompts for it when omitted.");
     private readonly ZeroTrustOptions _zeroTrust = new();
-    protected override IEnumerable<Option> GetCommandOptions() => [.. _endpoint.Options, .. _zeroTrust.Options];
+    protected override IEnumerable<Option> GetCommandOptions() => [_endpoint.Option, .. _zeroTrust.Options];
 
     public override Command BuildAsCommand()
     {
