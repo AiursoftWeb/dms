@@ -321,6 +321,7 @@ public class CliLoginTests : TestBase
         File.Delete(Path.Combine(_home, ".DMS", "ssh-session.json"));
         var fresh = await RunAsync(["access", "whoami", "--dms-server-endpoint", endpoint]);
         Assert.AreEqual(1, fresh.Code);
+        StringAssert.Contains(fresh.Error, "dms login");
         StringAssert.Contains(fresh.Error, "DMS_SSH_IDENTITY");
     }
 

@@ -182,7 +182,7 @@ internal static class ZeroTrustAuthentication
         if (path.StartsWith("~/", StringComparison.Ordinal) || path.StartsWith("~\\", StringComparison.Ordinal))
             path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path[2..]);
         var fullPath = Path.GetFullPath(path);
-        if (!File.Exists(fullPath)) throw new ArgumentException($"The SSH identity file does not exist. Specify --identity <file> or set {IdentityEnvironmentVariable}.");
+        if (!File.Exists(fullPath)) throw new ArgumentException($"The SSH identity file does not exist. Run 'dms login --identity <file>', specify --identity <file>, or set {IdentityEnvironmentVariable}.");
         return fullPath;
     }
 
