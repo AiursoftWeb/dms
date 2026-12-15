@@ -11,7 +11,7 @@ ASP.NET Core environment overrides use double underscores, such as `Dms__StatePa
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `ConnectionStrings:DbType` | `Sqlite` | Select SQLite or MySQL. |
-| `ConnectionStrings:DefaultConnection` | `DataSource=app.db;Cache=Shared` | Business database containing inventory, access, Lockboxes and workflow metadata. |
+| `ConnectionStrings:DefaultConnection` | `DataSource=app.db` | Business database containing inventory, access, Lockboxes and workflow metadata. |
 | `Storage:Path` | `/tmp/data` | Shared Template file storage. |
 | `AppSettings:AuthProvider` | `Local` | Local accounts; set `OIDC` and configure `AppSettings:OIDC` to use an identity provider. |
 | `Dms:StatePath` | `dms-state` | Persistent Controller workflow state and detailed trace backlog. |
