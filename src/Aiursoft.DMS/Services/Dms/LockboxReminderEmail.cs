@@ -41,8 +41,8 @@ public sealed class SmtpLockboxReminderEmail(IOptions<LockboxEmailOptions> optio
         var requester = OneLine(summary.Requester);
         var detail = new Uri(origin, $"/Dms/Lockbox/{summary.Id.Value:D}");
         var server = "'" + origin.GetLeftPart(UriPartial.Authority).Replace("'", "'\\''", StringComparison.Ordinal) + "'";
-        var approve = $"dms lockbox approve --id {summary.Id} --server {server}";
-        var deny = $"dms lockbox deny --id {summary.Id} --server {server}";
+        var approve = $"dms lockbox approve --id {summary.Id} --dms-server-endpoint {server}";
+        var deny = $"dms lockbox deny --id {summary.Id} --dms-server-endpoint {server}";
         var targets = summary.TargetCount is { } count
             ? count == 1 ? "1 machine" : FormattableString.Invariant($"{count} machines")
             : "Unavailable (sign in to view)";

@@ -107,8 +107,8 @@ public sealed class LockboxEmailReminderTests : TestBase
                 AssertNoCjk(html);
                 foreach (var content in new[] { body, System.Net.WebUtility.HtmlDecode(html) })
                 {
-                    StringAssert.Contains(content, $"dms lockbox approve --id {summary.Id} --server 'https://dms.example.test'");
-                    StringAssert.Contains(content, $"dms lockbox deny --id {summary.Id} --server 'https://dms.example.test'");
+                    StringAssert.Contains(content, $"dms lockbox approve --id {summary.Id} --dms-server-endpoint 'https://dms.example.test'");
+                    StringAssert.Contains(content, $"dms lockbox deny --id {summary.Id} --dms-server-endpoint 'https://dms.example.test'");
                     Assert.DoesNotContain(due.Reason, content);
                     Assert.DoesNotContain("private-parameter-fixture", content);
                     Assert.DoesNotContain(target.ToString(), content);
@@ -140,8 +140,8 @@ public sealed class LockboxEmailReminderTests : TestBase
         StringAssert.Contains(html, "<html lang=\"en\">");
         StringAssert.Contains(html, "Reviewer &lt;img");
         Assert.DoesNotContain("<img", html);
-        StringAssert.Contains(text, $"dms lockbox approve --id {id} --server 'https://dms.example.test:8443'");
-        StringAssert.Contains(text, $"dms lockbox deny --id {id} --server 'https://dms.example.test:8443'");
+        StringAssert.Contains(text, $"dms lockbox approve --id {id} --dms-server-endpoint 'https://dms.example.test:8443'");
+        StringAssert.Contains(text, $"dms lockbox deny --id {id} --dms-server-endpoint 'https://dms.example.test:8443'");
         AssertNoCjk(subject);
         AssertNoCjk(text);
         AssertNoCjk(html);

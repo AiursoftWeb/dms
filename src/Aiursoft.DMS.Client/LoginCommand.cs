@@ -17,7 +17,7 @@ internal sealed class LoginCommand : ExecutableCommandHandlerBuilder
     private readonly ZeroTrustOptions _zeroTrust = new();
     private readonly Option<bool> _legacyApiKey = new("--legacy-api-key")
         { Description = "Sign in with a legacy personal API key and save it to ~/.DMS/auth.json." };
-    protected override IEnumerable<Option> GetCommandOptions() => [.. _endpoint.Options, .. _zeroTrust.Options, _legacyApiKey];
+    protected override IEnumerable<Option> GetCommandOptions() => [_endpoint.Option, .. _zeroTrust.Options, _legacyApiKey];
 
     public override Command BuildAsCommand()
     {
