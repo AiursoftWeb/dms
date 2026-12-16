@@ -102,6 +102,23 @@ test -x /usr/bin/ssh-keygen
 
 The Runner environment supplies this dependency. CI does not install or update external tools, and missing OpenSSH must not cause signature tests to be silently skipped. HTTP-based authentication integration tests explicitly select Development; a separate Production test verifies that plain HTTP remains forbidden.
 
+## Retiring static personal API keys
+
+Once users have migrated to SSH-signature sessions (CLI) and OIDC (Web and Android), administrators can retire human static personal API keys (`dmsu_`) gradually by role or globally without affecting Agent (`dmsa_`), join (`dmsj_`) or enrollment (`dmsr_`) credentials:
+
+```json
+{
+  "Dms": {
+    "PersonalApiKeys": {
+      "Disabled": false,
+      "DisabledRoles": ["Administrators"]
+    }
+  }
+}
+```
+
+Set `Disabled` to `true` (or `Dms__PersonalApiKeys__Disabled=true`) to reject all `dmsu_` authentication across human APIs (including in-flight approval-update long polls) and advertise `SupportsPersonalApiKey: false` on `/api/v1/config`. Affected users cannot create or edit personal API keys, but can still view `/DmsAccess/Keys` to revoke remaining legacy keys.
+
 ## Disable and invalidate
 
 Set `Enabled` to `false` to reject new challenges, session exchanges and authentication using SSH sessions. Existing authentication methods remain available. Keep the additive database migrations in place; do not drop the new tables as part of disabling this feature. Disabling authentication does not roll back workflows that have already started.

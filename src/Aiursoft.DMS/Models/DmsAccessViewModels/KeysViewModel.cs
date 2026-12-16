@@ -13,4 +13,5 @@ public class KeysViewModel : UiStackLayoutViewModel
     }
 
     public IReadOnlyList<PersonalApiKey> ApiKeys { get; init; } = [];
+    public bool PersonalKeysDisabled { get; init; }
 }

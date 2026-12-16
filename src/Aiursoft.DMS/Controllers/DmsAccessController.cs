@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Aiursoft.DMS.Configuration;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Entities;
 using Aiursoft.DMS.Models.DmsAccessViewModels;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 
 namespace Aiursoft.DMS.Controllers;
 
@@ -20,9 +22,25 @@ public class DmsAccessController(
     TemplateDbContext db,
     AccessService access,
     LockboxPages lockboxPages,
-    IStringLocalizer<DmsAccessController> localizer) : Controller
+    IStringLocalizer<DmsAccessController> localizer,
+    IOptionsMonitor<PersonalApiKeyOptions> personalKeyOptions) : Controller
 {
     private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    private async Task<bool> ArePersonalKeysDisabledAsync()
+    {
+        var policy = personalKeyOptions.CurrentValue;
+        if (policy.Disabled) return true;
+        if (policy.DisabledRoles is not { Length: > 0 }) return false;
+        try
+        {
+            return policy.IsDisabledForPrincipal(await access.PrincipalAsync(Actor));
+        }
+        catch (DmsException)
+        {
+            return true;
+        }
+    }
 
     [RenderInNavBar(NavGroupName = "Settings", NavGroupOrder = 9998, CascadedLinksGroupName = "Personal", CascadedLinksIcon = "user", LinkText = "API Keys", LinkOrder = 2)]
     [HttpGet]
@@ -37,7 +55,8 @@ public class DmsAccessController(
 
         return this.StackView(new KeysViewModel
         {
-            ApiKeys = keys
+            ApiKeys = keys,
+            PersonalKeysDisabled = await ArePersonalKeysDisabledAsync()
         });
     }
 
@@ -59,12 +78,25 @@ public class DmsAccessController(
     }
 
     [HttpGet]
-    public IActionResult CreateKey() => this.StackView(new CreateKeyViewModel());
+    public async Task<IActionResult> CreateKey()
+    {
+        if (await ArePersonalKeysDisabledAsync())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        return this.StackView(new CreateKeyViewModel());
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateKey(CreateKeyViewModel model)
     {
+        if (await ArePersonalKeysDisabledAsync())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
         if (!ModelState.IsValid)
         {
             return this.StackView(model);
@@ -92,6 +124,11 @@ public class DmsAccessController(
     [HttpGet]
     public async Task<IActionResult> EditKey(Guid id)
     {
+        if (await ArePersonalKeysDisabledAsync())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
         var key = await FindKeyAsync(id);
         if (key == null)
         {
@@ -114,6 +151,11 @@ public class DmsAccessController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditKey(Guid id, EditKeyViewModel model)
     {
+        if (await ArePersonalKeysDisabledAsync())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
         var key = await FindKeyAsync(id);
         if (key == null)
         {
