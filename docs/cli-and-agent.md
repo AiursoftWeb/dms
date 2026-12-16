@@ -59,24 +59,53 @@ These source publishes are framework-dependent applications. Install the .NET 10
 
 ## Configure access
 
-Run the interactive login once:
+SSH-signature login is the default authentication mode for `dms login` and new installations. Register and verify an OpenSSH public key on the Controller's **Settings → Personal → SSH public keys** page first, then sign in once:
 
 ```sh
-dms login
+dms login --dms-server-endpoint https://dms.example.com/ \
+  --identity ~/.ssh/id_ed25519
 ```
 
-Enter your Controller endpoint (press Enter for `https://dms.aiursoft.com/`). Open the displayed **API Keys** link, sign in with your company account, create a personal key, then paste it into the hidden prompt. The CLI verifies the key with `access whoami` before saving it to `~/.DMS/auth.json`. A failed or cancelled login leaves the previous configuration unchanged. On Linux and macOS, the file is readable and writable only by its owner. It contains your personal key; keep it private.
-
-Subsequent terminal sessions use the saved login automatically:
+Subsequent commands use the cached short SSH session automatically without passing `--zero-trust`:
 
 ```sh
 dms access whoami
 dms machine list
 ```
 
-Run `dms login` again to change the saved Controller or key. `dms login --dms-server-endpoint https://dms.example.com/` skips the endpoint prompt. Delete `~/.DMS/auth.json` to remove the local login; revoke the key on the Controller's **API Keys** page to invalidate it.
+For headless containers, CI or AI Agents, set `DMS_SERVER` and `DMS_SSH_IDENTITY` so commands authenticate automatically on cold start without a separate `dms login`:
 
-For scripts, command options override environment variables, which override saved authentication:
+```sh
+export DMS_SERVER=https://dms.example.com/
+export DMS_SSH_IDENTITY="$HOME/.ssh/id_ed25519"
+dms access whoami
+```
+
+### SSH-signature login
+
+The Controller must enable [SSH signature authentication](ssh-signature-authentication.md), and the public key must already be registered and verified on its SSH public keys page.
+
+`--identity` is optional. Identity resolution order is: explicit `--identity`, then `DMS_SSH_IDENTITY`, then the previously selected identity cached for this Controller, then `~/.ssh/id_ed25519`. For ssh-agent, pass the matching public key file and load its private identity into your agent beforehand. The CLI delegates signing and PIN/touch prompts to a recent OpenSSH `ssh-keygen` supporting `-Y sign`; it does not read or upload private key contents. The CLI reads the matching `.pub` file (or uses `ssh-keygen -y` to derive the public key when it is absent) and sends only the public key for server-side lookup. A unique verified, unrevoked registration is selected automatically; possession is still proved by signing the challenge. If the key has multiple verified registrations, explicitly select your registration with `--ssh-key-id <verified-registration-id>`. No account list is returned. An optional registration ID is also checked against the supplied public key. It is distinct from the `--key-id` used by temporary SSH lease commands.
+
+The CLI stores the short Bearer token, expiry, endpoint, registration ID and identity path in `~/.DMS/ssh-session.json`, separately from `auth.json`. Unix cache files are owner-readable/writable only; protect the user profile with appropriate ACLs on Windows. Treat this cache as a credential, never commit or share it. Deleting it removes the local SSH session. No SSH private key is copied into the cache.
+
+A missing or nearly expired session triggers a new login signature before the command is sent; concurrent CLI processes coordinate renewal through `~/.DMS/ssh-session.lock` so only one process requests a challenge while the others reuse the refreshed session. `dms login` always requests a fresh SSH session. Passing `--zero-trust`, `--identity` or `--ssh-key-id` forces SSH mode and ignores `DMS_API_KEY` and `auth.json`; combining any of them with `--api-key` or `--legacy-api-key` is rejected. `--zero-trust` remains accepted on every command for compatibility. Endpoint selection is the explicit option, then `DMS_SERVER`, then the saved cache, then the default Controller. Cached registrations and tokens are never reused for another endpoint.
+
+SSH mode never falls back to an API key. Once `~/.DMS/ssh-session.json` exists or `DMS_SSH_IDENTITY` is set, commands default to SSH authentication even if a legacy `auth.json` is still present. If the server rejects a session, run `dms login` again; the CLI does not automatically renew and resubmit a failed business command. Human secret APIs (`box-secrets` and `database-secrets`) accept SSH sessions over HTTPS while keeping their existing permission, independent-approval and one-time-transfer rules. Use HTTPS; HTTP is accepted only for local loopback development, whose configured audience must use the same host, port and path with an HTTPS scheme. There is no certificate-validation bypass option.
+
+This flow is a signed login followed by a short Bearer session, not per-command signing, mandatory touch for every operation or a complete zero-trust policy. Software SSH identities are allowed by the first-phase server policy.
+
+### Legacy personal API keys
+
+During the transition period, existing `~/.DMS/auth.json` logins continue to work when neither `~/.DMS/ssh-session.json` nor `DMS_SSH_IDENTITY` is present. To explicitly sign in with a personal API key, pass `--legacy-api-key`:
+
+```sh
+dms login --legacy-api-key
+```
+
+Enter your Controller endpoint (press Enter for `https://dms.aiursoft.com/`). Open the displayed **API Keys** link, sign in with your company account, create a personal key, then paste it into the hidden prompt. The CLI verifies the key with `access whoami` before saving it to `~/.DMS/auth.json`. A failed or cancelled login leaves the previous configuration unchanged. Delete `~/.DMS/auth.json` to remove the local API-key login; revoke the key on the Controller's **API Keys** page to invalidate it.
+
+For legacy scripts, command options override environment variables, which override saved authentication (`--api-key` overrides `DMS_SSH_IDENTITY` and `DMS_API_KEY`; `DMS_SSH_IDENTITY` overrides `DMS_API_KEY`):
 
 ```sh
 export DMS_SERVER=https://dms.example.com/
@@ -86,31 +115,9 @@ export DMS_API_KEY
 dms access whoami
 ```
 
-`--dms-server-endpoint` and `--api-key` can also be supplied to individual commands. The endpoint is the DMS Controller URL. Machine commands take the managed machine's ID in `--machine-id`. A saved key is used only for its verified Controller endpoint; an endpoint override pointing elsewhere requires its own key. Unset `DMS_SERVER` and `DMS_API_KEY` to return to the saved login. `whoami` shows the current user's ID, roles, effective workflow permissions, effective self-approval capability and raw permissions. Table is the default; JSON and CSV are also supported. Machine keys authenticate Agents and cannot be used as personal login keys.
+`--dms-server-endpoint` and `--api-key` can also be supplied to individual commands. The endpoint is the DMS Controller URL. Machine commands take the managed machine's ID in `--machine-id`. A saved key is used only for its verified Controller endpoint; an endpoint override pointing elsewhere requires its own key. Unset `DMS_SERVER`, `DMS_API_KEY` and `DMS_SSH_IDENTITY` to return to the saved login. `whoami` shows the current user's ID, roles, effective workflow permissions, effective self-approval capability and raw permissions. Table is the default; JSON and CSV are also supported. Machine keys authenticate Agents and cannot be used as personal login keys.
 
 The examples below that use `dotnet ./bin/client/dms.dll` also work with `dms` after installing the global tool. Output formats and the Lockbox approval flow apply equally to both forms.
-
-### Optional SSH-signature login
-
-Use `--zero-trust` explicitly to select SSH-signature authentication. Omitting it preserves the existing API-key behavior, even after an SSH login. The Controller must enable [SSH signature authentication](ssh-signature-authentication.md), and the public key must already be registered and verified on its SSH public keys page.
-
-```sh
-dms login --zero-trust --dms-server-endpoint https://dms.example.com/ \
-  --identity ~/.ssh/id_ed25519
-
-dms access whoami --zero-trust
-dms workflow status <workflow-id> --zero-trust
-```
-
-`--identity` is optional. It defaults to the previously selected identity for this Controller, or `~/.ssh/id_ed25519` on first use. For ssh-agent, pass the matching public key file and load its private identity into your agent beforehand. The CLI delegates signing and PIN/touch prompts to a recent OpenSSH `ssh-keygen` supporting `-Y sign`; it does not read or upload private key contents. The CLI reads the matching `.pub` file (or uses `ssh-keygen -y` to derive the public key when it is absent) and sends only the public key for server-side lookup. A unique verified, unrevoked registration is selected automatically; possession is still proved by signing the challenge. If the key has multiple verified registrations, explicitly select your registration with `--ssh-key-id <verified-registration-id>`. No account list is returned. An optional registration ID is also checked against the supplied public key. It is distinct from the `--key-id` used by temporary SSH lease commands.
-
-The CLI stores the short Bearer token, expiry, endpoint, registration ID and identity path in `~/.DMS/ssh-session.json`, separately from `auth.json`. Unix cache files are owner-readable/writable only; protect the user profile with appropriate ACLs on Windows. Treat this cache as a credential, never commit or share it. Deleting it removes the local SSH session. No SSH private key is copied into the cache.
-
-Only commands with `--zero-trust` read this cache. A missing or nearly expired session triggers a new login signature before the command is sent; concurrent CLI processes coordinate renewal through `~/.DMS/ssh-session.lock` so only one process requests a challenge while the others reuse the refreshed session. `dms login --zero-trust` always requests a fresh session. Explicit `--identity` or `--ssh-key-id` without `--zero-trust` is rejected, as is combining `--zero-trust` with `--api-key`. `DMS_API_KEY` and saved API keys are ignored in this mode. Endpoint selection is the explicit option, then `DMS_SERVER`, then the SSH cache, then the default Controller. Cached registrations and tokens are never reused for another endpoint.
-
-SSH mode never falls back to an API key. If the server rejects a session, run `dms login --zero-trust` again; the CLI does not automatically renew and resubmit a failed business command. Human secret APIs (`box-secrets` and `database-secrets`) accept SSH sessions over HTTPS while keeping their existing permission, independent-approval and one-time-transfer rules. Use HTTPS; HTTP is accepted only for local loopback development, whose configured audience must use the same host, port and path with an HTTPS scheme. There is no certificate-validation bypass option.
-
-Despite the flag name, this is a signed login followed by a short Bearer session, not per-command signing, mandatory touch for every operation or a complete zero-trust policy. Software SSH identities are allowed by the first-phase server policy.
 
 ### Manage Agent access and permissions
 

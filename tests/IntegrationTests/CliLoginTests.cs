@@ -40,7 +40,7 @@ public class CliLoginTests : TestBase
         start.Environment["HOME"] = _home;
         start.Environment["USERPROFILE"] = _home;
         start.Environment["DOTNET_CLI_HOME"] = _home;
-        start.Environment.Remove("DMS_SERVER"); start.Environment.Remove("DMS_API_KEY");
+        start.Environment.Remove("DMS_SERVER"); start.Environment.Remove("DMS_API_KEY"); start.Environment.Remove("DMS_SSH_IDENTITY");
         if (environment != null) foreach (var entry in environment) start.Environment[entry.Key] = entry.Value;
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync(); var error = process.StandardError.ReadToEndAsync();
@@ -53,7 +53,7 @@ public class CliLoginTests : TestBase
 
     private async Task LoginAsync(string key)
     {
-        var result = await RunAsync(["login"], $"{Http.BaseAddress}\n{key}\n");
+        var result = await RunAsync(["login", "--legacy-api-key"], $"{Http.BaseAddress}\n{key}\n");
         Assert.AreEqual(0, result.Code, result.Error);
         StringAssert.Contains(result.Output, $"{Http.BaseAddress}DmsAccess/Keys");
         Assert.IsFalse((result.Output + result.Error).Contains(key, StringComparison.Ordinal));
@@ -79,11 +79,11 @@ public class CliLoginTests : TestBase
     {
         await LoginAsync(await CreateKeyAsync());
         var previous = await File.ReadAllTextAsync(AuthPath);
-        var rejected = await RunAsync(["login", "--dms-server-endpoint", Http.BaseAddress!.ToString()], "invalid-test-key\n");
+        var rejected = await RunAsync(["login", "--legacy-api-key", "--dms-server-endpoint", Http.BaseAddress!.ToString()], "invalid-test-key\n");
         Assert.AreEqual(1, rejected.Code);
         Assert.IsFalse((rejected.Output + rejected.Error).Contains("invalid-test-key", StringComparison.Ordinal));
         Assert.AreEqual(previous, await File.ReadAllTextAsync(AuthPath));
-        var aborted = await RunAsync(["login"]);
+        var aborted = await RunAsync(["login", "--legacy-api-key"]);
         Assert.AreEqual(1, aborted.Code);
         Assert.AreEqual(previous, await File.ReadAllTextAsync(AuthPath));
         var whoami = await RunAsync(["access", "whoami"]);
@@ -131,13 +131,12 @@ public class CliLoginTests : TestBase
 
         var key = await CreateKeyAsync();
         var endpoint = Http.BaseAddress!.ToString();
-
         var legacyLogin = await RunAsync(["login", "--server", endpoint], $"{key}\n");
         Assert.AreNotEqual(0, legacyLogin.Code);
         StringAssert.Contains(legacyLogin.Error, "--server");
         Assert.IsFalse(File.Exists(AuthPath));
 
-        var login = await RunAsync(["login", "--dms-server-endpoint", endpoint], $"{key}\n");
+        var login = await RunAsync(["login", "--legacy-api-key", "--dms-server-endpoint", endpoint], $"{key}\n");
         Assert.AreEqual(0, login.Code, login.Error);
 
         var legacyCommand = await RunAsync(["access", "whoami", "--server", endpoint]);
@@ -168,7 +167,7 @@ public class CliLoginTests : TestBase
     }
 
     [TestMethod]
-    public async Task ZeroTrustIsOptInAndPreservesApiKeyLogin()
+    public async Task DefaultSshAuthenticationTakesPrecedenceOverLegacyApiKeyAndNeverFallsBack()
     {
         var apiKey = await CreateKeyAsync();
         await LoginAsync(apiKey);
@@ -198,28 +197,45 @@ public class CliLoginTests : TestBase
             keyId = key.Id;
         }
         var endpoint = Http.BaseAddress!.ToString();
-        var login = await RunAsync(["login", "--zero-trust", "--dms-server-endpoint", endpoint, "--identity", identity]);
+
+        // Default `dms login` uses SSH authentication without requiring --zero-trust.
+        var login = await RunAsync(["login", "--dms-server-endpoint", endpoint, "--identity", identity]);
         Assert.AreEqual(0, login.Code, login.Error);
         Assert.AreEqual(previous, await File.ReadAllTextAsync(AuthPath));
         File.Delete(identity + ".pub");
-        var derived = await RunAsync(["login", "--zero-trust", "--identity", identity]);
+        var derived = await RunAsync(["login", "--identity", identity]);
         Assert.AreEqual(0, derived.Code, derived.Error);
+        // Legacy --zero-trust flag remains supported for compatibility.
         var renew = await RunAsync(["login", "--zero-trust", "--dms-server-endpoint", endpoint, "--ssh-key-id", keyId.ToString(), "--identity", identity]);
         Assert.AreEqual(0, renew.Code, renew.Error);
+
         var sessionPath = Path.Combine(_home, ".DMS", "ssh-session.json");
         Assert.IsTrue(File.Exists(sessionPath));
         if (!OperatingSystem.IsWindows())
             Assert.AreEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(sessionPath));
+
+        // Subsequent commands default to the saved SSH session without --zero-trust, even though auth.json still exists.
+        var defaultSsh = await RunAsync(["access", "whoami"]);
+        Assert.AreEqual(0, defaultSsh.Code, defaultSsh.Error);
+        StringAssert.Contains(defaultSsh.Output, "login-");
+
+        // Explicit --zero-trust ignores DMS_API_KEY; without --zero-trust or DMS_SSH_IDENTITY, DMS_API_KEY overrides saved sessions.
         var environment = new Dictionary<string, string> { ["DMS_API_KEY"] = "invalid-api-key" };
-        var ssh = await RunAsync(["access", "whoami", "--zero-trust"], environment: environment);
-        Assert.AreEqual(0, ssh.Code, ssh.Error);
-        var oldMode = await RunAsync(["access", "whoami"], environment: environment);
-        Assert.AreEqual(1, oldMode.Code);
-        Assert.AreEqual(0, (await RunAsync(["access", "whoami"])).Code);
-        var invalid = await RunAsync(["access", "whoami", "--identity", identity]);
-        Assert.AreEqual(1, invalid.Code);
-        var mixed = await RunAsync(["access", "whoami", "--zero-trust", "--api-key", apiKey]);
-        Assert.AreEqual(1, mixed.Code);
+        var forcedSsh = await RunAsync(["access", "whoami", "--zero-trust"], environment: environment);
+        Assert.AreEqual(0, forcedSsh.Code, forcedSsh.Error);
+        var envApiKeyOverride = await RunAsync(["access", "whoami"], environment: environment);
+        Assert.AreEqual(1, envApiKeyOverride.Code);
+
+        // Explicit --identity implies SSH authentication without --zero-trust, and cannot be combined with --api-key or --legacy-api-key.
+        var impliedSsh = await RunAsync(["access", "whoami", "--identity", identity], environment: environment);
+        Assert.AreEqual(0, impliedSsh.Code, impliedSsh.Error);
+        var mixedZeroTrust = await RunAsync(["access", "whoami", "--zero-trust", "--api-key", apiKey]);
+        Assert.AreEqual(1, mixedZeroTrust.Code);
+        var mixedIdentity = await RunAsync(["access", "whoami", "--identity", identity, "--api-key", apiKey]);
+        Assert.AreEqual(1, mixedIdentity.Code);
+        var mixedLegacyLogin = await RunAsync(["login", "--legacy-api-key", "--identity", identity]);
+        Assert.AreEqual(1, mixedLegacyLogin.Code);
+
         using (var scope = Server.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
@@ -227,16 +243,98 @@ public class CliLoginTests : TestBase
             key!.RevokedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
         }
-        var revoked = await RunAsync(["access", "whoami", "--zero-trust"]);
-        Assert.AreEqual(1, revoked.Code);
+        // Revoking the SSH key fails default commands cleanly with an SSH error and must NOT fall back to auth.json.
+        var revokedDefault = await RunAsync(["access", "whoami"]);
+        Assert.AreEqual(1, revokedDefault.Code);
+        StringAssert.Contains(revokedDefault.Error, "SSH session authentication failed");
+        var revokedExplicit = await RunAsync(["access", "whoami", "--zero-trust"]);
+        Assert.AreEqual(1, revokedExplicit.Code);
         var priorSession = await File.ReadAllTextAsync(sessionPath);
-        var failedLogin = await RunAsync(["login", "--zero-trust"]);
+        var failedLogin = await RunAsync(["login"]);
         Assert.AreEqual(1, failedLogin.Code);
         Assert.AreEqual(priorSession, await File.ReadAllTextAsync(sessionPath));
-        var otherController = await RunAsync(["access", "whoami", "--zero-trust", "--dms-server-endpoint", "http://127.0.0.1:1", "--identity", identity]);
+        var otherController = await RunAsync(["access", "whoami", "--dms-server-endpoint", "http://127.0.0.1:1", "--identity", identity]);
         Assert.AreEqual(1, otherController.Code);
         Assert.AreEqual(priorSession, await File.ReadAllTextAsync(sessionPath));
         Assert.AreEqual(previous, await File.ReadAllTextAsync(AuthPath));
+    }
+
+    [TestMethod]
+    public async Task DmsSshIdentityEnvironmentVariableAuthenticatesColdStartAndRespectsPrecedence()
+    {
+        var firstApiKey = await CreateKeyAsync();
+        var secondApiKey = await CreateKeyAsync();
+        var firstIdentity = Path.Combine(_home, "env-first-identity");
+        var secondIdentity = Path.Combine(_home, "env-second-identity");
+        foreach (var path in new[] { firstIdentity, secondIdentity })
+        {
+            var start = new ProcessStartInfo("ssh-keygen") { RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var value in new[] { "-q", "-t", "ed25519", "-N", "", "-f", path }) start.ArgumentList.Add(value);
+            using var keygen = Process.Start(start)!;
+            await keygen.WaitForExitAsync();
+            Assert.AreEqual(0, keygen.ExitCode, await keygen.StandardError.ReadToEndAsync());
+        }
+
+        string firstUserName;
+        string secondUserName;
+        var audience = new UriBuilder(Http.BaseAddress!) { Scheme = "https", Port = Http.BaseAddress!.Port }.Uri.AbsoluteUri;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var monitor = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Configuration.SshAuthenticationOptions>>();
+            monitor.CurrentValue.Audience = audience;
+            var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+
+            var firstOwnerId = db.PersonalApiKeys.Single(key => key.KeyHash == DmsKeyAuthenticationHandler.Hash(firstApiKey)).UserId;
+            var secondOwnerId = db.PersonalApiKeys.Single(key => key.KeyHash == DmsKeyAuthenticationHandler.Hash(secondApiKey)).UserId;
+            firstUserName = db.Users.Single(u => u.Id == firstOwnerId).UserName!;
+            secondUserName = db.Users.Single(u => u.Id == secondOwnerId).UserName!;
+
+            var firstParsed = Contracts.SshPublicKey.Parse(await File.ReadAllTextAsync(firstIdentity + ".pub"));
+            var secondParsed = Contracts.SshPublicKey.Parse(await File.ReadAllTextAsync(secondIdentity + ".pub"));
+            db.PersonalSshKeys.AddRange(
+                new PersonalSshKey
+                {
+                    UserId = firstOwnerId, Name = "Env First", Slot = 1, VerifiedAt = DateTime.UtcNow,
+                    PublicKey = firstParsed.Key, Fingerprint = firstParsed.Fingerprint
+                },
+                new PersonalSshKey
+                {
+                    UserId = secondOwnerId, Name = "Env Second", Slot = 1, VerifiedAt = DateTime.UtcNow,
+                    PublicKey = secondParsed.Key, Fingerprint = secondParsed.Fingerprint
+                });
+            await db.SaveChangesAsync();
+        }
+
+        var endpoint = Http.BaseAddress!.ToString();
+
+        // 1. Cold start with DMS_SSH_IDENTITY and DMS_SERVER works without `dms login` or `--zero-trust`,
+        //    and takes precedence over DMS_API_KEY.
+        var env = new Dictionary<string, string>
+        {
+            ["DMS_SERVER"] = endpoint,
+            ["DMS_SSH_IDENTITY"] = firstIdentity,
+            ["DMS_API_KEY"] = "invalid-api-key"
+        };
+        var whoamiFirst = await RunAsync(["access", "whoami"], environment: env);
+        Assert.AreEqual(0, whoamiFirst.Code, whoamiFirst.Error);
+        StringAssert.Contains(whoamiFirst.Output, firstUserName);
+
+        // 2. Explicit --identity overrides DMS_SSH_IDENTITY and authenticates as the second key's owner.
+        var whoamiSecond = await RunAsync(["access", "whoami", "--identity", secondIdentity], environment: env);
+        Assert.AreEqual(0, whoamiSecond.Code, whoamiSecond.Error);
+        StringAssert.Contains(whoamiSecond.Output, secondUserName);
+
+        // 3. Explicit --api-key overrides DMS_SSH_IDENTITY when no SSH flag is passed.
+        var explicitApiKey = await RunAsync(["access", "whoami", "--api-key", firstApiKey], environment: env);
+        Assert.AreEqual(0, explicitApiKey.Code, explicitApiKey.Error);
+        StringAssert.Contains(explicitApiKey.Output, firstUserName);
+
+        // 4. Empty home with no saved credentials and no default ~/.ssh/id_ed25519 defaults to SSH and guides the user.
+        File.Delete(Path.Combine(_home, ".DMS", "ssh-session.json"));
+        var fresh = await RunAsync(["access", "whoami", "--dms-server-endpoint", endpoint]);
+        Assert.AreEqual(1, fresh.Code);
+        StringAssert.Contains(fresh.Error, "dms login");
+        StringAssert.Contains(fresh.Error, "DMS_SSH_IDENTITY");
     }
 
     [TestMethod]

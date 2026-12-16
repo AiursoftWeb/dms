@@ -207,7 +207,7 @@ public abstract class WorkspaceActivity : AppCompatActivity
     {
         new MaterialAlertDialogBuilder(this)
             .SetTitle("退出登录")!
-            .SetMessage("退出后将停止值班提醒并清除本机保存的加密会话（不会撤销服务器上的个人 API Key）。")!
+            .SetMessage("退出后将停止值班提醒并清除本机保存的加密会话。")!
             .SetNegativeButton("取消", (_, _) => { })!
             .SetPositiveButton("退出登录", (_, _) =>
             {

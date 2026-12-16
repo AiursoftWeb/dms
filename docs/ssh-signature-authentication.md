@@ -27,7 +27,7 @@ Register and verify an OpenSSH public key under **Settings → Personal → SSH 
 
 ## Manual authentication
 
-For automated CLI login, see [optional SSH-signature login](cli-and-agent.md#optional-ssh-signature-login). The SDK exposes `SshAuthenticationClient` for challenge and session exchange; applications supply their own signing interaction. For manual troubleshooting, the following Bash example uses `curl`, `jq` and OpenSSH. It stores the challenge, signature and session response in a private temporary directory and removes them on exit. It does not place a private key or token in command arguments or overwrite `~/.DMS/auth.json`.
+For automated CLI login, see [SSH-signature login](cli-and-agent.md#ssh-signature-login). The SDK exposes `SshAuthenticationClient` for challenge and session exchange; applications supply their own signing interaction. For manual troubleshooting, the following Bash example uses `curl`, `jq` and OpenSSH. It stores the challenge, signature and session response in a private temporary directory and removes them on exit. It does not place a private key or token in command arguments or overwrite `~/.DMS/auth.json`.
 
 ```bash
 (

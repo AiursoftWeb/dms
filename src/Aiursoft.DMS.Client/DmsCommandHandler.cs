@@ -82,32 +82,36 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
         command.SetAction(async context =>
         {
             string? key = null;
+            var useSsh = _zeroTrust.HasExplicitSshOption(context);
             try
             {
-                var credentials = await ResolveCredentialsAsync(context);
+                var explicitApiKey = context.GetValue(_key);
+                useSsh = ZeroTrustAuthentication.ShouldUseSsh(_zeroTrust, context, explicitApiKey);
+                var credentials = await ResolveCredentialsAsync(context, useSsh, explicitApiKey);
                 key = credentials.ApiKey;
                 await ExecuteAsync(context, credentials);
                 return 0;
             }
             catch (Exception exception) when (exception is AiurUnexpectedServerResponseException or AiurHttpResponseException or ArgumentException or HttpRequestException or OperationCanceledException or IOException or System.Text.Json.JsonException)
             {
-                context.InvocationConfiguration.Error.WriteLine($"Error: {FormatError(exception, _zeroTrust.Enabled(context), key)}");
+                context.InvocationConfiguration.Error.WriteLine($"Error: {FormatError(exception, useSsh, key)}");
                 return 1;
             }
         });
         return command;
     }
 
-    protected sealed override async Task Execute(ParseResult context) =>
-        await ExecuteAsync(context, await ResolveCredentialsAsync(context));
-
-    private Task<DmsCredentials> ResolveCredentialsAsync(ParseResult context)
+    protected sealed override async Task Execute(ParseResult context)
     {
-        _zeroTrust.Validate(context, context.GetValue(_key));
-        return _zeroTrust.Enabled(context)
-            ? ZeroTrustAuthentication.ResolveAsync(_endpoint.GetValue(context), _zeroTrust.KeyId(context), _zeroTrust.Identity(context), context.InvocationConfiguration.Error)
-            : Task.FromResult(DmsCredentials.Resolve(_endpoint.GetValue(context), context.GetValue(_key)));
+        var explicitApiKey = context.GetValue(_key);
+        var useSsh = ZeroTrustAuthentication.ShouldUseSsh(_zeroTrust, context, explicitApiKey);
+        await ExecuteAsync(context, await ResolveCredentialsAsync(context, useSsh, explicitApiKey));
     }
+
+    private Task<DmsCredentials> ResolveCredentialsAsync(ParseResult context, bool useSsh, string? explicitApiKey) =>
+        useSsh
+            ? ZeroTrustAuthentication.ResolveAsync(_endpoint.GetValue(context), _zeroTrust.KeyId(context), _zeroTrust.Identity(context), context.InvocationConfiguration.Error)
+            : Task.FromResult(DmsCredentials.Resolve(_endpoint.GetValue(context), explicitApiKey));
 
     protected OutputFormat SelectedFormat(ParseResult context) => context.GetValue(_format);
 

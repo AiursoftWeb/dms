@@ -24,7 +24,7 @@ Install the `*-Signed.apk` from the project's `bin/Debug/net10.0-android/` direc
 
 ## Authentication and OIDC setup
 
-The app discovers server configuration via `GET /api/v1/config` and supports three sign-in modes (all stored encrypted in Android Keystore AES-256-GCM bound to the HTTPS origin):
+The app discovers server configuration via `GET /api/v1/config` and supports two sign-in modes (both stored encrypted in Android Keystore AES-256-GCM bound to the HTTPS origin). Static personal API key (`dmsu_`) login has been removed; upgrading clears any previously saved static API-key session while preserving the last server URL so the user can sign in with OIDC or a local account:
 
 1. **OIDC SSO (recommended)**: Register a **public/native** OIDC client (e.g. in Authentik) with Authorization Code + PKCE `S256` (no client secret):
    - Client ID: `dms-android`
@@ -41,12 +41,11 @@ The app discovers server configuration via `GET /api/v1/config` and supports thr
      AppSettings__OIDC__RequireHttpsMetadata=true
      ```
 2. **Local authentication**: When `AuthProvider=Local`, the app authenticates against `/api/v1/auth/local/login` (and `/register` if enabled) and uses a time-limited `dmsl_` Bearer token.
-3. **Personal API Key (`dmsu_`)**: Always available as a secondary option (and automatically selected when connecting to an older Controller without `/api/v1/config`).
 
 ## Connect and review
 
 1. Deploy a Controller that includes `GET /api/v1/dms/lockboxes/review`. Give the phone network access to its HTTPS origin with a trusted certificate; the app rejects HTTP and redirects.
-2. Enter the Controller origin (e.g. `https://dms.aiursoft.com`), tap **连接服务器**, and sign in via OIDC SSO, local account, or personal API key (`dmsu_`). Signing out stops on-call reminders and clears the encrypted session on the device (personal API keys are not revoked on the server).
+2. Enter the Controller origin (e.g. `https://dms.aiursoft.com`), tap **连接服务器**, and sign in via OIDC SSO or local account. Signing out stops on-call reminders and clears the encrypted session on the device.
 3. In **待我审批**, refresh the list. Before paging, the Controller filters by approval permissions and confirms each frozen workflow name, version and risk still match an active public definition. An obsolete request is omitted from the review queue and reminders; if its details are already open, refresh to see that it needs to be resubmitted. The request is not deleted. A pending request that passes its 4-hour expiry is omitted the same way and reported as 已过期. For current requests, check the parameters and frozen target list before deciding. If the request has changed or the submission result is uncertain, the app refreshes the status without automatically resubmitting.
 
 ## My approval history

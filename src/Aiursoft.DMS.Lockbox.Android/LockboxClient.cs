@@ -43,11 +43,6 @@ internal sealed class LockboxClient(Uri server, Func<CancellationToken, Task<str
             : null;
     }
 
-    public static bool IsPersonalKey(string value) =>
-        value.Length == 69 &&
-        value.StartsWith("dmsu_", StringComparison.Ordinal) &&
-        value[5..].All(char.IsAsciiHexDigit);
-
     public static async Task<MobileConfigDto?> DiscoverConfigAsync(Uri server, CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -183,7 +178,6 @@ internal sealed record LocalRegisterPayload(string Email, string Password);
 internal sealed record MobileConfigDto(
     string? AuthenticationMode,
     bool AllowRegistration,
-    bool SupportsPersonalApiKey,
     string? Authority,
     string? ClientId,
     string? RedirectUri,

@@ -14,8 +14,7 @@ namespace Aiursoft.DMS.Lockbox.Android.Oidc;
 internal enum SessionAuthKind
 {
     Oidc,
-    Local,
-    ApiKey
+    Local
 }
 
 internal sealed record StoredSession(
@@ -50,18 +49,33 @@ internal sealed class AndroidKeystoreTokenStore(Context context)
         var iv = _prefs.GetString("iv", null);
         if (server is not null && encrypted is not null && iv is not null)
         {
-            var plain = Decrypt(Alias, server.AbsoluteUri, encrypted, iv);
             try
             {
-                return JsonSerializer.Deserialize(plain, StoredSessionJson.Default.StoredSession);
+                var plain = Decrypt(Alias, server.AbsoluteUri, encrypted, iv);
+                try
+                {
+                    var session = JsonSerializer.Deserialize(plain, StoredSessionJson.Default.StoredSession);
+                    if (session is not null && Enum.IsDefined(session.Kind) && !string.IsNullOrWhiteSpace(session.AccessToken))
+                    {
+                        return session;
+                    }
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(plain);
+                }
             }
-            finally
+            catch
             {
-                CryptographicOperations.ZeroMemory(plain);
+                // Retired static API-key sessions or unreadable payloads are cleared so the user signs in via OIDC or local auth.
             }
+
+            Clear(keepLastServer: true);
+            return null;
         }
 
-        return TryMigrateLegacy();
+        ClearLegacyIfPresent();
+        return null;
     }
 
     public void Save(StoredSession session)
@@ -111,39 +125,17 @@ internal sealed class AndroidKeystoreTokenStore(Context context)
         ClearLegacy();
     }
 
-    private StoredSession? TryMigrateLegacy()
+    private void ClearLegacyIfPresent()
     {
         var legacyServer = LockboxClient.ParseServer(_legacyPrefs.GetString("server", null) ?? string.Empty);
-        var legacyKey = _legacyPrefs.GetString("key", null);
-        var legacyIv = _legacyPrefs.GetString("iv", null);
-        if (legacyServer is null || legacyKey is null || legacyIv is null) return null;
-
-        try
+        if (legacyServer is not null && string.IsNullOrWhiteSpace(_prefs.GetString("server", null)))
         {
-            var plain = Decrypt(LegacyAlias, legacyServer.AbsoluteUri, legacyKey, legacyIv);
-            try
-            {
-                var apiKey = Encoding.UTF8.GetString(plain);
-                if (!LockboxClient.IsPersonalKey(apiKey)) return null;
-                var migrated = new StoredSession(
-                    legacyServer.AbsoluteUri,
-                    SessionAuthKind.ApiKey,
-                    apiKey,
-                    RefreshToken: null,
-                    ExpiresAt: null,
-                    TokenEndpoint: null,
-                    ClientId: null);
-                Save(migrated);
-                return migrated;
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(plain);
-            }
+            SaveLastServer(legacyServer);
         }
-        catch
+
+        if (_legacyPrefs.All is { Count: > 0 })
         {
-            return null;
+            ClearLegacy();
         }
     }
 

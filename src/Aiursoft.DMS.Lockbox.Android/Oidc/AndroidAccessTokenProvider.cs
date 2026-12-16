@@ -38,12 +38,6 @@ internal sealed class AndroidAccessTokenProvider(AndroidKeystoreTokenStore store
             throw new LockboxAuthRequiredException("请先登录 DMS。");
         }
 
-        if (current.Kind == SessionAuthKind.ApiKey)
-        {
-            _session = current;
-            return current.AccessToken;
-        }
-
         if (current.ExpiresAt is { } expires && expires > DateTimeOffset.UtcNow.AddSeconds(45))
         {
             _session = current;
@@ -57,11 +51,6 @@ internal sealed class AndroidAccessTokenProvider(AndroidKeystoreTokenStore store
             if (current is null)
             {
                 throw new LockboxAuthRequiredException("请先登录 DMS。");
-            }
-
-            if (current.Kind == SessionAuthKind.ApiKey)
-            {
-                return current.AccessToken;
             }
 
             if (current.ExpiresAt is { } refreshedExp && refreshedExp > DateTimeOffset.UtcNow.AddSeconds(45))

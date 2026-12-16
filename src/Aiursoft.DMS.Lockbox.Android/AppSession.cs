@@ -32,7 +32,6 @@ internal sealed class AppSession
     {
         SessionAuthKind.Oidc => "OIDC 单点登录",
         SessionAuthKind.Local => "本地账号",
-        SessionAuthKind.ApiKey => "个人 API Key",
         _ => "未连接"
     };
 
@@ -113,24 +112,6 @@ internal sealed class AppSession
             auth.AccessToken,
             RefreshToken: null,
             auth.ExpiresAt,
-            TokenEndpoint: null,
-            ClientId: null);
-        return await ActivateAndVerifyAsync(server, session, token);
-    }
-
-    public async Task<CurrentUser> SignInApiKeyAsync(Uri server, string personalKey, CancellationToken token)
-    {
-        if (!LockboxClient.IsPersonalKey(personalKey))
-        {
-            throw new InvalidOperationException("请输入有效的 69 位 DMS 个人 API Key（dmsu_ 开头）。");
-        }
-
-        var session = new StoredSession(
-            server.AbsoluteUri,
-            SessionAuthKind.ApiKey,
-            personalKey,
-            RefreshToken: null,
-            ExpiresAt: null,
             TokenEndpoint: null,
             ClientId: null);
         return await ActivateAndVerifyAsync(server, session, token);
