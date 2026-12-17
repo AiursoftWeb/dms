@@ -15,4 +15,5 @@ public class KeyUsageViewModel : UiStackLayoutViewModel
     public required PersonalApiKey Key { get; init; }
     public string? RawKey { get; init; }
     public required string BaseUrl { get; init; }
+    public bool PersonalKeysDisabled { get; init; }
 }

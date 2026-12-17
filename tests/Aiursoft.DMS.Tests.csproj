@@ -29,5 +29,10 @@
   <ItemGroup>
     <None Include="../src/Aiursoft.DMS/wwwroot/scripts/uploader.js" TargetPath="wwwroot/scripts/uploader.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../src/Aiursoft.DMS/wwwroot/styles/uploader.css" TargetPath="wwwroot/styles/uploader.css" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../src/Aiursoft.DMS/wwwroot/scripts/api-keys.js" TargetPath="wwwroot/scripts/api-keys.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../src/Aiursoft.DMS/wwwroot/scripts/command-copy.js" TargetPath="wwwroot/scripts/command-copy.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../src/Aiursoft.DMS/wwwroot/scripts/copy-onboarding-command.js" TargetPath="wwwroot/scripts/copy-onboarding-command.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../src/Aiursoft.DMS/wwwroot/scripts/ssh-key-verification.js" TargetPath="wwwroot/scripts/ssh-key-verification.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../src/Aiursoft.DMS/wwwroot/styles/dms-onboarding.css" TargetPath="wwwroot/styles/dms-onboarding.css" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

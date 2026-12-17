@@ -73,7 +73,8 @@ public class DmsAccessController(
         {
             Key = key,
             RawKey = TempData[$"DmsNewApiKey:{id:D}"] as string,
-            BaseUrl = $"{Request.Scheme}://{Request.Host}"
+            BaseUrl = $"{Request.Scheme}://{Request.Host}",
+            PersonalKeysDisabled = await ArePersonalKeysDisabledAsync()
         });
     }
 

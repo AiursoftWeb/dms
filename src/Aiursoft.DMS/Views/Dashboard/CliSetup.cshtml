@@ -1,7 +1,11 @@
 @using Microsoft.AspNetCore.Http.Extensions
+@model Aiursoft.DMS.Models.DashboardViewModels.CliSetupViewModel
 @{
     var controller = UriHelper.BuildAbsolute(Context.Request.Scheme, Context.Request.Host);
-    var loginCommand = $"dms login --dms-server-endpoint '{controller.Replace("'", "'\\''", StringComparison.Ordinal)}'";
+    var escapedController = controller.Replace("'", "'\\''", StringComparison.Ordinal);
+    var useSshFlow = Model.SshAuthenticationEnabled || Model.PersonalKeysDisabled;
+    var sshLoginCommand = $"dms login --dms-server-endpoint '{escapedController}'";
+    var legacyLoginCommand = $"dms login --legacy-api-key --dms-server-endpoint '{escapedController}'";
 }
 
 @* ReSharper disable once Razor.SectionNotResolved *@
@@ -26,19 +30,45 @@
                 <p class="small text-body-secondary">@Localizer["If the CLI is already installed, update it with the command below."]</p>
                 <partial name="_OnboardingCommand" model='"dotnet tool update --global Aiursoft.DMS.Client"' />
 
-                <h2 class="h5 mt-4 d-flex align-items-center gap-2">
-                    <span class="dms-onboarding-icon dms-onboarding-icon-amber" aria-hidden="true"><i data-lucide="key-round"></i></span>
-                    <span>@Localizer["2. Create a personal API key"]</span>
-                </h2>
-                <p>@Localizer["Give the key a name and copy it as soon as it appears. DMS displays it only once."]</p>
-                <a asp-controller="DmsAccess" asp-action="Keys" class="btn btn-outline-primary">@Localizer["Open API Keys"]</a>
+                @if (useSshFlow)
+                {
+                    <h2 class="h5 mt-4 d-flex align-items-center gap-2">
+                        <span class="dms-onboarding-icon dms-onboarding-icon-amber" aria-hidden="true"><i data-lucide="key-round"></i></span>
+                        <span>@Localizer["2. Register an SSH public key"]</span>
+                    </h2>
+                    <p>@Localizer["Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer."]</p>
+                    <a asp-controller="SshKeys" asp-action="Index" class="btn btn-outline-primary">@Localizer["Open SSH public keys"]</a>
 
-                <h2 class="h5 mt-4 d-flex align-items-center gap-2">
-                    <span class="dms-onboarding-icon dms-onboarding-icon-violet" aria-hidden="true"><i data-lucide="terminal"></i></span>
-                    <span>@Localizer["3. Sign in to this Controller"]</span>
-                </h2>
-                <p>@Localizer["Run the login command, paste the personal API key at the hidden prompt, and press Enter."]</p>
-                <partial name="_OnboardingCommand" model="loginCommand" />
+                    <h2 class="h5 mt-4 d-flex align-items-center gap-2">
+                        <span class="dms-onboarding-icon dms-onboarding-icon-violet" aria-hidden="true"><i data-lucide="terminal"></i></span>
+                        <span>@Localizer["3. Sign in to this Controller"]</span>
+                    </h2>
+                    <p>@Localizer["Run the login command below. Add --identity <path> if your key is not at ~/.ssh/id_ed25519."]</p>
+                    <partial name="_OnboardingCommand" model="sshLoginCommand" />
+
+                    @if (!Model.PersonalKeysDisabled)
+                    {
+                        <p class="small text-body-secondary mt-3 mb-2">@Localizer["Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:"]</p>
+                        <partial name="_OnboardingCommand" model="legacyLoginCommand" />
+                        <a asp-controller="DmsAccess" asp-action="Keys" class="btn btn-sm btn-outline-secondary mt-2">@Localizer["Open API Keys"]</a>
+                    }
+                }
+                else
+                {
+                    <h2 class="h5 mt-4 d-flex align-items-center gap-2">
+                        <span class="dms-onboarding-icon dms-onboarding-icon-amber" aria-hidden="true"><i data-lucide="key-round"></i></span>
+                        <span>@Localizer["2. Create a personal API key"]</span>
+                    </h2>
+                    <p>@Localizer["Give the key a name and copy it as soon as it appears. DMS displays it only once."]</p>
+                    <a asp-controller="DmsAccess" asp-action="Keys" class="btn btn-outline-primary">@Localizer["Open API Keys"]</a>
+
+                    <h2 class="h5 mt-4 d-flex align-items-center gap-2">
+                        <span class="dms-onboarding-icon dms-onboarding-icon-violet" aria-hidden="true"><i data-lucide="terminal"></i></span>
+                        <span>@Localizer["3. Sign in to this Controller"]</span>
+                    </h2>
+                    <p>@Localizer["Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter."]</p>
+                    <partial name="_OnboardingCommand" model="legacyLoginCommand" />
+                }
 
                 <h2 class="h5 mt-4 d-flex align-items-center gap-2">
                     <span class="dms-onboarding-icon dms-onboarding-icon-green" aria-hidden="true"><i data-lucide="circle-check"></i></span>
@@ -59,8 +89,16 @@
                     <span>@Localizer["This Controller"]</span>
                 </h2>
                 <p class="text-break"><code>@controller</code></p>
-                <p>@Localizer["The CLI saves this address and your personal API key on your computer."]</p>
-                <p class="mb-0">@Localizer["Existing DMS_SERVER and DMS_API_KEY environment variables override your saved login. Clear them to use the saved settings."]</p>
+                @if (useSshFlow)
+                {
+                    <p>@Localizer["The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire."]</p>
+                    <p class="mb-0">@Localizer["Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path."]</p>
+                }
+                else
+                {
+                    <p>@Localizer["The CLI saves this address and your personal API key on your computer."]</p>
+                    <p class="mb-0">@Localizer["Existing DMS_SERVER and DMS_API_KEY environment variables override your saved login. Clear them to use the saved settings."]</p>
+                }
             </div>
         </aside>
     </div>

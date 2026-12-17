@@ -169,12 +169,23 @@ public sealed class PersonalApiKeyGlobalDisableTests : TestBase
                 Assert.AreNotEqual(HttpStatusCode.Unauthorized, resp.StatusCode);
             }
 
-            // 5. Web UI shows retirement notice, blocks creating/editing keys, but still allows viewing and revoking legacy keys.
+            // 5. Web UI shows retirement notice, blocks creating/editing keys, adapts KeyUsage and CliSetup, and still allows revoking legacy keys.
             var keysHtml = await Http.GetStringAsync("/DmsAccess/Keys");
             StringAssert.Contains(keysHtml, "Legacy Key");
             StringAssert.Contains(keysHtml, "/SshKeys");
             Assert.DoesNotContain("/DmsAccess/CreateKey", keysHtml);
             Assert.DoesNotContain($"/DmsAccess/EditKey/{legacyPersonalKeyId}", keysHtml);
+
+            var keyUsageHtml = await Http.GetStringAsync($"/DmsAccess/KeyUsage/{legacyPersonalKeyId}");
+            StringAssert.Contains(keyUsageHtml, "/SshKeys");
+            StringAssert.Contains(keyUsageHtml, $"/DmsAccess/DeleteKey/{legacyPersonalKeyId}");
+            Assert.DoesNotContain($"/DmsAccess/EditKey/{legacyPersonalKeyId}", keyUsageHtml);
+            Assert.DoesNotContain("YOUR_API_KEY", keyUsageHtml);
+
+            var cliSetupHtml = await Http.GetStringAsync("/Dashboard/CliSetup");
+            StringAssert.Contains(cliSetupHtml, "Open SSH public keys");
+            Assert.DoesNotContain("Open API Keys", cliSetupHtml);
+            Assert.DoesNotContain("--legacy-api-key", cliSetupHtml);
 
             var deletePageUrl = $"/DmsAccess/DeleteKey/{legacyPersonalKeyId}";
             using (var getCreate = await Http.GetAsync("/DmsAccess/CreateKey"))
@@ -342,5 +353,116 @@ public sealed class PersonalApiKeyRoleDisableTests : TestBase
         }
         using var pollResponse = await pollTask;
         Assert.AreEqual(HttpStatusCode.Unauthorized, pollResponse.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task CliWithSavedLegacyApiKeyFailsAfterGlobalDisableAndRecoversWithDefaultSshLogin()
+    {
+        var directory = Directory.CreateTempSubdirectory("dms-cli-retire-transition-");
+        var cliHome = Directory.CreateDirectory(Path.Combine(directory.FullName, "home")).FullName;
+        try
+        {
+            var identity = Path.Combine(directory.FullName, "identity");
+            await RunSshKeygenAsync("-q", "-t", "ed25519", "-N", "", "-f", identity);
+            var parsed = SshPublicKey.Parse(await File.ReadAllTextAsync(identity + ".pub"));
+
+            var audience = new UriBuilder(Http.BaseAddress!) { Scheme = "https", Port = Http.BaseAddress!.Port }.Uri.AbsoluteUri;
+            string userName;
+            string legacyKey;
+            using (var scope = Server!.Services.CreateScope())
+            {
+                var sshMonitor = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<SshAuthenticationOptions>>();
+                sshMonitor.CurrentValue.Audience = audience;
+
+                var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+                var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+                userName = "transition-" + Guid.NewGuid().ToString("N")[..8];
+                var user = new User { UserName = userName, Email = userName + "@example.test", DisplayName = "Transition User" };
+                Assert.IsTrue((await users.CreateAsync(user)).Succeeded);
+
+                legacyKey = DmsKeyAuthenticationHandler.CreateKey(machine: false);
+                db.PersonalApiKeys.Add(new PersonalApiKey
+                {
+                    UserId = user.Id,
+                    Name = "Pre-Retirement CLI Key",
+                    KeyHash = DmsKeyAuthenticationHandler.Hash(legacyKey),
+                    Prefix = legacyKey[..15],
+                    CreatedAt = DateTime.UtcNow,
+                    ExpiresAt = DateTime.UtcNow.AddDays(30)
+                });
+                db.PersonalSshKeys.Add(new PersonalSshKey
+                {
+                    UserId = user.Id,
+                    Name = "Transition SSH Key",
+                    PublicKey = parsed.Key,
+                    Fingerprint = parsed.Fingerprint,
+                    Slot = 1,
+                    VerifiedAt = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync();
+            }
+
+            var endpoint = Http.BaseAddress!.ToString();
+
+            // 1. Before retirement: user logs in with --legacy-api-key and `access whoami` succeeds.
+            var legacyLogin = await RunCliAsync(cliHome, ["login", "--legacy-api-key", "--dms-server-endpoint", endpoint], $"{legacyKey}\n");
+            Assert.AreEqual(0, legacyLogin.Code, legacyLogin.Error);
+            var beforeDisable = await RunCliAsync(cliHome, ["access", "whoami"]);
+            Assert.AreEqual(0, beforeDisable.Code, beforeDisable.Error);
+            StringAssert.Contains(beforeDisable.Output, userName);
+
+            // 2. Server enables global retirement switch -> saved legacy auth.json is rejected.
+            using (var scope = Server.Services.CreateScope())
+            {
+                scope.ServiceProvider.GetRequiredService<IOptionsMonitor<PersonalApiKeyOptions>>().CurrentValue.Disabled = true;
+            }
+            var afterDisable = await RunCliAsync(cliHome, ["access", "whoami"]);
+            Assert.AreEqual(1, afterDisable.Code);
+
+            // 3. Running default SSH `dms login` switches the CLI to SSH sessions and immediately recovers.
+            var sshLogin = await RunCliAsync(cliHome, ["login", "--dms-server-endpoint", endpoint, "--identity", identity]);
+            Assert.AreEqual(0, sshLogin.Code, sshLogin.Error);
+            var recovered = await RunCliAsync(cliHome, ["access", "whoami"]);
+            Assert.AreEqual(0, recovered.Code, recovered.Error);
+            StringAssert.Contains(recovered.Output, userName);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private static async Task RunSshKeygenAsync(params string[] args)
+    {
+        var start = new ProcessStartInfo("/usr/bin/ssh-keygen") { RedirectStandardError = true, RedirectStandardOutput = true };
+        foreach (var arg in args) start.ArgumentList.Add(arg);
+        using var process = Process.Start(start)!;
+        await process.WaitForExitAsync();
+        Assert.AreEqual(0, process.ExitCode, await process.StandardError.ReadToEndAsync());
+    }
+
+    private static async Task<(int Code, string Output, string Error)> RunCliAsync(string home, string[] arguments, string input = "")
+    {
+        var start = new ProcessStartInfo("dotnet") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "Aiursoft.DMS.sln"))) root = root.Parent;
+        var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
+        start.ArgumentList.Add(Path.Combine(root!.FullName, "src", "Aiursoft.DMS.Client", "bin", configuration, "net10.0", "dms.dll"));
+        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        start.Environment["HOME"] = home;
+        start.Environment["USERPROFILE"] = home;
+        start.Environment["DOTNET_CLI_HOME"] = home;
+        start.Environment.Remove("DMS_SERVER");
+        start.Environment.Remove("DMS_API_KEY");
+        start.Environment.Remove("DMS_SSH_IDENTITY");
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        await process.StandardInput.WriteAsync(input);
+        process.StandardInput.Close();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try { await process.WaitForExitAsync(timeout.Token); }
+        catch (OperationCanceledException) { process.Kill(entireProcessTree: true); throw; }
+        return (process.ExitCode, await output, await error);
     }
 }
