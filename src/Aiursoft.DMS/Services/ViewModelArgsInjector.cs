@@ -328,12 +328,14 @@ public class ViewModelArgsInjector(
     }
 
 
+#pragma warning disable DL0001
     private string LocalizeChromeText(string text) => text switch
     {
         LockboxText.Name => LockboxText.Name,
         LockboxText.MyRequests => LockboxText.Format(localizer[text].Value),
         _ => localizer[text].Value
     };
+#pragma warning restore DL0001
 
     private async Task<string> GetLogoUrl(HttpContext context)
     {
