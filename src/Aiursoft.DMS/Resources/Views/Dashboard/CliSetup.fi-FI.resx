@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Luo henkilökohtainen API-avain</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Rekisteröi SSH-julkinen avain</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Kirjaudu tähän Controlleriin</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Varmista yhteys</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Lisää ja varmista SSH-julkaisupää (tai laitteistoturvallisuuspää, kuten YubiKey). Salainen pää säilyy tietokoneellasi.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Takaisin DMS:ään</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Asenna ensin .NET 10 -kehityspaketti ja aja sitten tämä komentorivillä.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Haluatko käyttää vanhaa statista API-avainkirjautumista? Luo henkilökohtainen API-avain ja siirrä --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Avaa API-avaimet</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Avaa SSH-julkiset avaimet</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Suorita legacy API-avaimen kirjautumiskomento, liitä henkilökohtainen API-avain piilotettuun syöttöpyyntöön ja paina Enter-näppäintä.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Suorita alla oleva kirjautumiskomento. Lisää --identity &lt;path&gt;, jos avaimesi ei ole tiedostossa ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Suorita kirjautumiskomento, liitä henkilökohtainen API-avain piilotettuun syöttökyselyyn ja paina Enter-näppäintä.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Suorita nämä komennot tietokoneellasi yhdistääksesi tähän DMS-ohjaimeen.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Aseta DMS_SERVER- ja DMS_SSH_IDENTITY-ympäristömuuttujat ohittaaksesi tallennetun Controller-osoitteen tai avimen polun.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Aseta DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI tallentaa lyhytaikaiset SSH-istunnot paikallisesti ja uudistaa ne SSH-avaimellasi, kun ne vanhenevat.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI tallentaa tämän osoitteen ja henkilökohtaisen API-avaimen tietokoneellesi.</value>

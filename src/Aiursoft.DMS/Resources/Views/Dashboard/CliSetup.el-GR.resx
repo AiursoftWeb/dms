@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Δημιουργήστε ένα προσωπικό κλειδί API</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Εγγραφή δημόσιου κλειδιού SSH</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Είσοδος σε αυτόν τον ελεγκτή</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Επαλήθευση της σύνδεσης</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Προσθέστε και επιβεβαιώστε το δημόσιο κλειδί SSH (ή το υλικό κλειδί ασφαλείας, όπως ένα YubiKey). Το ιδιωτικό κλειδί παραμένει στον υπολογιστή σας.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Επιστροφή στο DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Εγκαταστήστε πρώτα το .NET 10 SDK και στη συνέχεια εκτελέστε αυτό στο τερματικό σας.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Χρειάζεστε αντίθετα σύνδεση με κληρονομικό στατικό κλειδί API; Δημιουργήστε ένα προσωπικό κλειδί API και περάστε το --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Ανοίξτε τα κλειδιά API</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Ανοίξτε τα δημόσια κλειδιά SSH</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Εκτελέστε την εντολή σύνδεσης με το κλασικό κλειδί API, επικολλήστε το προσωπικό κλειδί API στο κρυφό σημείο εισαγωγής και πατήστε Enter.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Εκτελέστε την παρακάτω εντολή σύνδεσης. Προσθέστε --identity &lt;path&gt; αν το κλειδί σας δεν βρίσκεται στο ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Εκτελέστε την εντολή σύνδεσης, επικολλήστε το προσωπικό κλειδί API στο κρυφό σημείο εισαγωγής και πατήστε Enter.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Εκτελέστε αυτές τις εντολές στον υπολογιστή σας για να συνδεθείτε σε αυτόν τον DMS Controller.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Ορίστε τις μεταβλητές περιβάλλοντος DMS_SERVER και DMS_SSH_IDENTITY για να αντικαταστήσετε τη σωμένη διεύθυνση του Controller ή τη διαδρομή του κλειδιού.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Ρύθμιση DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>Το CLI αποθηκεύει τοπικά σύντομες συνεδρίες SSH και τις ανανεώνει με το κλειδί SSH σας όταν λήξουν.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>Το CLI αποθηκεύει αυτή τη διεύθυνση και το προσωπικό σας κλειδί API στον υπολογιστή σας.</value>

@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. 個人用 API キーを作成する</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. SSH公開鍵を登録する</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. このControllerにサインイン</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. 接続を確認する</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>SSH公開鍵（またはYubiKeyなどのハードウェアセキュリティキー）を追加して確認してください。秘密鍵はコンピュータ上に保持されます。</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>DMSに戻る</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>まず .NET 10 SDK をインストールし、その後ターミナルでこれを実行してください。</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>従来の静的APIキーによるログインを使用する場合は、個人用APIキーを作成し、--legacy-api-key: に渡してください。</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>API キーを開く</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>SSH公開鍵を開く</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>レガシーAPIキーのログインコマンドを実行し、非表示のプロンプトにパーソナルAPIキーを貼り付けて、Enterキーを押してください。</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>以下のログインコマンドを実行してください。キーが ~/.ssh/id_ed25519 にない場合は、--identity &lt;path&gt; を追加してください。</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>ログインコマンドを実行し、非表示のプロンプトに個人用APIキーを貼り付けて、Enterキーを押します。</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>この DMS コントローラーに接続するには、コンピュータでこれらのコマンドを実行してください。</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>DMS_SERVER および DMS_SSH_IDENTITY 環境変数を設定して、保存済みの Controller アドレスやキーパスをオーバーライドできます。</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>DMS CLI のセットアップ</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLIは短期間のSSHセッションをローカルにキャッシュし、期限が切れた際にSSHキーで更新します。</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLIはこのアドレスと個人用APIキーをコンピューターに保存します。</value>

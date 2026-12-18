@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>最終使用日時</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>SSH公開鍵を管理</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>DMS CLI、Lockbox モバイルクライアント、および HTTP API の個人認証情報を管理します。</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>APIキーを並び替え</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>サーバーポリシーにより、アカウントの静的な個人用APIキーは無効化されています。既存のキーでは認証ができなくなり、新しいキーも作成できません。DMS CLIでのサインインにはSSH公開キーを使用し、以下の残っているキーをすべて失効させてください。</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>ステータス / 有効期限</value>

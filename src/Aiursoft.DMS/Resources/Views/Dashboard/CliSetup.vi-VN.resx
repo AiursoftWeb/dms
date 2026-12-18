@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Tạo khóa API cá nhân</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Đăng ký khóa công khai SSH</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Đăng nhập vào Controller này</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Xác minh kết nối</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Thêm và xác minh khóa công khai SSH (hoặc khóa bảo mật phần cứng như YubiKey) của bạn. Khóa riêng sẽ được giữ trên máy tính của bạn.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Quay lại DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Hãy cài đặt .NET 10 SDK trước, sau đó chạy lệnh này trong terminal của bạn.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Bạn cần đăng nhập bằng khóa API tĩnh kế thừa? Hãy tạo một khóa API cá nhân và truyền --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Mở Chìa khóa API</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Mở khóa công khai SSH</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Chạy lệnh đăng nhập bằng khóa API cũ, dán khóa API cá nhân vào vị trí nhập ẩn và nhấn Enter.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Chạy lệnh đăng nhập bên dưới. Thêm --identity &lt;path&gt; nếu khóa của bạn không nằm ở ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Chạy lệnh đăng nhập, dán khóa API cá nhân tại vị trí nhập ẩn và nhấn Enter.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Chạy các lệnh này trên máy tính của bạn để kết nối với DMS Controller này.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Đặt các biến môi trường DMS_SERVER và DMS_SSH_IDENTITY để ghi đè lên địa chỉ Controller hoặc đường dẫn khóa đã lưu của bạn.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Cài đặt DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI lưu bộ đệm các phiên SSH thời gian ngắn cục bộ và làm mới chúng bằng khóa SSH của bạn khi chúng hết hạn.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI lưu trữ địa chỉ này và khóa API cá nhân của bạn trên máy tính của bạn.</value>

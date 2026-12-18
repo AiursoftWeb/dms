@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>Останнє використання</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Керувати публічними ключами SSH</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>Керування особистими обліковими даними для DMS CLI, мобільного клієнта Lockbox та HTTP API.</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>Сортування API-ключів</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>Статичні особисті API-ключі вимкнені для вашого облікового запису за політикою сервера. Існуючі ключі більше не можуть виконувати аутентифікацію, а нові ключі не можна створити. Використовуйте відкриті SSH-ключі для входу за допомогою DMS CLI та скасуйте всі залишкові ключі нижче.</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>Статус / Термін дії</value>

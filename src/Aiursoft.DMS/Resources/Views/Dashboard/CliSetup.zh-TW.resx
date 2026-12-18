@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. 建立個人 API 金鑰</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. 註冊 SSH 公鑰</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. 登入此控制器</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. 驗證連線</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>新增並驗證您的 SSH 公鑰（或硬體安全金鑰，例如 YubiKey）。私鑰會保留在您的電腦上。</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>返回 DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>請先安裝 .NET 10 SDK，然後在終端機中執行此指令。</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>需要改用傳統靜態 API 金鑰登入嗎？請建立個人 API 金鑰並傳遞 --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>開啟 API 金鑰</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>開啟 SSH 公鑰</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>執行傳統 API 金鑰登入指令，在隱藏提示處貼上個人 API 金鑰，然後按 Enter 鍵。</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>執行下方的登入指令。如果您的金鑰不在 ~/.ssh/id_ed25519，請加上 --identity &lt;path&gt;。</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>執行登入指令，在隱藏的提示處貼上個人 API 金鑰，然後按 Enter。</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>在您的電腦上執行這些指令，以連線至此 DMS 控制器。</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>設定 DMS_SERVER 和 DMS_SSH_IDENTITY 環境變數，以覆寫已儲存的 Controller 位址或金鑰路徑。</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>設定 DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI 會在本地快取短效期的 SSH 工作階段，並在過期時使用您的 SSH 金鑰進行更新。</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI 會將此地址與您的個人 API 金鑰儲存在您的電腦上。</value>

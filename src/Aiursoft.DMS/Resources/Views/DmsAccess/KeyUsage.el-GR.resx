@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>Λήγει σύντομα</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>Εγκαταστήστε το CLI παγκοσμίως, εκτελέστε την είσοδο με κλειδί API παλαιάς τεχνολογίας και επικολλήστε το προσωπικό σας κλειδί API στην κρυφή ένδειξη.</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>Εγκαταστήστε το CLI παγκοσμίως, εκτελέστε την εντολή login και επικολλήστε το προσωπικό σας κλειδί API στο κρυφό σημείο εισαγωγής.</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>Τελευταία Χρήση</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Διαχείριση δημόσιων κλειδιών SSH</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>Ποτέ</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>Παρακαλούμε αντιγράψτε το νέο σας κλειδί API τώρα. Δεν θα μπορείτε να το δείτε ξανά!</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>Ανακάλυψη</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>Στείλτε το προσωπικό κλειδί API στο κεφαλάι Authorization: Bearer για οποιοδήποτε τελικό σημείο API DMS.</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>Εμφάνιση μία φορά</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>Σύνδεση με DMS CLI (Παραδοσιακό API Key)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>Σύνδεση με DMS CLI (Συνιστάται)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>Οι στατικές προσωπικές κλειδιά API είναι απενεργοποιημένες για τον λογαριασμό σας από πολιτική διακομιστή. Χρησιμοποιήστε δημόσια κλειδιά SSH για να συνδεθείτε με το DMS CLI και ακυρώστε αυτό το κλειδί όταν δεν χρειάζεστε πλέον το εγγραφήμα.</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>Αποθηκεύστε το κλειδί ως κρυφό μυστικό CI με μάσκα αντί να υποβάλετε διαπιστευτήρια στον έλεγχο έκδοσης.</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>Αποθηκεύστε αυτό το μυστικό στον διαχειριστή κωδικών πρόσβασης ή στο αποθετήριο μυστικών CI.</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>Αυτό το στατικό προσωπικό κλειδί API δεν μπορεί πλέον να επιβεβαιώσει την ταυτότητα, επειδή τα προσωπικά κλειδιά API είναι απενεργοποιημένα για τον λογαριασμό σας.</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>Σύνολο κλήσεων</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>Χρήση σε CI / Μεταβλητές Περιβάλλοντος</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>Χρησιμοποιήστε αυτόν τον κλειδί για να ελέγξετε την ταυτότητα των αιτήσεων DMS CLI ή HTTP API με τα τρέχοντα δικαιώματα του λογαριασμού σας.</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>Χρησιμοποιήστε αυτόν τον κλειδί για να ελέγξετε την ταυτότητα των αιτημάτων DMS CLI, του κινητού πελάτη Lockbox ή των αιτημάτων HTTP API με τα τρέχοντα δικαιώματα του λογαριασμού σας.</value>

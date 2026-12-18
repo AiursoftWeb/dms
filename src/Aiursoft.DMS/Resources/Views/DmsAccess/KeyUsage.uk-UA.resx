@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>Скоро закінчиться</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>Встановіть CLI глобально, запустіть вхід за допомогою legacy API-ключа та вставте ваш особистий API-ключ у приховане поле вводу.</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>Встановіть CLI глобально, запустіть login та вставте ваш особистий API-ключ у приховане поле введення.</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>Останнє використання</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Керувати публічними SSH-ключами</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>Ніколи</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>Будь ласка, скопіюйте ваш новий API-ключ зараз. Ви не зможете побачити його знову!</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>Відкликати</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>Передайте особистий API-ключ у заголовку Authorization: Bearer для будь-якої точки кінцевого DMS API.</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>Показано один раз</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>Вхід за допомогою DMS CLI (застарілий ключ API)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>Увійдіть за допомогою DMS CLI (Рекомендовано)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>Статичні особисті API-ключі вимкнені для вашого облікового запису відповідно до політики сервера. Використовуйте відкриті SSH-ключі для входу за допомогою DMS CLI та відкликайте цей ключ, коли вам більше не потрібен запис.</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>Зберігайте ключ як замаскований секрет CI замість того, щоб додавати облікові дані до системи контролю версій.</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>Збережіть цей секрет у вашому менеджері паролів або сховищі секретів CI.</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>Цей статичний особистий API-ключ більше не може використовуватися для автентифікації, оскільки особисті API-ключі вимкнені для вашого облікового запису.</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>Загальна кількість викликів</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>Використання в CI / Змінні середовища</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>Використовуйте цей ключ для автентифікації запитів DMS CLI або HTTP API з вашими поточними правами облікового запису.</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>Використовуйте цей ключ для автентифікації DMS CLI, мобільного клієнта Lockbox або запитів HTTP API з правами вашого поточного облікового запису.</value>

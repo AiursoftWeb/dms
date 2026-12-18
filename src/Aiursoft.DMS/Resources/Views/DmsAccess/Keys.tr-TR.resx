@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>Son Kullanım</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>SSH genel anahtarlarını yönet</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>DMS CLI, Lockbox mobil istemcisi ve HTTP API için kişisel kimlik bilgilerini yönetin.</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>API anahtarlarını sırala</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>Statik kişisel API anahtarları, sunucu politikası gereği hesabınız için devre dışı bırakılmıştır. Mevcut anahtarlar artık kimlik doğrulama yapamaz ve yeni anahtarlar oluşturulamaz. DMS CLI ile oturum açmak için SSH genel anahtarlarını kullanın ve aşağıdaki kalan anahtarları iptal edin.</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>Durum / Son Kullanma</value>

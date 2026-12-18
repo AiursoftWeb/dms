@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Buat kunci API pribadi</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Daftarkan kunci publik SSH</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Masuk ke Controller ini</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Verifikasi koneksi</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Tambahkan dan verifikasi kunci publik SSH Anda (atau kunci keamanan perangkat keras seperti YubiKey). Kunci privat tetap tersimpan di komputer Anda.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Kembali ke DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Instal .NET 10 SDK terlebih dahulu, lalu jalankan ini di terminal Anda.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Butuh masuk dengan kunci API statis lama? Buat kunci API pribadi dan lewati --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Buka Kunci API</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Buka kunci publik SSH</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Jalankan perintah masuk API key lama, tempel API key pribadi pada prompt tersembunyi, dan tekan Enter.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Jalankan perintah login di bawah. Tambahkan --identity &lt;path&gt; jika kunci Anda tidak ada di ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Jalankan perintah login, tempel kunci API pribadi di prompt tersembunyi, dan tekan Enter.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Jalankan perintah-perintah ini di komputer Anda untuk terhubung ke DMS Controller ini.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Setelkan variabel lingkungan DMS_SERVER dan DMS_SSH_IDENTITY untuk menimpa alamat Controller atau jalur kunci yang tersimpan.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Setel CLI DMS</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI menyimpan sesi SSH jangka pendek secara lokal dan memperbaruinya dengan kunci SSH Anda saat kedaluwarsa.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI menyimpan alamat ini dan kunci API pribadi Anda di komputer Anda.</value>

@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Maak een persoonlijke API-sleutel</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. SSH-openbare sleutel registreren</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Meld u aan bij deze Controller</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Verifieer de verbinding</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Voeg uw SSH openbare sleutel toe en verifieer deze (of een hardwarebeveiligingssleutel, zoals een YubiKey). De privé-sleutel blijft op uw computer.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Terug naar DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Installeer eerst de .NET 10 SDK en voer dit daarna uit in uw terminal.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Gebruikt u liever de legacy statische API-sleutellogin? Maak dan een persoonlijke API-sleutel aan en geef --legacy-api-key: door.</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Open API-sleutels</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Openen SSH openbare sleutels</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Voer het inlogcommando voor de legacy-API-sleutel uit, plak de persoonlijke API-sleutel bij het verborgene invoerprompt en druk op Enter.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Voer de onderstaande inlogcommando uit. Voeg --identity &lt;path&gt; toe als uw sleutel zich niet in ~/.ssh/id_ed25519 bevindt.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Voer het inlogcommando uit, plak de persoonlijke API-sleutel op het verborgen prompt en druk op Enter.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Voer deze commando&apos;s uit op uw computer om verbinding te maken met deze DMS Controller.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Stel de omgevingsvariabelen DMS_SERVER en DMS_SSH_IDENTITY in om het opgeslagen Controller-adres of de sleutellocatie te overschrijven.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>DMS CLI instellen</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>De CLI cacheert kortdurende SSH-sessies lokaal en vernieuwt ze met uw SSH-sleutel wanneer ze verlopen.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>De CLI bewaart dit adres en uw persoonlijke API-sleutel op uw computer.</value>

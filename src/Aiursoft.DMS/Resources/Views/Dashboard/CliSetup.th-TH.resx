@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. สร้างคีย์ API ส่วนตัว</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. ลงทะเบียนคีย์สาธารณะ SSH</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. เข้าสู่ระบบไปยัง Controller นี้</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. ตรวจสอบการเชื่อมต่อ</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>เพิ่มและตรวจสอบคีย์สาธารณะ SSH ของคุณ (หรือคีย์ความปลอดภัยฮาร์ดแวร์ เช่น YubiKey) คีย์ส่วนตัวจะยังคงอยู่บนคอมพิวเตอร์ของคุณ</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>กลับไปยัง DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>ติดตั้ง .NET 10 SDK ก่อน จากนั้นให้รันคำสั่งนี้ในเทอร์มินัลของคุณ</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>ต้องการเข้าสู่ระบบด้วย API key แบบ legacy แทนหรือไม่? สร้าง personal API key แล้วส่งค่า --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>เปิดใช้งานคีย์ API</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>เปิดคีย์สาธารณะ SSH</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>สั่งรันคำสั่งเข้าสู่ระบบด้วย legacy API key แล้ววาง personal API key ที่ช่องป้อนข้อมูลแบบซ่อน แล้วกด Enter</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>รันคำสั่งเข้าสู่ระบบด้านล่างนี้ หากคีย์ของคุณไม่ได้อยู่ที่ ~/.ssh/id_ed25519 ให้เพิ่ม --identity &lt;path&gt;</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>รันคำสั่งเข้าสู่ระบบ วางคีย์ API ส่วนตัวที่ช่องป้อนข้อมูลแบบซ่อน แล้วกด Enter</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>รันคำสั่งเหล่านี้บนคอมพิวเตอร์ของคุณเพื่อเชื่อมต่อกับ DMS Controller นี้</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>กำหนดตัวแปรสภาพแวดล้อม DMS_SERVER และ DMS_SSH_IDENTITY เพื่อแทนที่ที่อยู่ Controller หรือเส้นทางคีย์ที่บันทึกไว้</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>ตั้งค่า DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI จะแคชเซสชัน SSH ที่มีอายุสั้นไว้ในเครื่องของคุณ และต่ออายุโดยใช้คีย์ SSH ของคุณเมื่อหมดอายุ</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI จะบันทึกที่อยู่นี้และคีย์ API ส่วนตัวของคุณไว้ในคอมพิวเตอร์ของคุณ</value>

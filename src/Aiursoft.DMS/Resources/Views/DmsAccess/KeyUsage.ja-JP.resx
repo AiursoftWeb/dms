@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>まもなく期限切れ</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>CLI をグローバルにインストールし、レガシー API キーのログインを実行して、非表示のプロンプトにパーソナル API キーを貼り付けてください。</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>CLIをグローバルにインストールし、loginを実行して、非表示のプロンプトでパーソナルAPIキーを貼り付けてください。</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>最終使用日時</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>SSH公開鍵を管理</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>未使用</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>新しいAPIキーを今すぐコピーしてください。一度表示された後は、もう表示されません！</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>無効化</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>すべての DMS API エンドポイントで、Authorization: Bearer ヘッダーにパーソナル API キーを指定してください。</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>一度のみ表示</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>DMS CLI（レガシー API キー）でサインイン</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>DMS CLI でサインイン（推奨）</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>サーバーポリシーにより、アカウントの静的な個人用APIキーは無効化されています。DMS CLIでのサインインにはSSH公開鍵を使用し、レコードが不要になったらこのキーを失効してください。</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>認証情報をソースコントロールにコミットする代わりに、キーをマスクされたCIシークレットとして保存してください。</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>このシークレットは、パスワードマネージャーまたはCIシークレット保管庫に保存してください。</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>アカウントで個人用APIキーが無効化されているため、この静的な個人用APIキーではもはや認証できません。</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>総呼び出し数</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>CI / 環境変数での使用</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>このキーを使用して、現在のアカウント権限でDMS CLIまたはHTTP APIリクエストを認証します。</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>このキーを使用して、現在のアカウント権限で DMS CLI、Lockbox モバイルクライアント、または HTTP API リクエストを認証します。</value>

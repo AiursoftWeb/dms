@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>ใช้งานล่าสุด</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>จัดการคีย์สาธารณะ SSH</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>จัดการข้อมูลรับรองส่วนบุคคลสำหรับ DMS CLI, แอปมือถือ Lockbox และ HTTP API</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>เรียงลำดับคีย์ API</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>คีย์ API ส่วนตัวแบบคงที่ถูกระงับสำหรับบัญชีของคุณตามนโยบายของเซิร์ฟเวอร์ คีย์ที่มีอยู่เดิมไม่สามารถยืนยันตัวตนได้อีกต่อไป และไม่สามารถสร้างคีย์ใหม่ได้ กรุณาใช้คีย์สาธารณะ SSH ในการเข้าสู่ระบบกับ DMS CLI และเพิกถอนคีย์ที่เหลืออยู่ด้านล่าง</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>สถานะ / วันหมดอายุ</value>

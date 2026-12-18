@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>Zadnje korišteno</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Upravljajte SSH javnim ključevima</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>Upravljajte osobnim vjerodajnicama za DMS CLI, Lockbox mobilni klijent i HTTP API.</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>Sortiraj API ključeve</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>Statične osobne API ključevi onemogućeni su za vaš račun prema pravilima poslužitelja. Postojeći ključevi više se ne mogu koristiti za autenticaciju, a novi ključevi ne mogu se stvoriti. Koristite SSH javne ključeve za prijavu u DMS CLI i otkazite preostale ključeve ispod.</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>Status / Istječe</value>

@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Crear una clave API personal</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Registrar una clave pública SSH</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Iniciar sesión en este Controller</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Verificar la conexión</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Añada y verifique su clave pública SSH (o una clave de seguridad de hardware, como YubiKey). La clave privada se queda en su ordenador.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Volver a DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Instale primero el SDK de .NET 10 y, a continuación, ejecute esto en su terminal.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>¿Necesita iniciar sesión con una clave API estática heredada? Cree una clave API personal y pase --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Abrir claves API</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Abrir claves públicas SSH</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Ejecute el comando de inicio de sesión con clave de API legacy, pegue la clave de API personal en el prompt oculto y pulse Intro.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Ejecute el comando de inicio de sesión siguiente. Añada --identity &lt;path&gt; si su clave no está en ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Ejecute el comando de inicio de sesión, pegue la clave API personal en el indicador oculto y pulse Intro.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Ejecute estos comandos en su equipo para conectarse a este controlador DMS.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Establezca las variables de entorno DMS_SERVER y DMS_SSH_IDENTITY para reemplazar la dirección del Controller o la ruta de la clave guardadas.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Configurar la CLI de DMS</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>La CLI almacena en caché localmente las sesiones SSH de vida corta y las renueva con tu clave SSH cuando caducan.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>La CLI guarda esta dirección y tu clave API personal en tu equipo.</value>

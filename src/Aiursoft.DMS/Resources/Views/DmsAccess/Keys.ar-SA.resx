@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>آخر استخدام</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>إدارة مفاتيح SSH العامة</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>إدارة بيانات الاعتماد الشخصية لـ DMS CLI وعميل Lockbox المحمول وواجهة HTTP API.</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>فرز مفاتيح API</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>تم تعطيل مفاتيح API الشخصية الثابتة لحسابك بموجب سياسة الخادم. لم تعد المفاتيح الحالية قادرة على المصادقة، ولا يمكن إنشاء مفاتيح جديدة. استخدم مفاتيح SSH العامة لتسجيل الدخول إلى DMS CLI، وألغِ أي مفاتيح متبقية أدناه.</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>الحالة / تاريخ الانتهاء</value>

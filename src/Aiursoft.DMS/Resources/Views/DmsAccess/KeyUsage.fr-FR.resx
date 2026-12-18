@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>Expiring Soon</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>Installez le CLI globalement, exécutez la connexion par clé API héritée et collez votre clé API personnelle dans le prompt masqué.</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>Installez le CLI globalement, exécutez la connexion et collez votre clé API personnelle à l&apos;invite masquée.</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>Dernière utilisation</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Gérer les clés publiques SSH</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>Jamais</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>Veuillez copier votre nouvelle clé API maintenant. Vous ne pourrez plus la voir !</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>Révoquer</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>Envoyez la clé API personnelle dans l&apos;en-tête Authorization: Bearer pour tout point de terminaison de l&apos;API DMS.</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>Affiché une seule fois</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>Se connecter avec DMS CLI (clé API héritée)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>Connexion avec DMS CLI (Recommandé)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>Les clés API personnelles statiques sont désactivées pour votre compte par la politique du serveur. Utilisez des clés publiques SSH pour vous connecter avec le DMS CLI et révoquez cette clé lorsque vous n&apos;avez plus besoin de l&apos;enregistrement.</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>Stockez la clé en tant que secret CI masqué plutôt que d&apos;engager les identifiants dans le contrôle de source.</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>Conservez ce secret dans votre gestionnaire de mots de passe ou votre coffre de secrets CI.</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>Cette clé API personnelle statique ne peut plus s&apos;authentifier car les clés API personnelles sont désactivées pour votre compte.</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>Appels totaux</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>Utilisation en CI / Variables d&apos;environnement</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>Utilisez cette clé pour authentifier les requêtes DMS CLI ou API HTTP avec les autorisations de votre compte actuel.</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>Utilisez cette clé pour authentifier le CLI DMS, le client mobile Lockbox ou les requêtes API HTTP avec les autorisations de votre compte actuel.</value>
