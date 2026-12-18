@@ -36,8 +36,11 @@ public abstract class SshCliBrowserTestBase : BrowserTestBase
             if (response.Status < 400) return;
             if (_suppressHttp403ConsoleError && response.Status == 403) return;
             var path = new Uri(response.Url).AbsolutePath;
+            // TestBase shares one process-wide InMemory database across tests while giving each test
+            // an isolated Storage:Path, so previously updated branding/avatar paths under /download/
+            // (or uncopied layout icons) can 404 in browser chrome without indicating a page defect.
             if (response.Status == 404 &&
-                (path is "/logo.svg" or "/favicon.svg" || path.StartsWith("/download/avatar/default-avatar.jpg", StringComparison.Ordinal)))
+                (path is "/logo.svg" or "/favicon.svg" || path.StartsWith("/download/", StringComparison.Ordinal)))
             {
                 return;
             }
@@ -55,6 +58,29 @@ public abstract class SshCliBrowserTestBase : BrowserTestBase
     {
         Assert.IsEmpty(_pageErrors, $"Uncaught JS page errors: {string.Join("; ", _pageErrors)}");
         Assert.IsEmpty(_consoleErrors, $"Browser console errors: {string.Join("; ", _consoleErrors)}");
+    }
+
+    protected async Task<(string UserName, string Email, string Password)> CreateBrowserTestUserAsync(bool grantAdminRole)
+    {
+        var userName = "browser-" + Guid.NewGuid().ToString("N")[..10];
+        var email = $"{userName}@example.test";
+        const string password = "Browser-Password-123!";
+        using var scope = Server!.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var user = new User
+        {
+            UserName = userName,
+            Email = email,
+            DisplayName = $"Browser {userName}"
+        };
+        var created = await users.CreateAsync(user, password);
+        Assert.IsTrue(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+        if (grantAdminRole)
+        {
+            var added = await users.AddToRoleAsync(user, "Administrators");
+            Assert.IsTrue(added.Succeeded, string.Join("; ", added.Errors.Select(e => e.Description)));
+        }
+        return (userName, email, password);
     }
 
     protected async Task SignInThroughBrowserAsync(string emailOrUserName, string password, string targetPath)
@@ -193,9 +219,10 @@ public sealed class SshKeyLifecycleAndCliBrowserTests : SshCliBrowserTestBase
         try
         {
             var (privateKeyPath, publicKey) = await GenerateEd25519KeyPairAsync(workdir.FullName);
+            var (userName, userEmail, userPassword) = await CreateBrowserTestUserAsync(grantAdminRole: true);
 
             // 1. Browser login -> /SshKeys -> /SshKeys/Add
-            await SignInThroughBrowserAsync("admin@default.com", "Admin@123456!", "/SshKeys");
+            await SignInThroughBrowserAsync(userEmail, userPassword, "/SshKeys");
             await Expect(Page.Locator("a[href='/SshKeys/Add']")).ToBeVisibleAsync();
             await Page.Locator("a[href='/SshKeys/Add']").ClickAsync();
             await Expect(Page).ToHaveURLAsync(new Regex("/SshKeys/Add$", RegexOptions.IgnoreCase));
@@ -248,7 +275,7 @@ public sealed class SshKeyLifecycleAndCliBrowserTests : SshCliBrowserTestBase
 
             var whoami = await RunCliAsync(cliHome, ["access", "whoami"]);
             Assert.AreEqual(0, whoami.Code, whoami.Error);
-            StringAssert.Contains(whoami.Output.ToLowerInvariant(), "admin");
+            StringAssert.Contains(whoami.Output, userName);
 
             var machines = await RunCliAsync(cliHome, ["machine", "list"]);
             Assert.AreEqual(0, machines.Code, machines.Error);
@@ -293,18 +320,19 @@ public sealed class PersonalApiKeyGlobalDisableBrowserTests : SshCliBrowserTestB
         {
             var (privateKeyPath, publicKey) = await GenerateEd25519KeyPairAsync(workdir.FullName);
             var parsed = SshPublicKey.Parse(publicKey);
+            var (userName, userEmail, userPassword) = await CreateBrowserTestUserAsync(grantAdminRole: true);
 
             Guid legacyKeyId;
             string legacyRawKey;
             using (var scope = Server!.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
-                var admin = await db.Users.SingleAsync(u => u.UserName == "admin");
+                var actor = await db.Users.SingleAsync(u => u.Email == userEmail);
 
                 legacyRawKey = DmsKeyAuthenticationHandler.CreateKey(machine: false);
                 var legacyKey = new PersonalApiKey
                 {
-                    UserId = admin.Id,
+                    UserId = actor.Id,
                     Name = "Legacy Workstation Key",
                     KeyHash = DmsKeyAuthenticationHandler.Hash(legacyRawKey),
                     Prefix = legacyRawKey[..15],
@@ -314,7 +342,7 @@ public sealed class PersonalApiKeyGlobalDisableBrowserTests : SshCliBrowserTestB
                 db.PersonalApiKeys.Add(legacyKey);
                 db.PersonalSshKeys.Add(new PersonalSshKey
                 {
-                    UserId = admin.Id,
+                    UserId = actor.Id,
                     Name = "Admin SSH Key",
                     PublicKey = parsed.Key,
                     Fingerprint = parsed.Fingerprint,
@@ -326,7 +354,7 @@ public sealed class PersonalApiKeyGlobalDisableBrowserTests : SshCliBrowserTestB
             }
 
             // 1. Browser /DmsAccess/Keys shows retirement notice, hides Create/Edit/Use, search JS works, links to /SshKeys
-            await SignInThroughBrowserAsync("admin@default.com", "Admin@123456!", "/DmsAccess/Keys");
+            await SignInThroughBrowserAsync(userEmail, userPassword, "/DmsAccess/Keys");
             await Expect(Page.Locator(".alert-warning")).ToBeVisibleAsync();
             await Expect(Page.Locator("a[href='/DmsAccess/CreateKey']")).ToHaveCountAsync(0);
             await Expect(Page.Locator($"a[href='/DmsAccess/EditKey/{legacyKeyId:D}']")).ToHaveCountAsync(0);
@@ -375,7 +403,7 @@ public sealed class PersonalApiKeyGlobalDisableBrowserTests : SshCliBrowserTestB
 
             var sshWhoami = await RunCliAsync(cliHome, ["access", "whoami"]);
             Assert.AreEqual(0, sshWhoami.Code, sshWhoami.Error);
-            StringAssert.Contains(sshWhoami.Output.ToLowerInvariant(), "admin");
+            StringAssert.Contains(sshWhoami.Output, userName);
 
             // Failed legacy login attempt does not disturb the saved SSH session
             var failedLegacyAgain = await RunCliAsync(cliHome, ["login", "--legacy-api-key", "--dms-server-endpoint", endpoint], $"{legacyRawKey}\n");
@@ -432,51 +460,40 @@ public sealed class PersonalApiKeyRoleDisableBrowserTests : SshCliBrowserTestBas
             var (privateKeyPath, publicKey) = await GenerateEd25519KeyPairAsync(workdir.FullName);
             var parsed = SshPublicKey.Parse(publicKey);
 
-            var memberEmail = $"member-{Guid.NewGuid():N}@example.test";
-            const string memberPassword = "Member-Password-123!";
-            string adminLegacyKey;
+            var (_, retiredEmail, retiredPassword) = await CreateBrowserTestUserAsync(grantAdminRole: true);
+            var (memberUserName, memberEmail, memberPassword) = await CreateBrowserTestUserAsync(grantAdminRole: false);
+            string retiredLegacyKey;
 
             using (var scope = Server!.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
-                var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-
-                var admin = await db.Users.SingleAsync(u => u.UserName == "admin");
-                adminLegacyKey = DmsKeyAuthenticationHandler.CreateKey(machine: false);
+                var retiredUser = await db.Users.SingleAsync(u => u.Email == retiredEmail);
+                retiredLegacyKey = DmsKeyAuthenticationHandler.CreateKey(machine: false);
                 db.PersonalApiKeys.Add(new PersonalApiKey
                 {
-                    UserId = admin.Id,
+                    UserId = retiredUser.Id,
                     Name = "Admin Retired Key",
-                    KeyHash = DmsKeyAuthenticationHandler.Hash(adminLegacyKey),
-                    Prefix = adminLegacyKey[..15],
+                    KeyHash = DmsKeyAuthenticationHandler.Hash(retiredLegacyKey),
+                    Prefix = retiredLegacyKey[..15],
                     CreatedAt = DateTime.UtcNow,
                     ExpiresAt = DateTime.UtcNow.AddDays(30)
                 });
                 db.PersonalSshKeys.Add(new PersonalSshKey
                 {
-                    UserId = admin.Id,
+                    UserId = retiredUser.Id,
                     Name = "Admin SSH",
                     PublicKey = parsed.Key,
                     Fingerprint = parsed.Fingerprint,
                     Slot = 1,
                     VerifiedAt = DateTime.UtcNow
                 });
-
-                var member = new User
-                {
-                    UserName = "member-" + Guid.NewGuid().ToString("N")[..8],
-                    Email = memberEmail,
-                    DisplayName = "Regular Member"
-                };
-                var created = await users.CreateAsync(member, memberPassword);
-                Assert.IsTrue(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
                 await db.SaveChangesAsync();
             }
 
             var endpoint = Http.BaseAddress!.ToString();
 
             // 1. Targeted role (Administrators, case-insensitive) sees retirement UI and cannot use dmsu_, but SSH works
-            await SignInThroughBrowserAsync("admin@default.com", "Admin@123456!", "/DmsAccess/Keys");
+            await SignInThroughBrowserAsync(retiredEmail, retiredPassword, "/DmsAccess/Keys");
             await Expect(Page.Locator(".alert-warning")).ToBeVisibleAsync();
             await Expect(Page.Locator("a[href='/DmsAccess/CreateKey']")).ToHaveCountAsync(0);
 
@@ -484,7 +501,7 @@ public sealed class PersonalApiKeyRoleDisableBrowserTests : SshCliBrowserTestBas
             await Expect(Page.Locator("main a[href='/SshKeys']")).ToBeVisibleAsync();
             await Expect(Page.Locator("main a[href='/DmsAccess/Keys']")).ToHaveCountAsync(0);
 
-            var adminLegacyAttempt = await RunCliAsync(adminCliHome, ["login", "--legacy-api-key", "--dms-server-endpoint", endpoint], $"{adminLegacyKey}\n");
+            var adminLegacyAttempt = await RunCliAsync(adminCliHome, ["login", "--legacy-api-key", "--dms-server-endpoint", endpoint], $"{retiredLegacyKey}\n");
             Assert.AreEqual(1, adminLegacyAttempt.Code);
 
             var adminSshLogin = await RunCliAsync(adminCliHome, ["login", "--dms-server-endpoint", endpoint, "--identity", privateKeyPath]);
@@ -511,7 +528,7 @@ public sealed class PersonalApiKeyRoleDisableBrowserTests : SshCliBrowserTestBas
             Assert.AreEqual(0, memberLogin.Code, memberLogin.Error);
             var memberWhoami = await RunCliAsync(memberCliHome, ["access", "whoami"]);
             Assert.AreEqual(0, memberWhoami.Code, memberWhoami.Error);
-            StringAssert.Contains(memberWhoami.Output, "member-");
+            StringAssert.Contains(memberWhoami.Output, memberUserName);
 
             AssertNoBrowserErrors();
         }
