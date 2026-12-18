@@ -53,6 +53,7 @@ public class Startup : IWebStartup
         services.AddOptions<SshAuthenticationOptions>().BindConfiguration("Dms:SshAuthentication")
             .Validate(settings => settings.IsValid(), "SSH authentication requires an HTTPS audience and valid lifetimes.")
             .ValidateOnStart();
+        services.AddOptions<PersonalApiKeyOptions>().BindConfiguration("Dms:PersonalApiKeys");
         services.AddScoped<SshAuthenticationService>();
         services.AddHttpContextAccessor();
         services.AddRateLimiter(options =>

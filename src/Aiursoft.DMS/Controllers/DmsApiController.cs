@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Aiursoft.AiurProtocol.Models;
+using Aiursoft.DMS.Configuration;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Authorization;
 using Aiursoft.DMS.Entities;
@@ -10,13 +11,14 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace Aiursoft.DMS.Controllers;
 
 [Authorize(AuthenticationSchemes = LocalApiAuthenticationDefaults.HumanApiSchemes, Policy = "DmsHuman")]
 [Route("api/v1/dms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class DmsApiController(WorkflowService workflows, AccessService access, TraceDatabase traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment, SshAuthenticationService sshAuthentication) : ControllerBase
+public class DmsApiController(WorkflowService workflows, AccessService access, TraceDatabase traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment, SshAuthenticationService sshAuthentication, IOptionsMonitor<PersonalApiKeyOptions> personalKeyOptions) : ControllerBase
 {
     private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -122,7 +124,6 @@ public class DmsApiController(WorkflowService workflows, AccessService access, T
     public Task<IActionResult> ReviewUpdates(DateTimeOffset? after, CancellationToken token) => Handle(async () =>
     {
         if (!ModelState.IsValid) throw new DmsException(400, "Invalid Lockbox update cursor.");
-        Guid? keyId = null;
         DateTimeOffset? tokenExpiresAt = null;
         var sshAuth = await HttpContext.AuthenticateAsync(SshAuthenticationService.Scheme);
         if (sshAuth.Succeeded && sshAuth.Properties?.Items.TryGetValue(SshAuthenticationService.SessionIdProperty, out var sessionValue) == true &&
@@ -139,29 +140,32 @@ public class DmsApiController(WorkflowService workflows, AccessService access, T
             keyAuth.Properties?.Items.TryGetValue(DmsKeyAuthenticationHandler.PersonalKeyIdProperty, out var value) == true &&
             Guid.TryParse(value, out var parsedKeyId))
         {
-            keyId = parsedKeyId;
+            return await workflows.WaitForReviewUpdateAsync(Actor, parsedKeyId, null, after?.UtcDateTime, token, async _ =>
+            {
+                var policy = personalKeyOptions.CurrentValue;
+                if (policy.Disabled || policy.IsDisabledForPrincipal(await access.PrincipalAsync(Actor)))
+                    throw new DmsException(401, "Personal API keys are disabled by server policy.");
+            });
         }
-        else
+
+        var mobileAuth = await HttpContext.AuthenticateAsync(LocalApiAuthenticationDefaults.AuthenticationScheme);
+        if (!mobileAuth.Succeeded)
         {
-            var mobileAuth = await HttpContext.AuthenticateAsync(LocalApiAuthenticationDefaults.AuthenticationScheme);
-            if (!mobileAuth.Succeeded)
-            {
-                mobileAuth = await HttpContext.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme);
-            }
-
-            if (!mobileAuth.Succeeded)
-            {
-                throw new DmsException(401, "Valid authentication is required.");
-            }
-
-            if (mobileAuth.Properties?.Items.TryGetValue(LocalApiAuthenticationDefaults.TokenExpiresAtProperty, out var expValue) == true &&
-                DateTimeOffset.TryParse(expValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsedExp))
-            {
-                tokenExpiresAt = parsedExp;
-            }
+            mobileAuth = await HttpContext.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme);
         }
 
-        return await workflows.WaitForReviewUpdateAsync(Actor, keyId, tokenExpiresAt, after?.UtcDateTime, token);
+        if (!mobileAuth.Succeeded)
+        {
+            throw new DmsException(401, "Valid authentication is required.");
+        }
+
+        if (mobileAuth.Properties?.Items.TryGetValue(LocalApiAuthenticationDefaults.TokenExpiresAtProperty, out var expValue) == true &&
+            DateTimeOffset.TryParse(expValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsedExp))
+        {
+            tokenExpiresAt = parsedExp;
+        }
+
+        return await workflows.WaitForReviewUpdateAsync(Actor, null, tokenExpiresAt, after?.UtcDateTime, token);
     });
 
     [HttpGet("lockboxes/{id:guid}")]

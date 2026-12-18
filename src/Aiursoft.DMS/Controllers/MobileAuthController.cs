@@ -18,7 +18,8 @@ public sealed class MobileAuthController(
     UserManager<User> userManager,
     SignInManager<User> signInManager,
     LocalApiTokenService tokenService,
-    IOptions<AppSettings> appSettings) : ControllerBase
+    IOptions<AppSettings> appSettings,
+    IOptionsMonitor<PersonalApiKeyOptions> personalKeyOptions) : ControllerBase
 {
     public sealed class MobileConfigResponse
     {
@@ -78,7 +79,7 @@ public sealed class MobileAuthController(
             Message = "Mobile client configuration.",
             AuthenticationMode = settings.AuthProvider,
             AllowRegistration = settings.LocalEnabled && settings.Local.AllowRegister,
-            SupportsPersonalApiKey = true,
+            SupportsPersonalApiKey = !personalKeyOptions.CurrentValue.Disabled,
             Authority = settings.OIDCEnabled ? oidc.GetMobileAuthority() : string.Empty,
             ClientId = settings.OIDCEnabled ? oidc.MobileClientId : string.Empty,
             RedirectUri = settings.OIDCEnabled ? oidc.MobileRedirectUri : string.Empty,

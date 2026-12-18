@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
+using Aiursoft.DMS.Configuration;
 using Aiursoft.DMS.Entities;
 using Aiursoft.DMS.Services.Dms;
 using EFCoreSecondLevelCacheInterceptor;
@@ -15,7 +16,8 @@ namespace Aiursoft.DMS.Services.Authentication;
 public sealed class DmsKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder,
     TemplateDbContext db, UserManager<User> users, IUserClaimsPrincipalFactory<User> principalFactory,
-    AccessService access, PersonalApiKeyUsageTracker usageTracker)
+    AccessService access, PersonalApiKeyUsageTracker usageTracker,
+    IOptionsMonitor<PersonalApiKeyOptions> personalKeyOptions)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "DmsKey";
@@ -57,11 +59,15 @@ public sealed class DmsKeyAuthenticationHandler(
             var identity = new ClaimsIdentity([new Claim("DmsMachine", machine.Id.ToString())], SchemeName);
             return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
         }
+        var personalKeyPolicy = personalKeyOptions.CurrentValue;
+        if (personalKeyPolicy.Disabled) return AuthenticateResult.Fail("Personal API keys are disabled on this server.");
         var key = await db.PersonalApiKeys.AsNoTracking().NotCacheable().SingleOrDefaultAsync(k => k.KeyHash == hash && k.ExpiresAt > now, Context.RequestAborted);
         if (key == null) return AuthenticateResult.Fail("Invalid or expired API Key.");
         var user = await users.FindByIdAsync(key.UserId);
         if (user == null || await users.IsLockedOutAsync(user)) return AuthenticateResult.Fail("Key owner unavailable.");
         var principal = await principalFactory.CreateAsync(user);
+        if (personalKeyPolicy.IsDisabledForPrincipal(principal))
+            return AuthenticateResult.Fail("Personal API keys are disabled for your role.");
         access.SeedPrincipal(user.Id, principal);
         if (usageTracker.IsBuffered)
             usageTracker.Record(key.Id, now);

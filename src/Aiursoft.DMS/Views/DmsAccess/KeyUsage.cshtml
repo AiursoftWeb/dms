@@ -26,20 +26,54 @@
                 }
             </div>
             <p class="text-muted mb-0">
-                @Localizer["Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions."]
+                @if (Model.PersonalKeysDisabled)
+                {
+                    @Localizer["This static personal API key can no longer authenticate because personal API keys are disabled for your account."]
+                }
+                else
+                {
+                    @Localizer["Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions."]
+                }
             </p>
         </div>
         <div class="col-auto d-flex flex-wrap gap-2">
-            <a asp-action="EditKey" asp-route-id="@Model.Key.Id" class="btn btn-outline-secondary">
-                <i class="align-middle me-1" data-lucide="edit" aria-hidden="true"></i>
-                @Localizer["Edit"]
-            </a>
+            @if (!Model.PersonalKeysDisabled)
+            {
+                <a asp-action="EditKey" asp-route-id="@Model.Key.Id" class="btn btn-outline-secondary">
+                    <i class="align-middle me-1" data-lucide="edit" aria-hidden="true"></i>
+                    @Localizer["Edit"]
+                </a>
+            }
+            else
+            {
+                <a asp-action="DeleteKey" asp-route-id="@Model.Key.Id" class="btn btn-outline-danger">
+                    <i class="align-middle me-1" data-lucide="trash-2" aria-hidden="true"></i>
+                    @Localizer["Revoke"]
+                </a>
+            }
             <a asp-action="Keys" class="btn btn-outline-secondary">
                 <i class="align-middle me-1" data-lucide="arrow-left" aria-hidden="true"></i>
                 @Localizer["Back to API Keys"]
             </a>
         </div>
     </div>
+
+    @if (Model.PersonalKeysDisabled)
+    {
+        <div class="alert alert-warning" role="alert">
+            <div class="alert-icon">
+                <i data-lucide="shield-alert" aria-hidden="true"></i>
+            </div>
+            <div class="alert-message">
+                <div>@Localizer["Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record."]</div>
+                <div class="mt-2">
+                    <a asp-controller="SshKeys" asp-action="Index" class="btn btn-sm btn-outline-primary">
+                        @Localizer["Manage SSH public keys"]
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
 
     @if (Model.RawKey != null)
     {
@@ -102,76 +136,79 @@
         </div>
     </div>
 
-    <div class="row g-3">
-        <div class="col-12">
-            <div class="card mb-0">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">@Localizer["Sign in with DMS CLI (Recommended)"]</h5>
-                </div>
-                <div class="card-body">
-                    <p class="text-muted mb-2">@Localizer["Install the CLI globally, run login, and paste your personal API key at the hidden prompt."]</p>
-                    <div data-command-block>
-                        <div class="d-flex justify-content-end">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-command>
-                                <i class="align-middle me-1" data-lucide="copy" aria-hidden="true"></i>
-                                @Localizer["Copy"]
-                            </button>
-                        </div>
-                        <pre class="bg-body-tertiary text-body border rounded p-3 mt-2 mb-0" tabindex="-1"><code>dotnet tool install --global Aiursoft.DMS.Client
-dms login --dms-server-endpoint '@Model.BaseUrl'
+    @if (!Model.PersonalKeysDisabled)
+    {
+        <div class="row g-3">
+            <div class="col-12">
+                <div class="card mb-0">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">@Localizer["Sign in with DMS CLI (Legacy API Key)"]</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-2">@Localizer["Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt."]</p>
+                        <div data-command-block>
+                            <div class="d-flex justify-content-end">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-command>
+                                    <i class="align-middle me-1" data-lucide="copy" aria-hidden="true"></i>
+                                    @Localizer["Copy"]
+                                </button>
+                            </div>
+                            <pre class="bg-body-tertiary text-body border rounded p-3 mt-2 mb-0" tabindex="-1"><code>dotnet tool install --global Aiursoft.DMS.Client
+dms login --legacy-api-key --dms-server-endpoint '@Model.BaseUrl'
 dms access whoami</code></pre>
-                        <p class="small text-muted mb-0 mt-1" data-copy-status role="status"></p>
+                            <p class="small text-muted mb-0 mt-1" data-copy-status role="status"></p>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <div class="col-lg-6">
-            <div class="card h-100 mb-0">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">@Localizer["Use in CI / Environment Variables"]</h5>
-                </div>
-                <div class="card-body">
-                    <p class="text-muted mb-2">@Localizer["Store the key as a masked CI secret instead of committing credentials to source control."]</p>
-                    <div data-command-block>
-                        <div class="d-flex justify-content-end">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-command>
-                                <i class="align-middle me-1" data-lucide="copy" aria-hidden="true"></i>
-                                @Localizer["Copy"]
-                            </button>
-                        </div>
-                        <pre class="bg-body-tertiary text-body border rounded p-3 mt-2 mb-0" tabindex="-1"><code>export DMS_SERVER="@Model.BaseUrl"
+            <div class="col-lg-6">
+                <div class="card h-100 mb-0">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">@Localizer["Use in CI / Environment Variables"]</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-2">@Localizer["Store the key as a masked CI secret instead of committing credentials to source control."]</p>
+                        <div data-command-block>
+                            <div class="d-flex justify-content-end">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-command>
+                                    <i class="align-middle me-1" data-lucide="copy" aria-hidden="true"></i>
+                                    @Localizer["Copy"]
+                                </button>
+                            </div>
+                            <pre class="bg-body-tertiary text-body border rounded p-3 mt-2 mb-0" tabindex="-1"><code>export DMS_SERVER="@Model.BaseUrl"
 export DMS_API_KEY="YOUR_API_KEY"
 dms machine list</code></pre>
-                        <p class="small text-muted mb-0 mt-1" data-copy-status role="status"></p>
+                            <p class="small text-muted mb-0 mt-1" data-copy-status role="status"></p>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <div class="col-lg-6">
-            <div class="card h-100 mb-0">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">@Localizer["Call the HTTP API with curl"]</h5>
-                </div>
-                <div class="card-body">
-                    <p class="text-muted mb-2">@Localizer["Send the personal API key in the Authorization: Bearer header for any DMS API endpoint."]</p>
-                    <div data-command-block>
-                        <div class="d-flex justify-content-end">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-command>
-                                <i class="align-middle me-1" data-lucide="copy" aria-hidden="true"></i>
-                                @Localizer["Copy"]
-                            </button>
-                        </div>
-                        <pre class="bg-body-tertiary text-body border rounded p-3 mt-2 mb-0" tabindex="-1"><code>curl -fsSL \
+            <div class="col-lg-6">
+                <div class="card h-100 mb-0">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">@Localizer["Call the HTTP API with curl"]</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-2">@Localizer["Send the personal API key in the Authorization: Bearer header for any DMS API endpoint."]</p>
+                        <div data-command-block>
+                            <div class="d-flex justify-content-end">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-command>
+                                    <i class="align-middle me-1" data-lucide="copy" aria-hidden="true"></i>
+                                    @Localizer["Copy"]
+                                </button>
+                            </div>
+                            <pre class="bg-body-tertiary text-body border rounded p-3 mt-2 mb-0" tabindex="-1"><code>curl -fsSL \
   -H "Authorization: Bearer YOUR_API_KEY" \
   @Model.BaseUrl/api/v1/dms/access/identity</code></pre>
-                        <p class="small text-muted mb-0 mt-1" data-copy-status role="status"></p>
+                            <p class="small text-muted mb-0 mt-1" data-copy-status role="status"></p>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    }
 </div>
 
 <div id="api-key-copy-loc" hidden>

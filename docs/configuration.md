@@ -15,6 +15,8 @@ ASP.NET Core environment overrides use double underscores, such as `Dms__StatePa
 | `Storage:Path` | `/tmp/data` | Shared Template file storage. |
 | `AppSettings:AuthProvider` | `Local` | Local accounts; set `OIDC` and configure `AppSettings:OIDC` to use an identity provider. |
 | `Dms:StatePath` | `dms-state` | Persistent Controller workflow state and detailed trace backlog. |
+| `Dms:PersonalApiKeys:Disabled` | `false` | When `true`, disables all human personal API keys (`dmsu_`) for authentication and prevents creating or editing them. Existing keys can still be viewed and revoked. Machine (`dmsa_`), join (`dmsj_`), and enrollment (`dmsr_`) credentials are unaffected. |
+| `Dms:PersonalApiKeys:DisabledRoles` | `[]` | Optional list of role names (case-insensitive) whose human personal API keys (`dmsu_`) are disabled during gradual retirement. |
 | `Dms:Artifacts:MaximumTotalBytes` | `10737418240` | Total reserved artifact capacity in bytes, including temporary uploads and retained script/SQL approval sources. One GiB to one TiB. |
 | `Dms:Clickhouse:Enabled` | `false` | Enable archival and querying of detailed workflow traces. |
 | `Dms:Clickhouse:ConnectionString` | Local ClickHouse HTTP endpoint | Connection to the trace archive; configure the actual host, database and credentials before enabling it. |
