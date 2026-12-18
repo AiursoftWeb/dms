@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>Bald ablaufend</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>Installieren Sie die CLI global, führen Sie die Anmeldung mit dem Legacy-API-Schlüssel aus und fügen Sie Ihren persönlichen API-Schlüssel an der versteckten Eingabeaufforderung ein.</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>Installieren Sie die CLI global, führen Sie den Login aus und fügen Sie Ihren persönlichen API-Schlüssel am verborgenen Eingabeaufforderungsfeld ein.</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>Zuletzt verwendet</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>SSH-öffentliche Schlüssel verwalten</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>Nie</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>Bitte kopiere deinen neuen API-Schlüssel jetzt. Du kannst ihn später nicht mehr einsehen!</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>Widerrufen</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>Senden Sie den persönlichen API-Schlüssel im Authorization: Bearer-Header für jeden DMS-API-Endpunkt.</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>Nur einmal angezeigt</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>Anmelden mit DMS CLI (Legacy-API-Schlüssel)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>Anmelden mit DMS CLI (empfohlen)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>Statische persönliche API-Schlüssel sind für Ihr Konto aufgrund der Serverrichtlinie deaktiviert. Verwenden Sie SSH-Öffentliche-Schlüssel, um sich mit der DMS-CLI anzumelden, und widerrufen Sie diesen Schlüssel, wenn Sie den Eintrag nicht mehr benötigen.</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>Speichern Sie den Schlüssel als maskiertes CI-Geheimnis, anstatt Anmeldeinformationen in die Quellcodeverwaltung einzuchecken.</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>Speichern Sie dieses Geheimnis in Ihrem Passwortmanager oder im CI-Secrets-Vault.</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>Dieser statische persönliche API-Schlüssel kann sich nicht mehr authentifizieren, da persönliche API-Schlüssel für Ihr Konto deaktiviert sind.</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>Gesamtanfragen</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>Nutzung in CI / Umgebungsvariablen</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>Verwenden Sie diesen Schlüssel, um DMS-CLI- oder HTTP-API-Anfragen mit den Berechtigungen Ihres aktuellen Kontos zu authentifizieren.</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>Verwenden Sie diesen Schlüssel, um die DMS CLI, den Lockbox-Desktopclient oder HTTP-API-Anfragen mit den Berechtigungen Ihres aktuellen Kontos zu authentifizieren.</value>

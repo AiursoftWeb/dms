@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Створіть особистий API-ключ</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Зареєструйте відкритий ключ SSH</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Увійдіть у цей Контролер</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Перевірте з&apos;єднання</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Додайте та перевірте ваш публічний ключ SSH (апаратний ключ безпеки, наприклад YubiKey). Приватний ключ залишається на вашому комп’ютері.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Повернутися до DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Спочатку встановіть .NET 10 SDK, а потім виконайте цю команду у терміналі.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Потрібен замість цього вхід за застарілим статичним API-ключем? Створіть особистий API-ключ і передайте --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Відкрити API-ключі</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Відкрити відкриті ключі SSH</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Виконайте команду входу з використанням застарілого API-ключа, вставте особистий API-ключ у приховане поле введення та натисніть Enter.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Виконайте команду входу нижче. Додайте --identity &lt;path&gt;, якщо ваш ключ не знаходиться за адресою ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Запустіть команду входу, вставте особистий API-ключ у приховане поле введення та натисніть Enter.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Виконайте ці команди на своєму комп&apos;ютері, щоб підключитися до цього контролера DMS.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Встановіть змінні середовища DMS_SERVER і DMS_SSH_IDENTITY, щоб замінити збережену адресу контролера або шлях до ключа.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Налаштування DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI кешує короткочасні SSH-сесії локально та оновлює їх за допомогою вашого SSH-ключа, коли вони закінчуються.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI зберігає цю адресу та ваш особистий API-ключ на вашому комп&apos;ютері.</value>

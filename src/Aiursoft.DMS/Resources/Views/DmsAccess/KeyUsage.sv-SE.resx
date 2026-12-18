@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>Går ut snart</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>Installera CLI:et globalt, kör inloggning med legacy API-nyckel och klistra in din personliga API-nyckel vid den dolda inmatningsfrågan.</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>Installera CLI:et globalt, kör inloggning och klistra in din personliga API-nyckel vid den dolda prompten.</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>Senast använd</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Hantera SSH publika nycklar</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>Aldrig</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>Kopiera din nya API-nyckel nu. Du kommer inte att kunna se den igen!</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>Återkalla</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>Skicka den personliga API-nyckeln i Authorization: Bearer-rubriken för alla DMS API-slutpunkter.</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>Visas en gång</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>Logga in med DMS CLI (legacy API-nyckel)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>Logga in med DMS CLI (Rekommenderas)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>Statiska personliga API-nycklar är inaktiverade för ditt konto enligt serverns policy. Använd SSH-offentliga nycklar för att logga in med DMS CLI och ångra denna nyckel när du inte längre behöver posten.</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>Spara nyckeln som en maskerad CI-hemlighet istället för att commita inloggningsuppgifter till källkodshanteringen.</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>Spara detta hemligt i din lösenordsförvaltare eller CI-hemlighetsvalv.</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>Denna statiska personliga API-nyckel kan inte längre autentisera eftersom personliga API-nycklar är inaktiverade för ditt konto.</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>Totalt antal anrop</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>Använd i CI / miljövariabler</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>Använd denna nyckel för att autentisera DMS CLI- eller HTTP API-anrop med dina aktuella kontotillstånd.</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>Använd denna nyckel för att autentisera DMS CLI, Lockbox-mobilklienten eller HTTP API-anrop med dina aktuella kontobehörigheter.</value>

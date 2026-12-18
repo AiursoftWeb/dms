@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. إنشاء مفتاح API شخصي</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. تسجيل مفتاح SSH العام</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. تسجيل الدخول إلى هذا المُتحكّم</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. تحقق من الاتصال</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>أضِف مفتاح SSH العام الخاص بك (أو مفتاح الأمان المادي مثل YubiKey) وتحقق منه. يبقى المفتاح الخاص على جهازك.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>العودة إلى DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>قم بتثبيت .NET 10 SDK أولاً، ثم شغّل هذا الأمر في الطرفية.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>هل تحتاج إلى تسجيل الدخول باستخدام مفتاح API ثابت قديم بدلاً من ذلك؟ أنشئ مفتاح API شخصيًا ومرر --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>فتح مفاتيح API</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>فتح مفاتيح SSH العامة</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>شغّل أمر تسجيل الدخول باستخدام مفتاح API القديم، والصق مفتاح API الشخصي عند الموجه المخفي، ثم اضغط على Enter.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>شغّل أمر تسجيل الدخول أدناه. أضف --identity &lt;path&gt; إذا لم يكن مفتاحك في ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>شغّل أمر تسجيل الدخول، والصق مفتاح API الشخصي عند الاستعلام المخفي، ثم اضغط على Enter.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>شغّل هذه الأوامر على جهازك للاتصال بهذا وحدة تحكم DMS.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>اضبط متغيرات البيئة DMS_SERVER وDMS_SSH_IDENTITY لتجاوز عنوان وحدة التحكم المحفوظ أو مسار المفتاح.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>تكوين DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>يخزّن سطر الأوامر جلسات SSH قصيرة العمر محليًا ويجددها باستخدام مفتاح SSH الخاص بك عند انتهائها.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>يُخزِّن سطر الأوامر هذا العنوان ومفتاح API الشخصي الخاص بك على حاسوبك.</value>

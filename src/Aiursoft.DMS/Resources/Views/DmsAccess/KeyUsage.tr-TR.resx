@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>Yakında Son Kullanma Tarihi Dolacak</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>CLI&apos;yi küresel olarak yükleyin, eski API anahtarı oturum açma işlemini çalıştırın ve gizli istemde kişisel API anahtarınızı yapıştırın.</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>CLI&apos;yi küresel olarak yükleyin, oturum açma komutunu çalıştırın ve gizli istemde kişisel API anahtarınızı yapıştırın.</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>Son Kullanım</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>SSH genel anahtarlarını yönet</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>Asla</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>Lütfen yeni API anahtarınızı şimdi kopyalayın. Tekrar göremeyeceksiniz!</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>İptal Et</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>Herhangi bir DMS API uç noktası için kişisel API anahtarını Authorization: Bearer başlığında gönderin.</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>Bir Kez Gösterildi</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>DMS CLI ile Giriş Yap (Eski API Anahtarı)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>DMS CLI ile oturum açın (Önerilen)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>Statik kişisel API anahtarları, sunucu politikası gereği hesabınızda devre dışı bırakılmıştır. DMS CLI ile oturum açmak için SSH genel anahtarlarını kullanın ve kayda artık ihtiyacınız kalmadığında bu anahtarı iptal edin.</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>Anahtarı, kimlik bilgilerini kaynak denetimine taahhüt etmek yerine maskelenmiş bir CI gizli değeri olarak saklayın.</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>Bu gizli anahtarı parol yöneticinizde veya CI gizli anahtar deposunuzda saklayın.</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>Bu statik kişisel API anahtarı, hesabınız için kişisel API anahtarları devre dışı bırakıldığından artık kimlik doğrulaması yapamaz.</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>Toplam Çağrı</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>CI / Ortam Değişkenlerinde Kullanın</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>Bu anahtarı, mevcut hesap yetkilerinizle DMS CLI veya HTTP API isteklerini kimlik doğrulamak için kullanın.</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>Bu anahtarı, mevcut hesap yetkilerinizle DMS CLI, Lockbox mobil istemcisi veya HTTP API isteklerini kimlik doğrulamak için kullanın.</value>

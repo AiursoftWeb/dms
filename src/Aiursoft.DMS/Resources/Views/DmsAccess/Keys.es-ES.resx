@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>Último uso</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Gestionar claves públicas SSH</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>Gestiona las credenciales personales para DMS CLI, el cliente móvil Lockbox y la API HTTP.</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>Ordenar claves API</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>Las claves API personales estáticas están deshabilitadas para su cuenta por política del servidor. Las claves existentes ya no pueden autenticarse y no se pueden crear nuevas claves. Utilice claves públicas SSH para iniciar sesión con el DMS CLI y revoque las claves restantes a continuación.</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>Estado / Caduca</value>

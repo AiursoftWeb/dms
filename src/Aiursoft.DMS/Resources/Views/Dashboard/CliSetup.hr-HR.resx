@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Stvorite osobni API ključ</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Registrirajte javni SSH ključ</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Prijavite se na ovaj Kontroler</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Provjerite vezu</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Dodajte i provjerite svoj SSH javni ključ (ili hardverski sigurnosni ključ, npr. YubiKey). Privatni ključ ostaje na vašem računalu.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Natrag na DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Prvo instalirajte .NET 10 SDK, a zatim pokrenite ovo u svom terminalu.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Trebate li umjesto toga prijavu s naslijeđenim statičkim API ključem? Stvorite osobni API ključ i proslijedite --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Otvori API ključeve</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Otvori javne SSH ključeve</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Pokrenite zapovjed za prijavu s legacy API ključem, zalijepite osobni API ključ na skriveni upit i pritisnite Enter.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Pokrenite naredbu za prijavu ispod. Dodajte --identity &lt;path&gt; ako se vaš ključ ne nalazi na ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Pokrenite naredbu za prijavu, zalijepite osobni API ključ na skrivenom upitu i pritisnite Enter.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Izvedite ove naredbe na svom računalu kako biste se spojili s ovim DMS kontrolerom.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Postavite varijable okoline DMS_SERVER i DMS_SSH_IDENTITY kako biste nadjačali spremljenu adresu kontrolera ili putanju ključa.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Postavite DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI lokalno pohranjuje kratkoročne SSH sesije i obnavlja ih pomoću vašeg SSH ključa kada isteknu.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI sprema ovu adresu i vaš osobni API ključ na vašem računalu.</value>

@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>Bijna verlopen</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>Installeer de CLI globaal, voer de legacy API-sleutel-login uit en plak uw persoonlijke API-sleutel op het verborgen prompt.</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>Installeer de CLI globaal, voer login uit en plak uw persoonlijke API-sleutel bij de verborgen prompt.</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>Laatst gebruikt</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>SSH openbare sleutels beheren</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>Nooit</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>Kopieer uw nieuwe API-sleutel nu. U kunt deze niet meer bekijken!</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>Intrekken</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>Verstuur de persoonlijke API-sleutel in de Authorization: Bearer-header voor elk DMS API-eindpunt.</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>Eenmalig getoond</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>Aanmelden met DMS CLI (legacy API-sleutel)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>Aanmelden met DMS CLI (Aanbevolen)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>Statische persoonlijke API-sleutels zijn voor uw account uitgeschakeld door serverbeleid. Gebruik SSH-publieke sleutels om in te loggen met de DMS CLI, en intrek deze sleutel wanneer u het record niet langer nodig heeft.</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>Sla de sleutel op als een gemaskeerd CI-geheim in plaats van inloggegevens aan de broncodebesturing toe te voegen.</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>Sla dit geheim op in je wachtwoordbeheerder of CI-secretskluis.</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>Deze statische persoonlijke API-sleutel kan niet langer authenticeren omdat persoonlijke API-sleutels voor uw account zijn uitgeschakeld.</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>Totaal aantal aanroepen</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>Gebruik in CI / omgevingsvariabelen</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>Gebruik deze sleutel om DMS CLI- of HTTP API-aanvragen te verifiëren met de huidige rechten van uw account.</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>Gebruik deze sleutel om de DMS CLI, de Lockbox mobiele client of HTTP API-aanvragen te authenticeren met de machtigingen van uw huidige account.</value>

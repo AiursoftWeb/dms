@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. 개인 API 키 생성</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. SSH 공개 키 등록</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. 이 컨트롤러에 로그인</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. 연결 확인</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>SSH 공개 키(또는 YubiKey와 같은 하드웨어 보안 키)를 추가하고 인증하세요. 개인 키는 컴퓨터에 유지됩니다.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>DMS로 돌아가기</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>.NET 10 SDK를 먼저 설치한 후 터미널에서 다음을 실행하세요.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>레거시 정적 API 키 로그인이 필요한 경우? 개인 API 키를 생성하고 --legacy-api-key: 옵션을 사용하세요.</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>API 키 열기</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>SSH 공개 키 열기</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>레거시 API 키 로그인 명령을 실행하고, 숨겨진 프롬프트에서 개인 API 키를 붙여 넣은 후 Enter 키를 누르세요.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>아래 로그인 명령을 실행하세요. 키가 ~/.ssh/id_ed25519에 있지 않은 경우 --identity &lt;path&gt;를 추가하세요.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>로그인 명령을 실행하고, 숨김 프롬프트에 개인 API 키를 붙여넣은 후 Enter 키를 누르세요.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>이 DMS 컨트롤러에 연결하려면 컴퓨터에서 다음 명령을 실행하세요.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>DMS_SERVER 및 DMS_SSH_IDENTITY 환경 변수를 설정하여 저장된 Controller 주소 또는 키 경로를 재정의하세요.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>DMS CLI 설정</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI는 단기 SSH 세션을 로컬에 캐시하고, 만료 시 SSH 키로 갱신합니다.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI는 이 주소와 개인 API 키를 컴퓨터에 저장합니다.</value>

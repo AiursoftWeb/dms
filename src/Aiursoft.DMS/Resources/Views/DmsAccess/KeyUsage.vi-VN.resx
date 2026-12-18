@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>Sắp hết hạn</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>Cài đặt CLI toàn cục, chạy đăng nhập bằng khóa API cũ và dán khóa API cá nhân của bạn tại ô nhập ẩn.</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>Cài đặt CLI toàn cục, chạy lệnh đăng nhập, và dán khóa API cá nhân của bạn tại dòng nhắc ẩn.</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>Lần sử dụng cuối</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Quản lý các khóa công khai SSH</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>Chưa bao giờ</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>Vui lòng sao chép khóa API mới của bạn ngay bây giờ. Bạn sẽ không thể xem lại nó nữa!</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>Thu hồi</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>Gửi khóa API cá nhân trong tiêu đề Authorization: Bearer cho bất kỳ điểm cuối API DMS nào.</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>Chỉ hiển thị một lần</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>Đăng nhập bằng DMS CLI (Khóa API kế thừa)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>Đăng nhập bằng DMS CLI (Được khuyến nghị)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>Các khóa API cá nhân tĩnh đã bị tắt cho tài khoản của bạn theo chính sách máy chủ. Hãy sử dụng khóa công khai SSH để đăng nhập với DMS CLI và thu hồi khóa này khi bạn không còn cần bản ghi nữa.</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>Lưu trữ khóa dưới dạng bí mật CI đã che giấu thay vì cam kết thông tin xác thực vào hệ thống quản lý mã nguồn.</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>Lưu bí mật này trong trình quản lý mật khẩu hoặc kho bí mật CI của bạn.</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>Khóa API cá nhân tĩnh này không còn có thể xác thực được vì các khóa API cá nhân đã bị vô hiệu hóa cho tài khoản của bạn.</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>Tổng số cuộc gọi</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>Sử dụng trong CI / Biến môi trường</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>Sử dụng khóa này để xác thực các yêu cầu DMS CLI hoặc HTTP API với quyền tài khoản hiện tại của bạn.</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>Sử dụng khóa này để xác thực DMS CLI, ứng dụng di động Lockbox, hoặc các yêu cầu HTTP API với các quyền tài khoản hiện tại của bạn.</value>

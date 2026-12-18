@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Creați o cheie API personală</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Înregistrare cheie publică SSH</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Autentificați-vă în acest Controller</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Verifică conexiunea</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Adăugați și verificați cheia publică SSH (sau cheia de securitate hardware, cum ar fi YubiKey). Cheia privată rămâne pe computerul dumneavoastră.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Înapoi la DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Instalează mai întâi .NET 10 SDK, apoi rulează acest lucru în terminalul tău.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Preferi autentificarea cu cheie API statică legacy? Creează o cheie API personală și treci --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Deschide cheile API</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Deschide cheile publice SSH</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Rulează comanda de autentificare cu cheia API legacy, lipește cheia API personală la promptul ascuns și apasă Enter.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Rulați comanda de autentificare de mai jos. Adăugați --identity &lt;path&gt; dacă cheia dvs. nu se află în ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Rulează comanda de autentificare, lipește cheia API personală la promptul ascuns și apasă Enter.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Rulați aceste comenzi pe calculatorul dvs. pentru a vă conecta la acest controler DMS.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Stabiliți variabilele de mediu DMS_SERVER și DMS_SSH_IDENTITY pentru a suprascrie adresa Controller sau calea cheii salvate.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Configurați DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI păstrează în memoria locală sesiuni SSH de scurtă durată și le reînnoiește cu cheia SSH când expiră.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI salvează această adresă și cheia dvs. API personală pe computerul dvs.</value>

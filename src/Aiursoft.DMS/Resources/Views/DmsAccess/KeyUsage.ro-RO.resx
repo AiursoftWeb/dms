@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>Expiră curând</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>Instalați CLI global, rulați autentificarea cu cheia API legacy și lipiți cheia API personală la promptul ascuns.</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>Instalați CLI global, rulați login și lipiți cheia API personală la promptul ascuns.</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>Ultima utilizare</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Gestionează cheile publice SSH</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>Niciodată</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>Vă rugăm să copiați noua cheie API acum. Nu o veți mai putea vedea!</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>Revocă</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>Trimiteți cheia API personală în antetul Authorization: Bearer pentru orice punct de intrare al API-ului DMS.</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>Afișat o singură dată</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>Autentificare cu DMS CLI (cheie API legacy)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>Autentificare cu DMS CLI (Recomandat)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>Cheile API personale statice sunt dezactivate pentru contul dvs. prin politica serverului. Folosiți cheile publice SSH pentru a vă autentifica cu DMS CLI și revocați această cheie când nu mai aveți nevoie de înregistrare.</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>Salvați cheia ca secret CI mascat, în loc să commitați credențialele în controlul surselor.</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>Salvați acest secret în managerul de parole sau în seiful de secrete CI.</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>Această cheie API personală statică nu mai poate autentifica, deoarece cheile API personale sunt dezactivate pentru contul dvs.</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>Număr total de apeluri</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>Utilizare în CI / Variabile de mediu</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>Folosiți această cheie pentru a autentifica cererile DMS CLI sau HTTP API cu permisiunile contului dvs. curent.</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>Folosiți această cheie pentru a autentifica DMS CLI, clientul mobil Lockbox sau cererile HTTP API cu permisiunile contului dvs. curent.</value>

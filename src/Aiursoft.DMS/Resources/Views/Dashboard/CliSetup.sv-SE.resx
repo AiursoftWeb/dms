@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Skapa en personlig API-nyckel</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Registrera en SSH-offentlig nyckel</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Logga in på denna Controller</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Verifier anslutningen</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>Lägg till och verifiera din SSH-nyckel (eller en hårdvarusäkerhetsnyckel, till exempel en YubiKey). Den privata nyckeln förblir på din dator.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>Tillbaka till DMS</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Installera .NET 10 SDK först, kör sedan detta i din terminal.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Behöver du istället inloggning med en äldre statisk API-nyckel? Skapa en personlig API-nyckel och ange --legacy-api-key:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>Öppna API-nycklar</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>Öppna SSH-offentliga nycklar</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Kör inloggningskommandot för den äldre API-nyckeln, klistra in den personliga API-nyckeln vid den dolda inmatningen och tryck på Enter.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Kör inloggningskommandot nedan. Lägg till --identity &lt;path&gt; om din nyckel inte finns i ~/.ssh/id_ed25519.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Kör inloggningskommandot, klistra in den personliga API-nyckeln vid den dolda prompten och tryck på Enter.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Kör dessa kommandon på din dator för att ansluta till denna DMS Controller.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Sätt miljövariablerna DMS_SERVER och DMS_SSH_IDENTITY för att åsidosätta din sparade Controller-adress eller nyckelsökväg.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>Konfigurera DMS CLI</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI:et cachar kortlivade SSH-sessioner lokalt och förnyar dem med din SSH-nyckel när de löper ut.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI:en sparar denna adress och din personliga API-nyckel på din dator.</value>

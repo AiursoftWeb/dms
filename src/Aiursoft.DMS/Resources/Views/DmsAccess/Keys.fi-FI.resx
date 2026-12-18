@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>Viimeksi käytetty</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Hallitse SSH-julkisia avaimia</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>Hallitse henkilökohtaisia todennus-tietoja DMS CLI:lle, Lockbox-puhelinasiakkaalle ja HTTP API:lle.</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>Lajittele API-avaimet</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>Staattiset henkilökohtaiset API-avaimet on poistettu käytöstä tililläsi palvelimen käytännön nojalla. Olemassa olevat avaimet eivät enää todennäytä, eikä uusia avaimia voi luoda. Käytä SSH-julkisia avaimia DMS CLI:n sisäänkirjautumiseen ja peruuta jäljellä olevat avaimet alla.</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>Tila / Vanhentuu</value>

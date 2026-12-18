@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. Kişisel API anahtarı oluşturun</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. Bir SSH genel anahtarı kaydedin</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. Bu Denetleyiciye Giriş Yapın</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. Bağlantıyı doğrulayın</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>SSH genel anahtarınızı (veya YubiKey gibi donanım güvenlik anahtarlarını) ekleyin ve doğrulayın. Özel anahtar bilgisayarınızda kalır.</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>DMS&apos;ye Geri Dön</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>Önce .NET 10 SDK&apos;yi yükleyin, ardından bunu terminalinizde çalıştırın.</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>Bunun yerine eski statik API anahtarı oturum açma yöntemine mi ihtiyacınız var? Kişisel bir API anahtarı oluşturun ve --legacy-api-key: parametresini iletin.</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>API Anahtarlarını Aç</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>SSH genel anahtarlarını aç</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>Eski usul API anahtarı oturum açma komutunu çalıştırın, gizli istemde kişisel API anahtarını yapıştırın ve Enter tuşuna basın.</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>Aşağıdaki oturum açma komutunu çalıştırın. Anahtarınız ~/.ssh/id_ed25519 konumunda değilse --identity &lt;path&gt; ekleyin.</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>Giriş komutunu çalıştırın, gizli istemde kişisel API anahtarını yapıştırın ve Enter tuşuna basın.</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>Bu DMS Denetleyicisine bağlanmak için bu komutları bilgisayarınızda çalıştırın.</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>Kaydedilen Controller adresinizi veya anahtar yolunu geçersiz kılmak için DMS_SERVER ve DMS_SSH_IDENTITY ortam değişkenlerini ayarlayın.</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>DMS CLI&apos;yi kurun</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI, kısa ömürlü SSH oturumlarını yerel olarak önbelleğe alır ve bunlar sona erdiğinde SSH anahtarınızla yeniler.</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI, bu adresi ve kişisel API anahtarınızı bilgisayarınızda saklar.</value>

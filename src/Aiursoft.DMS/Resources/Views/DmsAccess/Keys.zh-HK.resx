@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>最後使用</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>管理 SSH 公鑰</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>管理 DMS CLI、Lockbox 流動用戶端及 HTTP API 嘅個人憑證。</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>排序 API 金鑰</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>根據伺服器政策，您的帳戶已停用靜態個人 API 金鑰。現有金鑰已無法進行身份驗證，亦無法建立新金鑰。請使用 SSH 公鑰登入 DMS CLI，並撤銷下方剩餘的金鑰。</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>狀態 / 過期</value>

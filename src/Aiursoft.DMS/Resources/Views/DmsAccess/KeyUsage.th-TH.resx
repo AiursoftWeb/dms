@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>ใกล้หมดอายุ</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>ติดตั้ง CLI แบบทั่วโลก รันการเข้าสู่ระบบด้วย API key แบบ legacy และวาง API key ส่วนตัวของคุณที่ช่องป้อนข้อมูลแบบซ่อน</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>ติดตั้ง CLI แบบทั้งระบบ รันคำสั่ง login และวางคีย์ API ส่วนตัวของคุณเมื่อถึงจุดที่ระบบถามแบบซ่อนข้อความ</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>ใช้งานล่าสุด</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>จัดการคีย์สาธารณะ SSH</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>ไม่เคย</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>โปรดคัดลอก API key ใหม่ของคุณตอนนี้ คุณจะไม่สามารถเห็นมันได้อีก!</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>เพิกถอน</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>ส่งคีย์ API ส่วนตัวในหัว Authorization: Bearer สำหรับจุดปลายทาง API ของ DMS ใดๆ</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>แสดงเพียงครั้งเดียว</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>เข้าสู่ระบบด้วย DMS CLI (Legacy API Key)</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>เข้าสู่ระบบด้วย DMS CLI (แนะนำ)</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>คีย์ API ส่วนตัวแบบคงที่ (Static) ถูกปิดใช้งานสำหรับบัญชีของคุณตามนโยบายของเซิร์ฟเวอร์ กรุณาใช้คีย์สาธารณะ SSH ในการเข้าสู่ระบบผ่าน DMS CLI และเพิกถอนคีย์นี้เมื่อคุณไม่ต้องการบันทึกนี้ anymore</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>จัดเก็บคีย์เป็นความลับ CI แบบปิดบัง แทนที่จะคอมมิตข้อมูลรับรองเข้าสู่ระบบควบคุมเวอร์ชัน</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>เก็บคีย์ลับนี้ไว้ในตัวจัดการรหัสผ่านหรือคลังข้อมูลลับของ CI</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>คีย์ API ส่วนตัวแบบสถิตินี้ไม่สามารถยืนยันตัวตนได้อีกต่อไป เนื่องจากคีย์ API ส่วนตัวถูกปิดใช้งานสำหรับบัญชีของคุณ</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>จำนวนการเรียกใช้ทั้งหมด</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>ใช้ใน CI / ตัวแปรสภาพแวดล้อม</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>ใช้คีย์นี้เพื่อตรวจสอบสิทธิ์สำหรับคำขอ DMS CLI หรือ HTTP API ด้วยสิทธิ์บัญชีปัจจุบันของคุณ</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>ใช้คีย์นี้เพื่อตรวจสอบสิทธิ์สำหรับ DMS CLI, ไคลเอนต์มือถือ Lockbox หรือคำขอ HTTP API ด้วยสิทธิ์บัญชีปัจจุบันของคุณ</value>

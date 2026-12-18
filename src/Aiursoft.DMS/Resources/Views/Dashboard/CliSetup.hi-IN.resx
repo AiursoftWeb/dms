@@ -24,11 +24,17 @@
   <data name="2. Create a personal API key" xml:space="preserve">
     <value>2. एक व्यक्तिगत API कुंजी बनाएं</value>
   </data>
+  <data name="2. Register an SSH public key" xml:space="preserve">
+    <value>2. SSH सार्वजनिक कुंजी पंजीकृत करें</value>
+  </data>
   <data name="3. Sign in to this Controller" xml:space="preserve">
     <value>3. इस कंट्रोलर में साइन इन करें</value>
   </data>
   <data name="4. Verify the connection" xml:space="preserve">
     <value>4. कनेक्शन की सत्यापित करें</value>
+  </data>
+  <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
+    <value>अपना SSH पब्लिक की (या YubiKey जैसे हार्डवेयर सिक्योरिटी की) जोड़ें और सत्यापित करें। प्राइवेट की आपके कंप्यूटर पर ही रहती है।</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>DMS पर वापस जाएँ</value>
@@ -51,8 +57,20 @@
   <data name="Install the .NET 10 SDK first, then run this in your terminal." xml:space="preserve">
     <value>पहले .NET 10 SDK इंस्टॉल करें, फिर इसे अपने टर्मिनल में चलाएँ।</value>
   </data>
+  <data name="Need legacy static API key login instead? Create a personal API key and pass --legacy-api-key:" xml:space="preserve">
+    <value>क्या आपको पुरानी स्टैटिक API कुंजी लॉगिन चाहिए? एक व्यक्तिगत API कुंजी बनाएं और --legacy-api-key: पारित करें:</value>
+  </data>
   <data name="Open API Keys" xml:space="preserve">
     <value>API कुंजियाँ खोलें</value>
+  </data>
+  <data name="Open SSH public keys" xml:space="preserve">
+    <value>SSH सार्वजनिक कुंजियाँ खोलें</value>
+  </data>
+  <data name="Run the legacy API key login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
+    <value>लीगसी API कुंजी लॉगिन कमांड चलाएं, छिपे हुए प्रॉम्प्ट पर व्यक्तिगत API कुंजी चिपकाएं, और Enter दबाएं।</value>
+  </data>
+  <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
+    <value>नीचे दिए गए लॉगिन कमांड को चलाएं। यदि आपकी की ~/.ssh/id_ed25519 पर नहीं है, तो --identity &lt;path&gt; जोड़ें।</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>लॉगिन कमांड चलाएँ, छिपे हुए प्रॉम्प्ट पर व्यक्तिगत API कुंजी चिपकाएँ, और Enter दबाएँ।</value>
@@ -60,8 +78,14 @@
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
     <value>इस DMS कंट्रोलर से कनेक्ट करने के लिए अपने कंप्यूटर पर ये कमांड चलाएं।</value>
   </data>
+  <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
+    <value>अपनी सहेजे गए Controller पता या कुंजी पथ को ओवरराइड करने के लिए DMS_SERVER और DMS_SSH_IDENTITY परिवेश चर सेट करें।</value>
+  </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>DMS CLI सेटअप करें</value>
+  </data>
+  <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
+    <value>CLI स्थानीय रूप से अल्पकालिक SSH सत्रों को कैश करता है और जब वे समाप्त होते हैं, तो आपके SSH कुंजी के साथ उन्हें नवीनीकृत करता है।</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
     <value>CLI इस पता और आपकी व्यक्तिगत API कुंजी आपके कंप्यूटर पर सहेजता है।</value>

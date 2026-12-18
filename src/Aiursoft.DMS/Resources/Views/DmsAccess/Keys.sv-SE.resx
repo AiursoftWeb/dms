@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>Senast använd</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Hantera SSH-offentliga nycklar</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>Hantera personliga inloggningsuppgifter för DMS CLI, Lockbox-mobilklienten och HTTP API:et.</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>Sortera API-nycklar</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>Statiska personliga API-nycklar är inaktiverade för ditt konto enligt serverns policy. Befintliga nycklar kan inte längre autentisera, och nya nycklar kan inte skapas. Använd SSH-offentliga nycklar för att logga in med DMS CLI, och återskapa eventuella återstående nycklar nedan.</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>Status / Utgår</value>

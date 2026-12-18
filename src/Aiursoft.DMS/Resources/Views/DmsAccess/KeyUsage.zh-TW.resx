@@ -51,6 +51,9 @@
   <data name="Expiring Soon" xml:space="preserve">
     <value>即將到期</value>
   </data>
+  <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
+    <value>全域安裝 CLI，執行傳統 API 金鑰登入，並在最終提示輸入個人 API 金鑰。</value>
+  </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
     <value>全域安裝 CLI，執行登入，並在下方的隱藏提示中貼上您的個人 API 金鑰。</value>
   </data>
@@ -60,11 +63,17 @@
   <data name="Last Used" xml:space="preserve">
     <value>最後使用</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>管理 SSH 公鑰</value>
+  </data>
   <data name="Never" xml:space="preserve">
     <value>從未</value>
   </data>
   <data name="Please copy your new API key now. You won&apos;t be able to see it again!" xml:space="preserve">
     <value>請立即複製您的新 API 金鑰。之後將無法再次查看！</value>
+  </data>
+  <data name="Revoke" xml:space="preserve">
+    <value>撤銷</value>
   </data>
   <data name="Send the personal API key in the Authorization: Bearer header for any DMS API endpoint." xml:space="preserve">
     <value>在呼叫任何 DMS API 端點時，請在 Authorization: Bearer 標頭中傳送個人 API 金鑰。</value>
@@ -72,8 +81,14 @@
   <data name="Shown Once" xml:space="preserve">
     <value>僅顯示一次</value>
   </data>
+  <data name="Sign in with DMS CLI (Legacy API Key)" xml:space="preserve">
+    <value>使用 DMS CLI 登入（舊版 API 金鑰）</value>
+  </data>
   <data name="Sign in with DMS CLI (Recommended)" xml:space="preserve">
     <value>使用 DMS CLI 登入（建議）</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
+    <value>您的帳戶已依伺服器政策停用靜態個人 API 金鑰。請使用 SSH 公鑰登入 DMS CLI，並在不再需要此記錄時撤銷此金鑰。</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>請將金鑰儲存為遮蔽的 CI 密鑰，而非將憑證提交至版本控制系統。</value>
@@ -81,11 +96,17 @@
   <data name="Store this secret in your password manager or CI secrets vault." xml:space="preserve">
     <value>請將此金鑰儲存在您的密碼管理器或 CI 祕密儲存庫中。</value>
   </data>
+  <data name="This static personal API key can no longer authenticate because personal API keys are disabled for your account." xml:space="preserve">
+    <value>此靜態個人 API 金鑰已無法進行驗證，因為您的帳戶已停用個人 API 金鑰。</value>
+  </data>
   <data name="Total Calls" xml:space="preserve">
     <value>總呼叫次數</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
     <value>在 CI / 環境變數中使用</value>
+  </data>
+  <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
+    <value>使用此金鑰，以您目前帳號的權限對 DMS CLI 或 HTTP API 請求進行身分驗證。</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI, Lockbox mobile client, or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>使用此金鑰，以您目前的帳戶權限對 DMS CLI、Lockbox 行動裝置用戶端或 HTTP API 請求進行身份驗證。</value>

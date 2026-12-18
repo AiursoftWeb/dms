@@ -102,6 +102,9 @@
   <data name="Last Used" xml:space="preserve">
     <value>Ultima utilizare</value>
   </data>
+  <data name="Manage SSH public keys" xml:space="preserve">
+    <value>Gestiona cheile publice SSH</value>
+  </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
     <value>Gestiona credențialele personale pentru DMS CLI, clientul mobil Lockbox și API-ul HTTP.</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Sort API keys" xml:space="preserve">
     <value>Sortare chei API</value>
+  </data>
+  <data name="Static personal API keys are disabled for your account by server policy. Existing keys can no longer authenticate, and new keys cannot be created. Use SSH public keys to sign in with the DMS CLI, and revoke any remaining keys below." xml:space="preserve">
+    <value>Cheile API personale statice sunt dezactivate pentru contul dvs. prin politica serverului. Cheile existente nu mai pot autentifica, iar cheile noi nu pot fi create. Folosiți cheile publice SSH pentru a vă autentifica cu DMS CLI și revocați orice chei rămase mai jos.</value>
   </data>
   <data name="Status / Expires" xml:space="preserve">
     <value>Stare / Expirare</value>
