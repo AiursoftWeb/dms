@@ -1127,6 +1127,7 @@ await db.SaveChangesAsync();
         var receipt = Newtonsoft.Json.Linq.JObject.Parse(cli.StdOut)["Data"]!.ToObject<LockboxReceipt>()!;
         Assert.AreEqual(box.Id, receipt.LockboxId.Value);
         Assert.IsNull(receipt.WorkflowId);
+        Assert.AreEqual(new LockboxId(box.Id).ApprovalUrl(Http.BaseAddress!.ToString()), receipt.ApprovalUrl);
 
         Guid id;
         using (var scope = Server.Services.CreateScope())

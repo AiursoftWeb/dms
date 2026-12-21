@@ -84,7 +84,10 @@ public static class AgentCommandApp
             var result = (await new EnrollmentClient(http, controller, context.GetValue(_key)!).SubmitAsync(new EnrollmentInput(config.EnrollmentId,
                 config.InstallationId, config.MachineName, config.ReceiptKey, config.AgentKey))).Data!;
             if (result.MachineId != null) { config = config with { MachineId = result.MachineId, ReceiptKey = "" }; config.Save(state); }
-            context.InvocationConfiguration.Output.WriteLine($"Enrollment {result.Id}: {result.State}\nLockbox: {result.LockboxId}\nWorkflow: {result.WorkflowId}\nInstallation: {result.InstallationId}");
+            var approvalLine = result.WorkflowId == null
+                ? $"\nApproval URL: {result.LockboxId.ApprovalUrl(controller)}"
+                : string.Empty;
+            context.InvocationConfiguration.Output.WriteLine($"Enrollment {result.Id}: {result.State}\nLockbox: {result.LockboxId}{approvalLine}\nWorkflow: {result.WorkflowId}\nInstallation: {result.InstallationId}");
         }
     }
 }

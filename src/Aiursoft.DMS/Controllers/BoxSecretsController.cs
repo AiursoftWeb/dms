@@ -28,7 +28,7 @@ public sealed class BoxSecretsController(
         try
         {
             var box = await workflows.SubmitBoxSecretAsync(Actor, input);
-            return Ok(new DmsResponse { Code = Code.ResultShown, Message = "Box secret update requested.", Data = new LockboxReceipt(box.Id, box.WorkflowId) });
+            return Ok(new DmsResponse { Code = Code.ResultShown, Message = "Box secret update requested.", Data = DmsApiController.CreateReceipt(Request, box) });
         }
         catch (DmsException exception)
         {

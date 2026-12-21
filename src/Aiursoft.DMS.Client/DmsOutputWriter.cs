@@ -10,12 +10,15 @@ public enum OutputFormat { Table, Json, Csv, Log }
 
 public static class DmsOutputWriter
 {
-    public static void Write(TextWriter output, DmsResponse response, OutputFormat format, bool callstack, bool color, int width = 120, bool catalog = false, bool audit = false, bool lockboxStatus = false, bool verbose = true, bool lockboxDetails = false, bool history = false, bool lockboxHistory = false)
+    public static void Write(TextWriter output, DmsResponse response, OutputFormat format, bool callstack, bool color, int width = 120, bool catalog = false, bool audit = false, bool lockboxStatus = false, bool verbose = true, bool lockboxDetails = false, bool history = false, bool lockboxHistory = false, string? controllerEndpoint = null)
     {
         if ((lockboxDetails || lockboxStatus) && response.Data is JObject lockbox)
             RemoveRetiredLockboxField(lockbox);
+        var pendingApprovalUrl = TryGetPendingApprovalUrl(response.Data, lockboxStatus, controllerEndpoint);
         if (format == OutputFormat.Json)
         {
+            if (pendingApprovalUrl != null && !lockboxStatus)
+                EnsureApprovalUrlOnReceipt(response, pendingApprovalUrl);
             output.WriteLine(JsonConvert.SerializeObject(response, Formatting.Indented));
             return;
         }
@@ -56,6 +59,12 @@ public static class DmsOutputWriter
         }
         if (format == OutputFormat.Csv)
         {
+            if (pendingApprovalUrl != null && !lockboxStatus && data is JObject receiptObj && receiptObj["ApprovalUrl"] == null)
+            {
+                receiptObj = (JObject)receiptObj.DeepClone();
+                receiptObj["ApprovalUrl"] = pendingApprovalUrl;
+                data = receiptObj;
+            }
             if (catalog && data is JObject details && details["Definitions"] is JArray definitions)
                 data = new JArray(definitions.OfType<JObject>().Select(item => new JObject(
                     new JProperty("CanApproveOwnRequests", details["CanApproveOwnRequests"]?.DeepClone()),
@@ -67,10 +76,18 @@ public static class DmsOutputWriter
             WriteCsv(output, data);
         }
         else if (lockboxStatus && data is JObject summary)
-            WriteLockboxStatus(output, summary, width);
+            WriteLockboxStatus(output, summary, width, pendingApprovalUrl);
         else if (callstack && data is JArray nodes)
             foreach (var line in WorkflowTreeRenderer.Render(nodes, color)) output.WriteLine(line);
-        else WriteHuman(output, data, width, color, true, verbose);
+        else
+        {
+            var displayData = pendingApprovalUrl != null && data is JObject receiptData && receiptData["ApprovalUrl"] != null
+                ? WithoutProperty(receiptData, "ApprovalUrl")
+                : data;
+            WriteHuman(output, displayData, width, color, true, verbose);
+            if (pendingApprovalUrl != null)
+                WriteApprovalLink(output, pendingApprovalUrl);
+        }
     }
 
     private static void WriteHistory(TextWriter output, JObject page, JArray events, OutputFormat format, bool color, int width, bool lockboxHistory)
@@ -618,7 +635,7 @@ public static class DmsOutputWriter
         error.WriteLine($"  dms workflow status {workflowId}");
     }
 
-    private static void WriteLockboxStatus(TextWriter output, JObject summary, int width)
+    private static void WriteLockboxStatus(TextWriter output, JObject summary, int width, string? pendingApprovalUrl = null)
     {
         var decision = (DecisionState)summary["Decision"]!.Value<int>();
         var approvers = summary["EligibleApprovers"]?.Values<string>().ToArray() ?? [];
@@ -705,6 +722,84 @@ public static class DmsOutputWriter
             output.WriteLine("Equivalent DMS command");
             output.WriteLine(command);
         }
+
+        if (pendingApprovalUrl != null)
+            WriteApprovalLink(output, pendingApprovalUrl);
+    }
+
+    private static void WriteApprovalLink(TextWriter output, string approvalUrl)
+    {
+        output.WriteLine();
+        output.WriteLine("Approval required. Share this link with an approver:");
+        output.WriteLine($"  {approvalUrl}");
+    }
+
+    private static JObject WithoutProperty(JObject source, string propertyName)
+    {
+        var copy = (JObject)source.DeepClone();
+        copy.Remove(propertyName);
+        return copy;
+    }
+
+    private static string? SanitizeApprovalUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || url.Any(char.IsControl))
+            return null;
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
+            ? url
+            : null;
+    }
+
+    private static string? TryGetPendingApprovalUrl(object? data, bool lockboxStatus, string? controllerEndpoint)
+    {
+        if (data is LockboxReceipt receipt)
+        {
+            if (receipt.WorkflowId != null) return null;
+            return SanitizeApprovalUrl(receipt.ApprovalUrl)
+                ?? (string.IsNullOrWhiteSpace(controllerEndpoint) ? null : SanitizeApprovalUrl(receipt.LockboxId.ApprovalUrl(controllerEndpoint)));
+        }
+
+        if (data is LockboxStatus status)
+        {
+            if (status.Decision != DecisionState.Pending || string.IsNullOrWhiteSpace(controllerEndpoint))
+                return null;
+            return SanitizeApprovalUrl(status.LockboxId.ApprovalUrl(controllerEndpoint));
+        }
+
+        if (data is not JObject obj)
+            return null;
+
+        if (lockboxStatus)
+        {
+            if (obj["Decision"]?.Type != JTokenType.Integer || obj["Decision"]!.Value<int>() != (int)DecisionState.Pending)
+                return null;
+            return !string.IsNullOrWhiteSpace(controllerEndpoint) &&
+                   LockboxId.TryParse(obj["LockboxId"]?.Value<string>(), out var statusId)
+                ? SanitizeApprovalUrl(statusId.ApprovalUrl(controllerEndpoint))
+                : null;
+        }
+
+        if (obj["Decision"] != null || obj["LockboxId"]?.Type != JTokenType.String)
+            return null;
+        var workflowId = obj["WorkflowId"];
+        if (workflowId != null && workflowId.Type != JTokenType.Null)
+            return null;
+
+        if (SanitizeApprovalUrl(obj["ApprovalUrl"]?.Value<string>()) is { } serverUrl)
+            return serverUrl;
+
+        return !string.IsNullOrWhiteSpace(controllerEndpoint) &&
+               LockboxId.TryParse(obj["LockboxId"]!.Value<string>(), out var receiptId)
+            ? SanitizeApprovalUrl(receiptId.ApprovalUrl(controllerEndpoint))
+            : null;
+    }
+
+    private static void EnsureApprovalUrlOnReceipt(DmsResponse response, string approvalUrl)
+    {
+        if (response.Data is LockboxReceipt receipt && receipt.ApprovalUrl == null)
+            response.Data = receipt with { ApprovalUrl = approvalUrl };
+        else if (response.Data is JObject obj && obj["ApprovalUrl"] == null)
+            obj["ApprovalUrl"] = approvalUrl;
     }
 
     internal static string TerminalText(string? text) => text == null ? "-" :
