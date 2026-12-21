@@ -1004,7 +1004,8 @@ public static partial class DmsCommandApp
                 DmsOutputWriter.Write(output, response, format, Callstack, color, width,
                     catalog: Catalog, audit: Audit, lockboxStatus: LockboxStatus, verbose: verbose,
                     history: History, lockboxHistory: LockboxHistory,
-                    lockboxDetails: action is "lockboxes" or "get" or "approve" or "deny" or "withdraw");
+                    lockboxDetails: action is "lockboxes" or "get" or "approve" or "deny" or "withdraw",
+                    controllerEndpoint: ControllerEndpoint);
                 if (format == OutputFormat.Table && response.Data is JObject data)
                     WriteResultNextStep(output, data);
                 if (action == "trace" && format is OutputFormat.Log or OutputFormat.Table &&
@@ -1050,8 +1051,11 @@ public static partial class DmsCommandApp
         {
             var receipt = (response.Data as JObject)?.ToObject<LockboxReceipt>()
                 ?? throw new ArgumentException("The Controller returned no Lockbox receipt.");
+            var approvalUrl = receipt.ApprovalUrl ?? (ControllerEndpoint != null ? receipt.LockboxId.ApprovalUrl(ControllerEndpoint) : null);
             var workflowId = receipt.WorkflowId ?? throw new ArgumentException(
-                $"Lockbox {receipt.LockboxId} has no approved execution. Check its status before submitting a new request.");
+                approvalUrl != null
+                    ? $"Lockbox {receipt.LockboxId} requires approval before execution. Share this link with an approver: {approvalUrl}"
+                    : $"Lockbox {receipt.LockboxId} has no approved execution. Check its status before submitting a new request.");
             try
             {
                 if (ClickHouseWorkflows.IsClickHouse(action))

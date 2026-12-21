@@ -13,6 +13,7 @@ namespace Aiursoft.DMS.Contracts;
 public readonly record struct LockboxId(Guid Value)
 {
     public override string ToString() => $"lb/{Value:D}";
+    public string ApprovalUrl(string controllerEndpoint) => $"{controllerEndpoint.TrimEnd('/')}/Dms/Lockbox/{Value:D}";
     public static implicit operator LockboxId(Guid value) => new(value);
     public static LockboxId Parse(string value) => TryParse(value, out var id) ? id
         : throw new FormatException("Expected a Lockbox ID in the form lb/<UUID>.");
@@ -54,7 +55,12 @@ public sealed record LockboxContext(
     DateTime TriggeredAt);
 
 [SuppressMessage("ReSharper", "NotAccessedPositionalProperty.Global", Justification = "Public JSON response properties are consumed by API and SDK clients.")]
-public sealed record LockboxReceipt(LockboxId LockboxId, Guid? WorkflowId);
+public sealed record LockboxReceipt(LockboxId LockboxId, Guid? WorkflowId)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public string? ApprovalUrl { get; init; }
+}
 public sealed record OpenWorkflowResult(Guid WorkflowId, RunState State, string? Result);
 [SuppressMessage("ReSharper", "NotAccessedPositionalProperty.Global", Justification = "Public JSON response properties are consumed by API and SDK clients.")]
 public sealed record LockboxDetails(

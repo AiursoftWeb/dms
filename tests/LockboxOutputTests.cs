@@ -167,4 +167,83 @@ public class LockboxOutputTests
         Assert.AreEqual(0, result.ProgramReturn, result.StdErr);
         Assert.IsFalse(result.StdOut.Contains("--verbose", StringComparison.Ordinal));
     }
+
+    [TestMethod]
+    public void PendingReceiptTableOutputsUnwrappedApprovalUrl()
+    {
+        var id = LockboxId.Parse("lb/c522a0a4-e6d7-4379-8dda-9c50999efda3");
+        const string endpoint = "https://dms.aiursoft.com";
+        const string expectedUrl = "https://dms.aiursoft.com/Dms/Lockbox/c522a0a4-e6d7-4379-8dda-9c50999efda3";
+
+        // Both server-provided ApprovalUrl and client-endpoint fallback must produce an unwrapped link even at narrow width.
+        var serverReceipt = JObject.FromObject(new LockboxReceipt(id, null) { ApprovalUrl = expectedUrl });
+        var legacyReceipt = JObject.FromObject(new LockboxReceipt(id, null));
+        foreach (var (data, ep) in new[] { (serverReceipt, (string?)null), (legacyReceipt, endpoint) })
+        {
+            using var output = new StringWriter();
+            DmsOutputWriter.Write(output, new DmsResponse { Data = data }, OutputFormat.Table,
+                callstack: false, color: false, width: 60, controllerEndpoint: ep);
+            var text = output.ToString();
+            StringAssert.Contains(text, "Approval required. Share this link with an approver:");
+            Assert.IsTrue(text.Split('\n', StringSplitOptions.TrimEntries).Contains(expectedUrl),
+                $"Expected unwrapped URL line '{expectedUrl}' in:\n{text}");
+        }
+    }
+
+    [TestMethod]
+    public void PendingReceiptJsonAndCsvIncludeApprovalUrl()
+    {
+        var id = LockboxId.Parse("lb/c522a0a4-e6d7-4379-8dda-9c50999efda3");
+        const string endpoint = "https://dms.aiursoft.com";
+        const string expectedUrl = "https://dms.aiursoft.com/Dms/Lockbox/c522a0a4-e6d7-4379-8dda-9c50999efda3";
+
+        using var jsonOutput = new StringWriter();
+        DmsOutputWriter.Write(jsonOutput, new DmsResponse { Message = "Request completed.", Data = JObject.FromObject(new LockboxReceipt(id, null)) },
+            OutputFormat.Json, callstack: false, color: false, controllerEndpoint: endpoint);
+        var parsed = JObject.Parse(jsonOutput.ToString());
+        Assert.AreEqual(expectedUrl, parsed["Data"]?["ApprovalUrl"]?.Value<string>());
+
+        using var csvOutput = new StringWriter();
+        DmsOutputWriter.Write(csvOutput, new DmsResponse { Message = "Request completed.", Data = JObject.FromObject(new LockboxReceipt(id, null)) },
+            OutputFormat.Csv, callstack: false, color: false, controllerEndpoint: endpoint);
+        StringAssert.Contains(csvOutput.ToString(), "ApprovalUrl");
+        StringAssert.Contains(csvOutput.ToString(), expectedUrl);
+    }
+
+    [TestMethod]
+    public void ApprovedReceiptOmitsApprovalUrl()
+    {
+        var receipt = new LockboxReceipt(LockboxId.Parse("lb/c522a0a4-e6d7-4379-8dda-9c50999efda3"), Guid.NewGuid());
+        foreach (var format in new[] { OutputFormat.Table, OutputFormat.Json, OutputFormat.Csv })
+        {
+            using var output = new StringWriter();
+            DmsOutputWriter.Write(output, new DmsResponse { Message = "Request completed.", Data = JObject.FromObject(receipt) }, format,
+                callstack: false, color: false, controllerEndpoint: "https://dms.aiursoft.com");
+            Assert.DoesNotContain("ApprovalUrl", output.ToString());
+            Assert.DoesNotContain("/Dms/Lockbox/", output.ToString());
+        }
+    }
+
+    [TestMethod]
+    public void PendingStatusOutputsApprovalUrlAndApprovedStatusOmitsIt()
+    {
+        var box = SampleLockbox();
+        const string endpoint = "https://dms.aiursoft.com";
+        var expectedUrl = box.LockboxId.ApprovalUrl(endpoint);
+
+        var pending = new LockboxStatus(box.LockboxId, "Requester", box.CreatedAt,
+            DecisionState.Pending, null, null, false, [], null, box.ExpiresAt) { Details = box };
+        using var pendingOutput = new StringWriter();
+        DmsOutputWriter.Write(pendingOutput, new DmsResponse { Data = pending }, OutputFormat.Table,
+            callstack: false, color: false, width: 60, lockboxStatus: true, controllerEndpoint: endpoint);
+        Assert.IsTrue(pendingOutput.ToString().Split('\n', StringSplitOptions.TrimEntries).Contains(expectedUrl),
+            $"Expected unwrapped URL line '{expectedUrl}' in:\n{pendingOutput}");
+
+        var approved = new LockboxStatus(box.LockboxId, "Requester", box.CreatedAt,
+            DecisionState.Approved, box.DecidedAt, "Reviewer", false, [], box.WorkflowId, box.ExpiresAt) { Details = box };
+        using var approvedOutput = new StringWriter();
+        DmsOutputWriter.Write(approvedOutput, new DmsResponse { Data = approved }, OutputFormat.Table,
+            callstack: false, color: false, width: 60, lockboxStatus: true, controllerEndpoint: endpoint);
+        Assert.DoesNotContain(expectedUrl, approvedOutput.ToString());
+    }
 }

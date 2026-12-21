@@ -46,6 +46,7 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
     protected virtual bool History => false;
     protected virtual bool LockboxHistory => false;
     protected virtual bool LockboxStatus => false;
+    protected string? ControllerEndpoint { get; private set; }
     protected abstract IEnumerable<Option> GetActionOptions();
     protected abstract Task<DmsResponse> RequestAsync(DmsApiClient client, ParseResult context);
 
@@ -123,6 +124,7 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
                 ? "Output format must be table, json, csv, or log."
                 : "Output format must be table, json, or csv.");
         using var provider = CreateProvider();
+        ControllerEndpoint = credentials.Endpoint;
         var client = new DmsApiClient(provider.GetRequiredService<AiurProtocolClient>(), credentials.Endpoint, credentials.ApiKey);
         var response = await RequestAsync(client, context);
         WriteResponse(context, response, format, !Console.IsOutputRedirected,
@@ -131,7 +133,8 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
 
     protected virtual void WriteResponse(ParseResult context, DmsResponse response, OutputFormat format, bool color, int width) =>
         DmsOutputWriter.Write(context.InvocationConfiguration.Output, response, format, Callstack, color, width,
-            catalog: Catalog, audit: Audit, history: History, lockboxHistory: LockboxHistory, lockboxStatus: LockboxStatus);
+            catalog: Catalog, audit: Audit, history: History, lockboxHistory: LockboxHistory, lockboxStatus: LockboxStatus,
+            controllerEndpoint: ControllerEndpoint);
 
     internal static ServiceProvider CreateProvider()
     {

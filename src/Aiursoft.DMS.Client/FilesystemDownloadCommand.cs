@@ -61,7 +61,12 @@ internal sealed class FilesystemDownloadCommand(bool asRoot = false) : DmsComman
             var lockbox = (lockboxResp.Data as JObject)?.ToObject<LockboxDetails>()
                 ?? throw new ArgumentException($"Lockbox {lbId} not found.");
             if (lockbox.WorkflowId == null)
-                throw new InvalidOperationException($"Lockbox {lbId} has not been approved yet. Decision state: {lockbox.Decision}.");
+            {
+                var approvalHint = ControllerEndpoint != null
+                    ? $" Share this link with an approver: {lbId.ApprovalUrl(ControllerEndpoint)}"
+                    : string.Empty;
+                throw new InvalidOperationException($"Lockbox {lbId} has not been approved yet. Decision state: {lockbox.Decision}.{approvalHint}");
+            }
             workflowId = lockbox.WorkflowId.Value;
         }
         else

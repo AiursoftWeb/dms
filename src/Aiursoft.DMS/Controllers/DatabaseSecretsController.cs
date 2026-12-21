@@ -30,7 +30,7 @@ public sealed class DatabaseSecretsController(WorkflowService workflows) : Contr
             {
                 Code = Code.ResultShown,
                 Message = "Database upsert requested.",
-                Data = new LockboxReceipt(box.Id, box.WorkflowId)
+                Data = DmsApiController.CreateReceipt(Request, box)
             });
         }
         catch (DmsException exception)

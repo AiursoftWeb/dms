@@ -906,10 +906,11 @@ public class DmsRolePermissionTests : TestBase
             return JObject.Parse(result.StdOut)["Data"]!;
         }
         var receipt = await Cli("machine", "agent", "status", "--machine-id", setup.First.ToString(), "--reason", "Independent approval fixture");
-        Assert.HasCount(2, (JObject)receipt);
+        Assert.HasCount(3, (JObject)receipt);
         var id = receipt["LockboxId"]!.Value<string>()!;
         StringAssert.StartsWith(id, "lb/"); Assert.AreEqual(JTokenType.Null, receipt["WorkflowId"]!.Type);
         var parsed = LockboxId.Parse(id);
+        Assert.AreEqual(parsed.ApprovalUrl(Http.BaseAddress!.ToString()), receipt["ApprovalUrl"]!.Value<string>());
         var detail = await Cli("lockbox", "get", "--id", id);
         Assert.AreEqual(id, detail["LockboxId"]!.Value<string>());
         var page = await Cli("lockbox", "list", "--decision", "Pending");
@@ -1072,8 +1073,13 @@ public class DmsRolePermissionTests : TestBase
         if (!automatic) Assert.IsNull(box.WorkflowId);
         StringAssert.Contains(cli.StdOut, new LockboxId(box.Id).ToString());
         Assert.AreEqual(automatic, await db.WorkflowRuns.AnyAsync(r => r.LockboxId == box.Id));
-        if (format == "json") Assert.HasCount(2, (JObject)JObject.Parse(cli.StdOut)["Data"]!);
-        if (format == "csv") Assert.AreEqual("LockboxId,WorkflowId", cli.StdOut.Split('\n')[0].Trim());
+        if (format == "json")
+        {
+            var data = (JObject)JObject.Parse(cli.StdOut)["Data"]!;
+            Assert.HasCount(automatic ? 2 : 3, data);
+            if (!automatic) Assert.AreEqual(new LockboxId(box.Id).ApprovalUrl(Http.BaseAddress!.ToString()), data["ApprovalUrl"]!.Value<string>());
+        }
+        if (format == "csv") Assert.AreEqual(automatic ? "LockboxId,WorkflowId" : "ApprovalUrl,LockboxId,WorkflowId", cli.StdOut.Split('\n')[0].Trim());
         Assert.DoesNotContain("Branch", cli.StdOut);
         Assert.DoesNotContain("Origin", cli.StdOut);
         Assert.DoesNotContain("Result", cli.StdOut);
@@ -1112,9 +1118,11 @@ public class DmsRolePermissionTests : TestBase
         Assert.AreEqual(risk, box.Risk);
         Assert.AreEqual(DecisionState.Pending, box.Decision);
         Assert.IsNull(box.WorkflowId);
-        Assert.HasCount(2, (JObject)JObject.Parse(cli.StdOut)["Data"]!);
-        Assert.AreEqual(JTokenType.Null, JObject.Parse(cli.StdOut)["Data"]!["WorkflowId"]!.Type);
-        Assert.AreEqual(new LockboxId(box.Id).ToString(), JObject.Parse(cli.StdOut)["Data"]!["LockboxId"]!.ToString());
+        var data = (JObject)JObject.Parse(cli.StdOut)["Data"]!;
+        Assert.HasCount(3, data);
+        Assert.AreEqual(JTokenType.Null, data["WorkflowId"]!.Type);
+        Assert.AreEqual(new LockboxId(box.Id).ToString(), data["LockboxId"]!.ToString());
+        Assert.AreEqual(new LockboxId(box.Id).ApprovalUrl(Http.BaseAddress!.ToString()), data["ApprovalUrl"]!.Value<string>());
         var request = System.Text.Json.JsonSerializer.Deserialize<OperationRequest>(box.Parameters)!;
         CollectionAssert.AreEqual(new[] { setup.First }, request.MachineIds);
         if (operation == "du") Assert.AreEqual(new DirectoryUsageInput("/swarm-vol", 2), MachineWorkflows.DirectoryUsage.ReadInput(request.Input));

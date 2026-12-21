@@ -66,12 +66,19 @@ public class DmsApiController(WorkflowService workflows, AccessService access, T
     [HttpPost("access/machines/{id:guid}/key"), Authorize(Policy = "CanManageDmsAccess")]
     public Task<IActionResult> IssueAgentKey(Guid id) => Handle(async () => await management.AgentKeyAsync(Actor, id));
 
+    internal static LockboxReceipt CreateReceipt(HttpRequest request, LockboxRequest box) => new(box.Id, box.WorkflowId)
+    {
+        ApprovalUrl = box.WorkflowId == null
+            ? new LockboxId(box.Id).ApprovalUrl(new Uri($"{request.Scheme}://{request.Host}").GetLeftPart(UriPartial.Authority))
+            : null
+    };
+
     [HttpPost("lockboxes")]
     public Task<IActionResult> Submit([FromBody] OperationRequest? request) => Handle(async () =>
     {
         if (request == null || !ModelState.IsValid) throw new DmsException(400, "Invalid operation request.");
         var box = await workflows.SubmitAsync(Actor, request);
-        return new LockboxReceipt(box.Id, box.WorkflowId);
+        return CreateReceipt(Request, box);
     });
 
     [HttpGet("workflow-definitions")]

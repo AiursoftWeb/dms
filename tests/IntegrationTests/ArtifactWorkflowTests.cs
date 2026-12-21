@@ -159,8 +159,11 @@ public class ArtifactWorkflowTests : TestBase
                 var submission = SubmitArgs(path, limit, requestId);
                 var receipt = await RunCliAsync(setup.Key, submission);
                 var status = NextCommand(receipt, "dms lockbox status");
+                var expectedApprovalUrl = LockboxId.Parse(status[^1]).ApprovalUrl(Http.BaseAddress!.ToString());
+                StringAssert.Contains(receipt, expectedApprovalUrl);
                 var waiting = await RunCliAsync(setup.Key, status);
                 StringAssert.Contains(waiting, "Awaiting approval");
+                StringAssert.Contains(waiting, expectedApprovalUrl);
                 Assert.DoesNotContain("dms workflow result", waiting);
                 var approval = await RunCliAsync(setup.ReviewerKey, "lockbox", "approve", "--id", status[^1]);
                 var approved = await RunCliAsync(setup.Key, status);
@@ -172,6 +175,7 @@ public class ArtifactWorkflowTests : TestBase
                 var jsonReceipt = await RunCliAsync(setup.Key, [.. submission, "--output-format", "json"]);
                 var receiptFields = JObject.Parse(jsonReceipt)["Data"]!.ToObject<LockboxReceipt>()!;
                 Assert.AreEqual(id, receiptFields.WorkflowId);
+                Assert.IsNull(receiptFields.ApprovalUrl);
                 var jsonStatus = JObject.Parse(await RunCliAsync(setup.Key, [.. status, "--output-format", "json"]));
                 Assert.IsNull(jsonStatus["Data"]!["Definition"]);
                 var csvStatus = await RunCliAsync(setup.Key, [.. status, "--output-format", "csv"]);
