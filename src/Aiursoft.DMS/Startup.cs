@@ -54,7 +54,10 @@ public class Startup : IWebStartup
             .Validate(settings => settings.IsValid(), "SSH authentication requires an HTTPS audience and valid lifetimes.")
             .ValidateOnStart();
         services.AddOptions<PersonalApiKeyOptions>().BindConfiguration("Dms:PersonalApiKeys");
+        services.AddOptions<StepUpOptions>().BindConfiguration("Dms:StepUp").ValidateOnStart();
+        services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<StepUpOptions>, ValidateStepUpOptions>();
         services.AddScoped<SshAuthenticationService>();
+        services.AddScoped<StepUpService>();
         services.AddHttpContextAccessor();
         services.AddRateLimiter(options =>
         {
@@ -63,7 +66,8 @@ public class Startup : IWebStartup
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
                 { PermitLimit = 12, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             options.GlobalLimiter = System.Threading.RateLimiting.PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                context.Request.Path.StartsWithSegments("/api/v1/dms/auth/ssh")
+                context.Request.Path.StartsWithSegments("/api/v1/dms/auth/ssh") ||
+                context.Request.Path.Value?.Contains("/step-up/ssh/", StringComparison.OrdinalIgnoreCase) == true
                     ? System.Threading.RateLimiting.RateLimitPartition.GetConcurrencyLimiter("ssh-auth-global", _ =>
                         new System.Threading.RateLimiting.ConcurrencyLimiterOptions { PermitLimit = 4, QueueLimit = 0 })
                     : System.Threading.RateLimiting.RateLimitPartition.GetNoLimiter("other"));

@@ -63,7 +63,19 @@ public sealed class DmsApiClient(AiurProtocolClient http, string endpoint, strin
     public Task<DmsResponse> WaitForClickHouseResultAsync(LockboxId id) =>
         http.Get<DmsResponse>(Endpoint($"lockboxes/{id}/clickhouse-result"), autoRetry: false, headers: Headers);
     public Task<DmsResponse> WithdrawAsync(LockboxId id) => http.Post<DmsResponse>(Endpoint($"lockboxes/{id}/withdraw"), new AiurApiPayload(new { }), BodyFormat.HttpJsonBody, autoRetry: false, headers: Headers);
-    public Task<DmsResponse> DecideAsync(LockboxId id, bool approve, string reason) => http.Post<DmsResponse>(Endpoint($"lockboxes/{id}/decision"), new AiurApiPayload(new { Approve = approve, Reason = reason }), BodyFormat.HttpJsonBody, autoRetry: false, headers: Headers);
+    public Task<DmsResponse> CreateSshStepUpChallengeAsync(LockboxId id, Guid? keyId = null, string? publicKey = null) =>
+        http.Post<DmsResponse>(Endpoint($"lockboxes/{id}/step-up/ssh/challenge"),
+            new AiurApiPayload(new { KeyId = keyId, PublicKey = publicKey }),
+            BodyFormat.HttpJsonBody, autoRetry: false, headers: Headers);
+    public Task<DmsResponse> DecideAsync(LockboxId id, bool approve, string reason) =>
+        DecideAsync(id, approve, reason, stepUpChallengeId: null, stepUpSignature: null);
+    public Task<DmsResponse> DecideAsync(LockboxId id, bool approve, string reason, Guid? stepUpChallengeId, string? stepUpSignature)
+    {
+        var payload = stepUpChallengeId.HasValue
+            ? new AiurApiPayload(new { Approve = approve, Reason = reason, StepUpChallengeId = stepUpChallengeId, StepUpSignature = stepUpSignature })
+            : new AiurApiPayload(new { Approve = approve, Reason = reason });
+        return http.Post<DmsResponse>(Endpoint($"lockboxes/{id}/decision"), payload, BodyFormat.HttpJsonBody, autoRetry: false, headers: Headers);
+    }
     public Task<DmsResponse> GetWorkflowAsync(Guid id) => http.Get<DmsResponse>(Endpoint($"operations/{id}"), headers: Headers);
     public Task<DmsResponse> FilesystemResultAsync(Guid id) => http.Get<DmsResponse>(Endpoint($"operations/{id}/result"), autoRetry: false, headers: Headers);
     public Task<DmsResponse> ListDefinitionsAsync() => http.Get<DmsResponse>(Endpoint("workflow-definitions"), headers: Headers);

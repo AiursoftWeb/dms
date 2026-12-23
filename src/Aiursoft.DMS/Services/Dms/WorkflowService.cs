@@ -7,13 +7,14 @@ using System.Text.Json.Nodes;
 using Aiursoft.DMS.Authorization;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Entities;
+using Aiursoft.DMS.Services.Authentication;
 using EFCoreSecondLevelCacheInterceptor;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Aiursoft.DMS.Services.Dms;
 
-public sealed class WorkflowService(TemplateDbContext db, AccessService access, ControllerGate gate, WorkflowCatalog catalog, AgentReleaseStore releases, DmsArtifactStore artifacts, PersonalSshKeys sshKeys, IDataProtectionProvider protection, BoxSecretTransfers boxSecrets, DatabaseSecretTransfers databaseSecrets, LockboxReviewSignal reviewSignal)
+public sealed class WorkflowService(TemplateDbContext db, AccessService access, ControllerGate gate, WorkflowCatalog catalog, AgentReleaseStore releases, DmsArtifactStore artifacts, PersonalSshKeys sshKeys, IDataProtectionProvider protection, BoxSecretTransfers boxSecrets, DatabaseSecretTransfers databaseSecrets, LockboxReviewSignal reviewSignal, StepUpService stepUp)
 {
     public async Task<WorkflowCatalogResult> ListDefinitionsAsync(string user)
     {
@@ -25,7 +26,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             var grant = DmsPermissions.ForRisk(principal, risk);
             definitions.Add(new WorkflowDefinitionSummary(definition.Name, definition.Version, definition.Location,
                 risk, definition.RequiresTargets, grant.CanRequest,
-                CanAutoApprove(definition.Name, grant.AutoApprove), grant.CanApprove));
+                CanAutoApprove(definition.Name, risk, grant.AutoApprove), grant.CanApprove));
         }
         var selfApproval = DmsPermissions.CanApproveOwn(principal);
         await access.AuditReadAsync(user, "workflow.definitions");
@@ -68,7 +69,8 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             upsert, submission.Reason, [submission.MachineId]), databaseSecretsPayload: canonicalSecrets));
     }
 
-    private static bool CanAutoApprove(string definition, bool autoApprove) => autoApprove &&
+    private bool CanAutoApprove(string definition, RiskLevel risk, bool autoApprove) => autoApprove &&
+        !stepUp.RequiresStepUp(risk) &&
         definition != ClickHouseWorkflows.Execute.Name && definition != SoapWorkflows.CallTest.Name &&
         !BoxSecretTransfers.RequiresIndependentApproval(definition);
 
@@ -275,7 +277,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             throw new DmsException(503, "Database secret transfer storage is busy. Try again later.");
         db.Lockboxes.Add(lockbox);
         access.Audit(user, "lockbox.submit", lockbox.Id, $"Risk={risk}; Targets={targets.Count}");
-        if (CanAutoApprove(definition.Name, grant.AutoApprove))
+        if (CanAutoApprove(definition.Name, risk, grant.AutoApprove))
             await ApproveAsync(lockbox, null, risk == RiskLevel.Open
                 ? "Automatic approval by the Open workflow policy."
                 : "Automatic approval by the requester's role permissions.", enrollmentId);
@@ -284,31 +286,60 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         return lockbox;
     }
 
-    public Task<LockboxRequest> DecideAsync(string user, Guid id, bool approve, string reason) => gate.RunAsync(async () =>
+    public async Task<LockboxRequest> DecideAsync(
+        string user, Guid id, bool approve, string reason,
+        StepUpProof? stepUpProof = null, CancellationToken token = default)
     {
         if (reason == null || reason.Length > 2000) throw new DmsException(400, "Decision reason is too long.");
-        var item = await db.Lockboxes.SingleOrDefaultAsync(l => l.Id == id) ?? throw new DmsException(404, "Lockbox not found.");
-        var principal = await access.PrincipalAsync(user);
-        if (approve && BoxSecretTransfers.RequiresIndependentApproval(item.Definition) && item.RequesterId == user)
-            throw new DmsException(403, "Privileged as-root requests and raw Box secret requests require approval from another user.");
-        if (!DmsPermissions.CanDecide(principal, item.Risk, item.RequesterId == user))
-            throw new DmsException(403, "Approval permission for this risk level is required; your own Lockbox requests also require self-approval permission.");
-        if (item.Decision != DecisionState.Pending) throw new DmsException(409, "This Lockbox request has already been decided.");
-        if (LockboxExpiry.IsDue(item))
+        VerifiedStepUp? verifiedStepUp = null;
+        if (approve && stepUpProof != null)
         {
-            MarkExpired(item);
+            var preview = await db.Lockboxes.AsNoTracking().NotCacheable().SingleOrDefaultAsync(l => l.Id == id, token);
+            if (preview != null && stepUp.RequiresStepUp(preview))
+                verifiedStepUp = await stepUp.VerifyProofOutsideGateAsync(user, id, stepUpProof, token);
+        }
+
+        return await gate.RunAsync(() => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = verifiedStepUp != null && db.Database.IsRelational()
+                ? await db.Database.BeginTransactionAsync(token)
+                : null;
+            var item = await db.Lockboxes.SingleOrDefaultAsync(l => l.Id == id, token)
+                ?? throw new DmsException(404, "Lockbox not found.");
+            var principal = await access.PrincipalAsync(user);
+            if (approve && BoxSecretTransfers.RequiresIndependentApproval(item.Definition) && item.RequesterId == user)
+                throw new DmsException(403, "Privileged as-root requests and raw Box secret requests require approval from another user.");
+            if (!DmsPermissions.CanDecide(principal, item.Risk, item.RequesterId == user))
+                throw new DmsException(403, "Approval permission for this risk level is required; your own Lockbox requests also require self-approval permission.");
+            if (item.Decision != DecisionState.Pending) throw new DmsException(409, "This Lockbox request has already been decided.");
+            if (LockboxExpiry.IsDue(item))
+            {
+                MarkExpired(item);
+                await SaveDecisionAsync();
+                if (transaction != null) await transaction.CommitAsync(token);
+                throw new DmsException(409, "This Lockbox request expired after 4 hours without a decision. Ask for a new request.");
+            }
+            if (approve)
+            {
+                StepUpEvidence? evidence = null;
+                if (stepUp.RequiresStepUp(item))
+                {
+                    if (verifiedStepUp == null)
+                        throw new DmsException(StepUpService.StepUpRequiredStatusCode, StepUpService.StepUpRequiredMessage);
+                    evidence = await stepUp.ConsumeVerifiedProofInsideGateAsync(user, item, verifiedStepUp, token);
+                }
+                await ApproveAsync(item, user, reason, stepUpEvidence: evidence);
+            }
+            else
+            {
+                item.Decision = DecisionState.Denied; item.ApproverId = user; item.DecidedAt = DateTime.UtcNow; item.DecisionReason = reason;
+                access.Audit(user, "lockbox.deny", item.Id, reason);
+            }
             await SaveDecisionAsync();
-            throw new DmsException(409, "This Lockbox request expired after 4 hours without a decision. Ask for a new request.");
-        }
-        if (approve) await ApproveAsync(item, user, reason);
-        else
-        {
-            item.Decision = DecisionState.Denied; item.ApproverId = user; item.DecidedAt = DateTime.UtcNow; item.DecisionReason = reason;
-            access.Audit(user, "lockbox.deny", item.Id, reason);
-        }
-        await SaveDecisionAsync();
-        return item;
-    });
+            if (transaction != null) await transaction.CommitAsync(token);
+            return item;
+        }));
+    }
 
     public Task<LockboxRequest> WithdrawAsync(string user, Guid id) => gate.RunAsync(async () =>
     {
@@ -340,7 +371,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             : $"Cannot withdraw a {item.Decision} Lockbox.");
     });
 
-    private async Task ApproveAsync(LockboxRequest item, string? user, string reason, Guid? enrollmentId = null)
+    private async Task ApproveAsync(LockboxRequest item, string? user, string reason, Guid? enrollmentId = null, StepUpEvidence? stepUpEvidence = null)
     {
         var definition = catalog.FindApprovable(item.Definition, item.Risk, item.Version)
             ?? throw new DmsException(409, "The requested workflow definition has changed; submit a new Lockbox request.");
@@ -371,7 +402,10 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             enrollmentId = await db.AgentEnrollments.Where(e => e.LockboxId == item.Id).Select(e => (Guid?)e.Id).SingleOrDefaultAsync();
         db.WorkflowLaunches.Add(WorkflowLaunch.FromApproval(item, root.Id, enrollmentId));
         item.WorkflowId = root.Id;
-        access.Audit(user ?? "system", "lockbox.approve", item.Id, reason);
+        var auditDetail = stepUpEvidence == null
+            ? reason
+            : JsonSerializer.Serialize(new { Reason = reason, StepUp = stepUpEvidence });
+        access.Audit(user ?? "system", "lockbox.approve", item.Id, auditDetail);
     }
 
     // SaveChanges atomically commits the decision, execution root and audit outbox.

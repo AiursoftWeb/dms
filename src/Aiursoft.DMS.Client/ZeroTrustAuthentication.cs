@@ -1,9 +1,11 @@
 using System.CommandLine;
 using System.Diagnostics;
 using System.Text.Json;
+using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.SDK;
 using Aiursoft.AiurProtocol.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json.Linq;
 
 namespace Aiursoft.DMS.Client;
 
@@ -222,7 +224,7 @@ internal static class ZeroTrustAuthentication
             }
             catch (System.ComponentModel.Win32Exception) { throw new ArgumentException("Cannot start ssh-keygen. Install OpenSSH to use --zero-trust."); }
         }
-        return Contracts.SshPublicKey.Parse(publicKey.Trim()).Key;
+        return SshPublicKey.Parse(publicKey.Trim()).Key;
     }
 
     private static ZeroTrustSession? Load()
@@ -256,17 +258,78 @@ internal static class ZeroTrustAuthentication
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    private static async Task<string> SignAsync(string identity, SshLoginChallenge challenge)
+    internal static async Task<(Guid ChallengeId, string Signature)> SignStepUpApprovalAsync(
+        DmsApiClient client,
+        string endpoint,
+        LockboxId lockboxId,
+        Guid? requestedKeyId,
+        string? requestedIdentity,
+        TextWriter error)
     {
-        var directory = Directory.CreateTempSubdirectory("dms-login-");
+        var normalizedEndpoint = DmsCredentials.NormalizeEndpoint(endpoint);
+        var uri = new Uri(normalizedEndpoint);
+        if (uri.Scheme != "https" && !uri.IsLoopback)
+            throw new ArgumentException("SSH step-up confirmation requires HTTPS, except for local loopback development.");
+
+        var saved = Load();
+        var matched = saved is { } existing && existing.Endpoint == normalizedEndpoint ? existing : null;
+        var identity = ExpandIdentity(requestedIdentity ?? ReadEnvironmentIdentity() ?? matched?.Identity ?? "~/.ssh/id_ed25519");
+        var keyId = requestedKeyId ?? (matched?.Identity == identity ? matched.KeyId : null);
+        if (keyId == Guid.Empty) throw new ArgumentException("--ssh-key-id must be a non-empty registration ID.");
+
+        var publicKey = await ReadPublicKeyAsync(identity);
+        var challengeResponse = await client.CreateSshStepUpChallengeAsync(lockboxId, keyId, publicKey);
+        if (challengeResponse.Data is not JObject data)
+            throw new ArgumentException("The Controller returned an invalid step-up challenge response.");
+
+        var challengeId = data["ChallengeId"]?.ToObject<Guid>() ?? Guid.Empty;
+        var message = data["Message"]?.Value<string>() ?? string.Empty;
+        var signatureNamespace = data["Namespace"]?.Value<string>() ?? string.Empty;
+        var payloadHash = data["PayloadHash"]?.Value<string>() ?? string.Empty;
+        var expiresAt = data["ExpiresAt"]?.ToObject<DateTimeOffset>() ?? default;
+
+        var expectedAudience = uri.Scheme == "http" && uri.IsLoopback
+            ? new UriBuilder(uri) { Scheme = "https", Port = uri.Port }.Uri.AbsoluteUri.TrimEnd('/')
+            : normalizedEndpoint;
+        var lines = message.Split('\n');
+        var audienceLine = lines.SingleOrDefault(line => line.StartsWith("audience:", StringComparison.Ordinal));
+        var keyLine = lines.SingleOrDefault(line => line.StartsWith("key:", StringComparison.Ordinal));
+        if (challengeId == Guid.Empty ||
+            signatureNamespace != "aiursoft-dms-stepup-v1" ||
+            expiresAt <= DateTimeOffset.UtcNow ||
+            expiresAt > DateTimeOffset.UtcNow.AddMinutes(4) ||
+            message.Length > 8192 ||
+            payloadHash.Length != 64 ||
+            !message.StartsWith("dms-stepup-v1\n", StringComparison.Ordinal) ||
+            !message.Contains($"\nchallenge:{challengeId:D}\n", StringComparison.Ordinal) ||
+            !message.Contains($"\nlockbox:{lockboxId.Value:D}\n", StringComparison.Ordinal) ||
+            !message.Contains($"\npayload:{payloadHash}\n", StringComparison.Ordinal) ||
+            keyLine == null || !Guid.TryParse(keyLine[4..], out var resolvedKeyId) || resolvedKeyId == Guid.Empty ||
+            (keyId != null && keyId != resolvedKeyId) ||
+            audienceLine == null || DmsCredentials.NormalizeEndpoint(audienceLine[9..]) != expectedAudience)
+        {
+            throw new ArgumentException("The Controller returned an invalid or mismatched step-up confirmation challenge.");
+        }
+
+        error.WriteLine($"Hardware step-up confirmation required for Lockbox {lockboxId} (payload {payloadHash[..16]}...); key {resolvedKeyId:D}. Touch your YubiKey / confirm PIN if prompted.");
+        var signature = await SignMessageAsync(identity, message, signatureNamespace);
+        return (challengeId, signature);
+    }
+
+    private static async Task<string> SignAsync(string identity, SshLoginChallenge challenge) =>
+        await SignMessageAsync(identity, challenge.Message, challenge.Namespace);
+
+    internal static async Task<string> SignMessageAsync(string identity, string messageContent, string signatureNamespace)
+    {
+        var directory = Directory.CreateTempSubdirectory("dms-sign-");
         try
         {
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(directory.FullName,
                 UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             var message = Path.Combine(directory.FullName, "message");
-            await File.WriteAllTextAsync(message, challenge.Message, new System.Text.UTF8Encoding(false));
+            await File.WriteAllTextAsync(message, messageContent, new System.Text.UTF8Encoding(false));
             var start = new ProcessStartInfo("ssh-keygen") { UseShellExecute = false };
-            foreach (var value in new[] { "-Y", "sign", "-n", challenge.Namespace, "-f", identity, message }) start.ArgumentList.Add(value);
+            foreach (var value in new[] { "-Y", "sign", "-n", signatureNamespace, "-f", identity, message }) start.ArgumentList.Add(value);
             using var process = Process.Start(start) ?? throw new IOException("Cannot start ssh-keygen.");
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(110));
             try { await process.WaitForExitAsync(timeout.Token); }

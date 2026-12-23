@@ -359,6 +359,10 @@ public sealed class LockboxDetailActivity : WorkspaceActivity
                 RenderStatus(updated);
                 ShowNotice(approve ? "已同意该审批请求。" : "已拒绝该审批请求。");
             }
+            catch (LockboxHttpException ex) when (ex.Status == (HttpStatusCode)428)
+            {
+                ShowNotice("该高危操作需要硬件安全密钥确认，请前往 DMS 网页端或桌面 CLI 完成审批。", isError: true);
+            }
             catch (LockboxHttpException ex) when (ex.Status == HttpStatusCode.Conflict)
             {
                 // Retain draft and reload fresh status so reviewer sees what changed.

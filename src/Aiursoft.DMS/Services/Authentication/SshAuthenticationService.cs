@@ -14,7 +14,7 @@ public sealed record SshChallengeReply(Guid ChallengeId, string Message, string 
 public sealed record SshSessionReply(string AccessToken, DateTime ExpiresAt, string TokenType = "Bearer");
 
 public sealed class SshAuthenticationService(TemplateDbContext db, IOptionsMonitor<SshAuthenticationOptions> options,
-    ControllerGate gate)
+    ControllerGate gate, IOptionsMonitor<StepUpOptions>? stepUpOptions = null)
 {
     public const string Scheme = "SshSignature";
     public const string TokenPrefix = "dmss_";
@@ -22,6 +22,45 @@ public sealed class SshAuthenticationService(TemplateDbContext db, IOptionsMonit
     public const string SessionIdProperty = "DmsSshSessionId";
     public const string SessionClaim = "DmsSshSession";
     private const int MaximumAttempts = 3;
+
+    private bool EnforceCounter => stepUpOptions?.CurrentValue.EnforceCounter ?? true;
+
+    public static (bool Valid, long? NextCounter) ValidateAndAdvanceCounter(
+        long? previousCounter, uint? observedCounter, bool enforceCounter)
+    {
+        if (observedCounter == null) return (true, previousCounter);
+        long observed = observedCounter.Value;
+        if (observed == 0)
+        {
+            if (previousCounter is null or 0) return (true, 0);
+            return (!enforceCounter, previousCounter);
+        }
+        if (enforceCounter && previousCounter is > 0 && observed <= previousCounter.Value)
+            return (false, previousCounter);
+        return (true, Math.Max(previousCounter ?? -1, observed));
+    }
+
+    internal static async Task<bool> AdvanceKeyCounterAsync(
+        TemplateDbContext db, PersonalSshKey key, uint? observedCounter, bool enforceCounter, CancellationToken token)
+    {
+        var (valid, nextCounter) = ValidateAndAdvanceCounter(key.LastCounter, observedCounter, enforceCounter);
+        if (!valid) return false;
+        if (nextCounter == key.LastCounter) return true;
+        if (db.Database.IsRelational())
+        {
+            var updated = await db.PersonalSshKeys
+                .Where(k => k.Id == key.Id && k.Slot > 0 && k.VerifiedAt != null && k.RevokedAt == null &&
+                            (!enforceCounter || k.LastCounter == null || k.LastCounter == 0 || k.LastCounter < nextCounter))
+                .ExecuteUpdateAsync(s => s.SetProperty(k => k.LastCounter, nextCounter), token);
+            return updated == 1;
+        }
+        var tracked = await db.PersonalSshKeys.SingleOrDefaultAsync(k =>
+            k.Id == key.Id && k.Slot > 0 && k.VerifiedAt != null && k.RevokedAt == null, token);
+        if (tracked == null || !ValidateAndAdvanceCounter(tracked.LastCounter, observedCounter, enforceCounter).Valid)
+            return false;
+        tracked.LastCounter = nextCounter;
+        return true;
+    }
 
     private SshAuthenticationOptions Settings()
     {
@@ -119,6 +158,13 @@ public sealed class SshAuthenticationService(TemplateDbContext db, IOptionsMonit
             await db.SaveChangesAsync(token);
             throw Rejected();
         }
+        if (key != null && !ValidateAndAdvanceCounter(key.LastCounter, evidence.Counter, EnforceCounter).Valid)
+        {
+            db.AuditEvents.Add(new AuditEvent { ActorId = challenge.UserId, Action = "ssh-auth.failed", ResourceId = challenge.Id,
+                Detail = "Security key signature counter did not advance." });
+            await db.SaveChangesAsync(token);
+            throw Rejected();
+        }
 
         return await gate.RunAsync(() => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
@@ -136,10 +182,11 @@ public sealed class SshAuthenticationService(TemplateDbContext db, IOptionsMonit
                 var row = await query.SingleOrDefaultAsync(token) ?? throw Rejected();
                 row.ConsumedAt = consumedAt;
             }
-            // 获得挑战写锁后，在同一事务内重查公钥和账号状态。
+            // 获得挑战写锁后，在同一事务内重查公钥和账号状态，并原子推进硬件计数器。
             key = await AvailableKeyAsync(challenge.KeyId, token);
             user = await AvailableUserAsync(challenge.UserId, token);
             if (key?.UserId != challenge.UserId || user == null) throw Rejected();
+            if (!await AdvanceKeyCounterAsync(db, key, evidence.Counter, EnforceCounter, token)) throw Rejected();
             var raw = TokenPrefix + Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             var auditId = Guid.NewGuid();
             var session = new SshAuthenticationSession

@@ -14,4 +14,8 @@ public class PersonalSshKey
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
     public DateTime? VerifiedAt { get; set; }
     public DateTime? RevokedAt { get; set; }
+    /// <summary>
+    /// Last observed FIDO2/U2F signature counter for sk-* keys; null means no counter has been recorded yet, while 0 is a valid observed value.
+    /// </summary>
+    public long? LastCounter { get; set; }
 }

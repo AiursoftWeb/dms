@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Claims;
 using Aiursoft.AiurProtocol.Models;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
 namespace Aiursoft.DMS.Controllers;
@@ -18,7 +20,7 @@ namespace Aiursoft.DMS.Controllers;
 [Authorize(AuthenticationSchemes = LocalApiAuthenticationDefaults.HumanApiSchemes, Policy = "DmsHuman")]
 [Route("api/v1/dms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class DmsApiController(WorkflowService workflows, AccessService access, TraceDatabase traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment, SshAuthenticationService sshAuthentication, IOptionsMonitor<PersonalApiKeyOptions> personalKeyOptions) : ControllerBase
+public class DmsApiController(WorkflowService workflows, AccessService access, TraceDatabase traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment, SshAuthenticationService sshAuthentication, StepUpService stepUp, IWebHostEnvironment environment, IOptionsMonitor<PersonalApiKeyOptions> personalKeyOptions) : ControllerBase
 {
     private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -31,7 +33,7 @@ public class DmsApiController(WorkflowService workflows, AccessService access, T
                 return BadRequest(new AiurCollection<string>([exception.Message]) { Code = Code.InvalidInput, Message = exception.Message });
             return StatusCode(exception.StatusCode, new DmsResponse { Code = exception.StatusCode switch
             {
-                401 or 403 => Code.Unauthorized, 404 => Code.NotFound, 409 => Code.Conflict, 503 => Code.RemoteNotAccessible, _ => Code.UnknownError
+                401 or 403 or 428 => Code.Unauthorized, 404 => Code.NotFound, 409 => Code.Conflict, 503 => Code.RemoteNotAccessible, _ => Code.UnknownError
             }, Message = exception.Message });
         }
     }
@@ -192,18 +194,51 @@ public class DmsApiController(WorkflowService workflows, AccessService access, T
     public Task<IActionResult> ClickHouseResult(Guid id, CancellationToken token) =>
         Handle(async () => await workflows.WaitForClickHouseResultAsync(Actor, id, token));
 
+    public sealed record SshStepUpChallengeInput(Guid? KeyId = null, [MaxLength(8192)] string? PublicKey = null);
+
     public sealed class DecisionInput
     {
         public bool Approve { get; set; }
         public string Reason { get; set; } = string.Empty;
+        public Guid? StepUpChallengeId { get; set; }
+        [MaxLength(16384)] public string? StepUpSignature { get; set; }
     }
+
+    [HttpPost("lockboxes/{id:guid}/step-up/ssh/challenge")]
+    [HttpPost("lockboxes/lb/{id:guid}/step-up/ssh/challenge")]
+    [EnableRateLimiting("ssh-auth")]
+    [RequestSizeLimit(20000)]
+    public Task<IActionResult> CreateSshStepUpChallenge(Guid id, [FromBody] SshStepUpChallengeInput? input, CancellationToken token) => Handle(async () =>
+    {
+        if (!Request.IsHttps && !environment.IsDevelopment())
+            throw new DmsException(403, "HTTPS is required for SSH step-up confirmation.");
+        if (!ModelState.IsValid) throw new DmsException(400, "Invalid step-up challenge request.");
+        var keyId = input?.KeyId;
+        var publicKey = input?.PublicKey;
+        if (keyId == null && string.IsNullOrWhiteSpace(publicKey))
+        {
+            var sshIdentity = User.Identities.FirstOrDefault(identity => identity.AuthenticationType == SshAuthenticationService.Scheme);
+            if (Guid.TryParse(sshIdentity?.FindFirst("DmsSshKey")?.Value, out var sessionKeyId))
+                keyId = sessionKeyId;
+        }
+        return await stepUp.CreateSshChallengeAsync(Actor, id, keyId, publicKey, token);
+    });
 
     [HttpPost("lockboxes/{id:guid}/decision")]
     [HttpPost("lockboxes/lb/{id:guid}/decision")]
-    public Task<IActionResult> Decide(Guid id, [FromBody] DecisionInput? input) => Handle(async () =>
+    public Task<IActionResult> Decide(Guid id, [FromBody] DecisionInput? input, CancellationToken token) => Handle(async () =>
     {
         if (input == null || !ModelState.IsValid) throw new DmsException(400, "Invalid approval decision.");
-        return (await workflows.DecideAsync(Actor, id, input.Approve, input.Reason)).Details();
+        StepUpProof? proof = null;
+        if (input.StepUpChallengeId.HasValue || !string.IsNullOrWhiteSpace(input.StepUpSignature))
+        {
+            if (!Request.IsHttps && !environment.IsDevelopment())
+                throw new DmsException(403, "HTTPS is required for SSH step-up confirmation.");
+            if (input.StepUpChallengeId is not { } challengeId || challengeId == Guid.Empty || string.IsNullOrWhiteSpace(input.StepUpSignature))
+                throw new DmsException(400, "Step-up challenge ID and signature must be provided together.");
+            proof = new StepUpProof(StepUpService.SshChannel, challengeId, input.StepUpSignature);
+        }
+        return (await workflows.DecideAsync(Actor, id, input.Approve, input.Reason, proof, token)).Details();
     });
 
     [HttpPost("lockboxes/{id:guid}/withdraw")]

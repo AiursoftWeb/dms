@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Help;
 using System.CommandLine.Parsing;
+using Aiursoft.AiurProtocol.Exceptions;
 using Aiursoft.CommandFramework;
 using Aiursoft.CommandFramework.Framework;
 using Aiursoft.DMS.Contracts;
@@ -951,9 +952,8 @@ public static partial class DmsCommandApp
                     "lockbox-status" => await client.LockboxStatusAsync(lockboxId, includeDefinition: SelectedFormat(context) == OutputFormat.Table),
                     "get" => await client.GetLockboxAsync(lockboxId),
                     "withdraw" => await client.WithdrawAsync(lockboxId),
-                    "approve" or "deny" => await client.DecideAsync(lockboxId,
-                        action == "approve",
-                        context.GetValue(_reason) ?? string.Empty),
+                    "approve" => await ApproveWithStepUpAsync(client, context, lockboxId, context.GetValue(_reason) ?? string.Empty),
+                    "deny" => await client.DecideAsync(lockboxId, false, context.GetValue(_reason) ?? string.Empty),
                     "workflow" => await ReadWorkflowStatusAsync(client, id, SelectedFormat(context)),
                     "callstack" => await client.CallstackAsync(id),
                     "apt-plan" => await ReadAptPlanAsync(client, id),
@@ -963,6 +963,34 @@ public static partial class DmsCommandApp
                 };
 
             return response;
+        }
+
+        private async Task<DmsResponse> ApproveWithStepUpAsync(DmsApiClient client, ParseResult context, LockboxId lockboxId, string reason)
+        {
+            try
+            {
+                return await client.DecideAsync(lockboxId, true, reason);
+            }
+            catch (AiurHttpResponseException exception)
+                when (exception.StatusCode == System.Net.HttpStatusCode.PreconditionRequired)
+            {
+                return await RetryApproveWithStepUpAsync(client, context, lockboxId, reason);
+            }
+            catch (AiurUnexpectedServerResponseException exception)
+                when (exception.Response.Message?.Contains("step-up", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                return await RetryApproveWithStepUpAsync(client, context, lockboxId, reason);
+            }
+        }
+
+        private async Task<DmsResponse> RetryApproveWithStepUpAsync(DmsApiClient client, ParseResult context, LockboxId lockboxId, string reason)
+        {
+            if (!UsingSshAuthentication)
+                throw new ArgumentException("Hardware key step-up confirmation is required to approve this high-risk Lockbox. Re-run with SSH authentication (--identity <path-to-sk-key>) or approve in the DMS web UI.");
+            var (challengeId, signature) = await ZeroTrustAuthentication.SignStepUpApprovalAsync(
+                client, CurrentEndpoint, lockboxId, RequestedSshKeyId(context), RequestedSshIdentity(context),
+                context.InvocationConfiguration.Error);
+            return await client.DecideAsync(lockboxId, true, reason, challengeId, signature);
         }
 
         private static async Task<DmsResponse> ReadWorkflowStatusAsync(DmsApiClient client, Guid id, OutputFormat format)

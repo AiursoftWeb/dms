@@ -16,6 +16,7 @@ public abstract partial class TemplateDbContext(DbContextOptions options) : Iden
     public DbSet<PersonalSshKey> PersonalSshKeys => Set<PersonalSshKey>();
     public DbSet<SshAuthenticationChallenge> SshAuthenticationChallenges => Set<SshAuthenticationChallenge>();
     public DbSet<SshAuthenticationSession> SshAuthenticationSessions => Set<SshAuthenticationSession>();
+    public DbSet<StepUpChallenge> StepUpChallenges => Set<StepUpChallenge>();
     public DbSet<JoinKey> JoinKeys => Set<JoinKey>();
     public DbSet<AgentEnrollment> AgentEnrollments => Set<AgentEnrollment>();
     public DbSet<LockboxRequest> Lockboxes => Set<LockboxRequest>();
@@ -36,6 +37,10 @@ public abstract partial class TemplateDbContext(DbContextOptions options) : Iden
         builder.Entity<SshAuthenticationChallenge>().HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
         builder.Entity<SshAuthenticationSession>().HasOne(x => x.Key).WithMany().OnDelete(DeleteBehavior.Cascade);
         builder.Entity<SshAuthenticationSession>().HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<StepUpChallenge>().HasIndex(x => x.ExpiresAt);
+        builder.Entity<StepUpChallenge>().HasIndex(x => new { x.UserId, x.ExpiresAt });
+        builder.Entity<StepUpChallenge>().HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<StepUpChallenge>().HasOne(x => x.Key).WithMany().OnDelete(DeleteBehavior.Cascade);
         builder.Entity<PersonalSshKey>().HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
         builder.Entity<PersonalSshKey>().HasIndex(x => new { x.UserId, x.Slot }).IsUnique();
         builder.Entity<Machine>().HasIndex(x => x.KeyHash).IsUnique();

@@ -46,6 +46,10 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
     protected virtual bool History => false;
     protected virtual bool LockboxHistory => false;
     protected virtual bool LockboxStatus => false;
+    protected bool UsingSshAuthentication { get; private set; }
+    protected string CurrentEndpoint { get; private set; } = string.Empty;
+    protected Guid? RequestedSshKeyId(ParseResult context) => _zeroTrust.KeyId(context);
+    protected string? RequestedSshIdentity(ParseResult context) => _zeroTrust.Identity(context);
     protected abstract IEnumerable<Option> GetActionOptions();
     protected abstract Task<DmsResponse> RequestAsync(DmsApiClient client, ParseResult context);
 
@@ -66,6 +70,9 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
                 or HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized } => zeroTrust
                 ? "SSH session authentication failed. Run 'dms login --zero-trust' again. The command was not automatically resubmitted."
                 : "Authentication failed. Check your personal API Key and its expiry.",
+            AiurHttpResponseException { StatusCode: System.Net.HttpStatusCode.PreconditionRequired }
+                or HttpRequestException { StatusCode: System.Net.HttpStatusCode.PreconditionRequired } =>
+                "Hardware key step-up confirmation is required to approve this high-risk Lockbox. Use a registered FIDO2/YubiKey SSH key (sk-*) with --identity, or approve in the DMS web UI.",
             AiurHttpResponseException http => $"Controller returned HTTP {(int)http.StatusCode} ({http.StatusCode}).",
             HttpRequestException { StatusCode: { } statusCode } => $"Controller returned HTTP {(int)statusCode} ({statusCode}).",
             ArgumentException argument => argument.Message,
@@ -89,7 +96,7 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
                 useSsh = ZeroTrustAuthentication.ShouldUseSsh(_zeroTrust, context, explicitApiKey);
                 var credentials = await ResolveCredentialsAsync(context, useSsh, explicitApiKey);
                 key = credentials.ApiKey;
-                await ExecuteAsync(context, credentials);
+                await ExecuteAsync(context, credentials, useSsh);
                 return 0;
             }
             catch (Exception exception) when (exception is AiurUnexpectedServerResponseException or AiurHttpResponseException or ArgumentException or HttpRequestException or OperationCanceledException or IOException or System.Text.Json.JsonException)
@@ -105,7 +112,7 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
     {
         var explicitApiKey = context.GetValue(_key);
         var useSsh = ZeroTrustAuthentication.ShouldUseSsh(_zeroTrust, context, explicitApiKey);
-        await ExecuteAsync(context, await ResolveCredentialsAsync(context, useSsh, explicitApiKey));
+        await ExecuteAsync(context, await ResolveCredentialsAsync(context, useSsh, explicitApiKey), useSsh);
     }
 
     private Task<DmsCredentials> ResolveCredentialsAsync(ParseResult context, bool useSsh, string? explicitApiKey) =>
@@ -115,8 +122,10 @@ internal abstract class DmsCommandHandler : ExecutableCommandHandlerBuilder
 
     protected OutputFormat SelectedFormat(ParseResult context) => context.GetValue(_format);
 
-    private async Task ExecuteAsync(ParseResult context, DmsCredentials credentials)
+    private async Task ExecuteAsync(ParseResult context, DmsCredentials credentials, bool useSsh)
     {
+        UsingSshAuthentication = useSsh;
+        CurrentEndpoint = credentials.Endpoint;
         var format = SelectedFormat(context);
         if (!Enum.IsDefined(format) || (format == OutputFormat.Log && !_supportsLog))
             throw new ArgumentException(_supportsLog
