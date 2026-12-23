@@ -32,7 +32,7 @@ public static partial class DmsCommandApp
         ]))
         .WithFeature(new Group("soap", "Inspect and compare saved SOAP contracts.", [SoapInspectCommand(), SoapDiffCommand()]))
         .WithFeature(new Group("xml", "Validate saved XML and check fields in responses.", [XmlValidateCommand(), XmlAssertCommand()]))
-        .WithFeature(new Group(MachineWorkflowCli.Machine, "List managed machines and request operations on them.",
+        .WithFeature(new Group(MachineWorkflowCli.Machine, "List managed machines and run remote operations (Box deploy, Swarm/Docker, files, databases, SSH).",
         [
             StandardCommand("list",
                 "Print the machine inventory. Requires Run open workflows.",
@@ -45,7 +45,7 @@ public static partial class DmsCommandApp
             EnableMachineCommand(),
             new Group("soap", "Fetch a registered contract or call an approved SOAP operation.",
                 [SoapFetchCommand(), SoapCallCommand(test: false), SoapCallCommand(test: true)]),
-            new Group("docker", "Inspect and control standalone Docker containers.",
+            new Group("docker", "Inspect and control standalone Docker containers (for Box Swarm services, use 'machine swarm service').",
             [
                 DockerPsCommand(),
                 DockerLogsCommand(),
@@ -76,7 +76,7 @@ public static partial class DmsCommandApp
                         MachineWorkflows.DockerDiskUsage, _ => new EmptyInput())
                 ])
             ]),
-            new Group("filesystem", "Inspect, move, transfer, and delete files on a machine.",
+            new Group("filesystem", "Inspect, read, search, move, transfer, and delete files or directories on a machine.",
             [
                 DirectoryUsageCommand(),
                 RemovePathCommand(),
@@ -102,13 +102,13 @@ public static partial class DmsCommandApp
                     MachineWorkflows.FrpsStatus, _ => new EmptyInput()),
                 FrpsDeployCommand()
             ]),
-            new Group(MachineWorkflowCli.Box, "Inspect, update, or deploy the Box repository on a machine.",
+            new Group(MachineWorkflowCli.Box, "Deploy Box stacks, update the Box Git repository, refresh Puller images, or manage .env.prod secrets.",
             [
                 StandardCommand("inspect",
-                    "Check the local Box repository's branch, commit, and working tree.",
+                    "Check the local Box repository's branch, commit, and working tree (read-only).",
                     MachineWorkflows.BoxInspect, _ => new EmptyInput()),
                 StandardCommand("update-only",
-                    "Fast-forward the local Box repository without deploying.",
+                    "Fast-forward the local Box Git repository without deploying any stacks.",
                     MachineWorkflows.BoxUpdateOnly, _ => new EmptyInput()),
                 BoxSetGitSshIdentityCommand(),
                 BoxDeployCommand(),
@@ -119,14 +119,14 @@ public static partial class DmsCommandApp
                 new BoxSecretCommand(BoxSecretCommandKind.SetMeta),
                 new BoxSecretCommand(BoxSecretCommandKind.Raw),
                 StandardCommand("audit-secrets",
-                    "Scan Box .env.prod expiration metadata comments for expiring, expired, invalid, or unannotated secrets without reading secret values.",
+                    "Scan .env.prod for expiring, expired, invalid, or unannotated secrets without reading values.",
                     MachineWorkflows.BoxAuditSecretExpiry, _ => new EmptyInput()),
-                new Group(MachineWorkflowCli.Puller, "Refresh images with the Box Puller.",
+                new Group(MachineWorkflowCli.Puller, "Force-refresh container images mirrored by the Box Puller.",
                 [
                     PullerCommand()
                 ])
             ]),
-            new Group("performance", "Inspect processes and diagnose CPU, memory, and I/O usage.",
+            new Group("performance", "Inspect running processes and diagnose CPU, memory, disk I/O, and OOM history.",
             [
                 StandardCommand("info",
                     "Show a machine's CPU, memory, and load snapshot.",
@@ -160,7 +160,7 @@ public static partial class DmsCommandApp
                 PcpHistoryCommand(),
                 BlockedProcessesCommand()
             ]),
-            new Group("systemctl", "Inspect and control systemd services.",
+            new Group("systemctl", "Inspect and control host systemd services (for app containers, use 'swarm' or 'docker').",
             [
                 ServiceCommand("restart", "Restart a systemd service.", MachineWorkflows.Restart),
                 ServiceCommand("status",
@@ -170,7 +170,7 @@ public static partial class DmsCommandApp
                 NewSystemctlStartCommand(),
                 NewSystemctlStopCommand()
             ]),
-            new Group(MachineWorkflowCli.Agent, "Check Agent health or install the Controller-provided release.",
+            new Group(MachineWorkflowCli.Agent, "Check DMS Agent health/version or upgrade the Agent.",
             [
                 StandardCommand(MachineWorkflowCli.AgentStatus.Name,
                     "Check Agent version, connection identity, and pending events.",
@@ -179,7 +179,7 @@ public static partial class DmsCommandApp
                     "Upgrade the Agent and confirm that the new version reconnects.",
                     WorkflowNames.AgentUpgrade, MachineWorkflows.AgentUpgrade)
             ]),
-            new Group("layout", "Inspect disks, filesystems, mounts, and storage health.",
+            new Group("layout", "Inspect disks, partitions, mounts, storage health, and bcache (lsblk, df, SMART).",
             [
                 StandardCommand("lsblk",
                     "List disks, partitions, and their filesystems.",
@@ -208,9 +208,9 @@ public static partial class DmsCommandApp
                 NewNvidiaTopologyCommand(),
                 NewNvidiaDriverInfoCommand()
             ]),
-            new Group("swarm", "Inspect or operate Docker Swarm services.",
+            new Group("swarm", "Inspect or operate Docker Swarm services (preferred for Box-deployed apps: logs, ps, rollout, restart).",
             [
-                new Group("service", "Inspect service tasks and manage Swarm rollout, scaling, or rollback.",
+                new Group("service", "Inspect Box/Swarm service tasks, logs, and rollouts, or manage restarts, scaling, and rollback.",
                 [
                     NewSwarmServiceListCommand(),
                     NewSwarmServiceInspectCommand(),
@@ -225,7 +225,7 @@ public static partial class DmsCommandApp
                     NewSwarmServiceRollbackCommand()
                 ])
             ]),
-            new Group("system", "Check system details, read logs, or request a reboot or script run.",
+            new Group("system", "Check host OS details, uptime, journal logs, timers, reboot, or run a script.",
             [
                 NewSystemInfoCommand(),
                 NewSystemUptimeCommand(),
@@ -247,7 +247,7 @@ public static partial class DmsCommandApp
                 NewAptMaintenanceCommand(AptMaintenance.UpgradeAll),
                 NewAptMaintenanceCommand(AptMaintenance.Autoremove)
             ]),
-            new Group("database", "Inspect, query, and update databases on a machine.",
+            new Group("database", "Inspect, query, and update databases on a machine. Supports MySQL, PostgreSQL, and SQLite.",
             [
                 NewDatabaseDiscoverCommand(),
                 NewDatabaseListDatabasesCommand(),
@@ -262,7 +262,7 @@ public static partial class DmsCommandApp
             CleanTrafficCommands(),
             ClickHouseCommands(),
             MailcowCommands(),
-            new Group("networking", "Inspect interfaces, routes, firewall rules, and connectivity.",
+            new Group("networking", "Inspect network interfaces, routes, sockets, firewall rules, TLS, and connectivity.",
             [
                 NewNetworkingInterfacesCommand(),
                 .. DeclaredMachineCommands("machine.networking"),
@@ -272,7 +272,7 @@ public static partial class DmsCommandApp
                 NewNetworkingFirewallInfoCommand(),
                 NewNetworkingTlsCheckCommand()
             ]),
-            new Group(MachineWorkflowCli.Ssh, "Open time-limited SSH access or close it immediately.",
+            new Group(MachineWorkflowCli.Ssh, "Request temporary time-limited SSH access or disable SSH immediately.",
             [
                 NewSshOpenCommand(),
                 StandardCommand(MachineWorkflowCli.SshDisable.Name,
@@ -291,32 +291,32 @@ public static partial class DmsCommandApp
                 NewSecurityBaselineAuditCommand()
             ])
         ]))
-        .WithFeature(new Group("lockbox", "View, approve, reject, or withdraw Lockbox requests.",
+        .WithFeature(new Group("lockbox", "View, approve, reject, or withdraw Lockbox approval requests.",
         [
             new ActionCommand("history", "List Lockbox lifecycle events: submissions, approvals, denials, withdrawals, and expirations.", "lockbox-history"),
             new ActionCommand("list", "List Lockbox requests, optionally filtered by decision.", "lockboxes"),
             new ActionCommand("status",
-                "Show the frozen workflow, target machines, inputs, requester, decision, and eligible approvers.",
+                "Show a Lockbox's approval status, frozen workflow, target machines, inputs, requester, decision, and eligible approvers.",
                 "lockbox-status", positionalOnly: true),
-            new ActionCommand("get", "Read the full Lockbox record, including the submitted parameters.", "get"),
+            new ActionCommand("get", "Read the full raw Lockbox record, including submitted JSON parameters.", "get"),
             new ActionCommand("approve", "Approve a pending Lockbox and queue its workflow.", "approve"),
             new ActionCommand("deny", "Reject a pending Lockbox request.", "deny"),
             new ActionCommand("withdraw", "Withdraw one of your pending Lockbox requests.", "withdraw")
         ]))
-        .WithFeature(new Group("workflow", "Check execution status, results, child workflows, and trace.",
+        .WithFeature(new Group("workflow", "Check execution status, outputs, child workflows, and logs after approval.",
         [
             new ActionCommand("history", "List workflow execution events: creations and state changes, on any machine.", "workflow-history"),
             new ActionCommand("status",
-                "Show a workflow's execution status and result. The default table includes descendant workflows and their results.",
+                "Show a workflow's execution status and output (general way to check results; default table includes child workflows).",
                 "workflow", positionalOnly: true),
             new ActionCommand("callstack",
                 "Show a workflow and its descendants as a tree.",
                 "callstack", positionalOnly: true),
-            new ActionCommand("result", "View a directory listing from a machine filesystem ls request.",
+            new ActionCommand("result", "View a directory listing from a 'machine filesystem ls' request (for other workflows, use 'workflow status').",
                 "filesystem-result", positionalOnly: true),
-            new ActionCommand("trace", "Read archived logs for a workflow and its descendants. Use dms workflow status <WorkflowId> to see results.", "trace", positionalOnly: true)
+            new ActionCommand("trace", "Read archived execution logs for a workflow and its descendants. Use 'dms workflow status <WorkflowId>' to see results.", "trace", positionalOnly: true)
         ]))
-        .WithFeature(new Group("operation", "Browse the workflow catalog, search audit history, or request cancellation.",
+        .WithFeature(new Group("operation", "Browse the full workflow catalog, search audit history, or cancel a running workflow.",
         [
             new ActionCommand("list-definitions",
                 "List workflow definitions, risk levels, and your permissions.",
@@ -391,16 +391,16 @@ public static partial class DmsCommandApp
     {
         var stage = new Option<int>("--stage")
         {
-            DefaultValueFactory = _ => 4, Description = "Starting stage, 0 to 4 (default 4). All later stages also run."
+            DefaultValueFactory = _ => 4, Description = "Starting stage, 0 to 4 (default 4). Runs this stage and all later stages."
         };
         var filter = new Option<string?>("--filter")
         {
             Description =
-                "Literal stage-4 stack-name substring; omit for all stacks. " +
+                "Literal stage-4 stack-name substring (e.g. rms); omit for all stacks. " +
                 "Earlier stages and shared preparation are not filtered."
         };
         return StandardCommand("deploy",
-            "Update the local Box repository and deploy from the selected stage.",
+            "Pull the Box repo and run staged deployment from --stage through 4 (High risk; for a single stage-4 app, prefer 'deploy-stack').",
             MachineWorkflows.BoxDeploy,
             context => new BoxDeployInput(context.GetValue(stage), context.GetValue(filter)),
             stage,
@@ -412,7 +412,7 @@ public static partial class DmsCommandApp
         var stack = new Option<string>("--stack")
         {
             Required = true,
-            Description = "Exact stage-4 stack name to render in memory and deploy via docker stack deploy."
+            Description = "Exact stage-4 stack name (e.g. rms, blogs) to render in memory and deploy via docker stack deploy."
         };
         var noPull = new Option<bool>("--no-pull")
         {
@@ -435,7 +435,7 @@ public static partial class DmsCommandApp
             Description = "Seconds to wait for Swarm services in the stack to converge after deploy (5 to 600, default 60)."
         };
         return StandardCommand("deploy-stack",
-            "Deploy one stage-4 Box stack directly without rebuilding unrelated stage images.",
+            "Deploy one stage-4 Box stack directly (preferred for routine single-app updates; pulls repo and waits for Swarm rollout).",
             MachineWorkflows.BoxDeployStack,
             context => new BoxDeployStackInput(
                 context.GetValue(stack)!,
@@ -511,7 +511,7 @@ public static partial class DmsCommandApp
         var puller = new Option<string>(MachineWorkflowCli.PullerOption)
             { Description = "Puller to refresh. Use main (default) or cn." };
         return StandardCommand(MachineWorkflowCli.PullerForceUpdate.Name,
-            "Refresh one image or all configured images through the Box Puller.",
+            "Force-refresh one mirrored image (or all images if --image is omitted) through the Box Puller.",
             MachineWorkflowCli.PullerForceUpdate.Definition,
             context => new PullerForceUpdateInput(context.GetValue(image), context.GetValue(puller) ?? "main"),
             image,

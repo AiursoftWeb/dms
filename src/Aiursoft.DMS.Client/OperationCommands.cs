@@ -838,7 +838,7 @@ public static partial class DmsCommandApp
     private static ActionCommand NewSwarmServiceListCommand()
     {
         return StandardCommand("list",
-            "List Swarm services, images, and replica counts.",
+            "List all Swarm services, current images, and replica counts (e.g. 1/1).",
             OperationsWorkflows.SwarmServiceList,
             _ => new EmptyInput());
     }
@@ -857,7 +857,7 @@ public static partial class DmsCommandApp
     {
         var service = new Option<string>("--service") { Required = true, Description = "Swarm service name or ID." };
         return StandardCommand("ps",
-            "Show Swarm service tasks, assigned nodes, and scheduling errors.",
+            "Show a Swarm service's tasks, image digests, assigned nodes, and scheduling errors.",
             OperationsWorkflows.SwarmServicePs,
             p => new SwarmServiceInput(p.GetValue(service)!),
             service);
@@ -896,7 +896,7 @@ public static partial class DmsCommandApp
     {
         var service = new Option<string>("--service") { Required = true, Description = "Swarm service name or ID." };
         var command = StandardCommand("rollout-status",
-            "Check a Swarm rollout's image, replicas, and task state.",
+            "Check a Swarm rollout's state (completed/paused/rollback), image, replicas, and tasks.",
             OperationsWorkflows.SwarmServiceUpdateStatus,
             p => new SwarmServiceInput(p.GetValue(service)!),
             service);
@@ -998,7 +998,7 @@ public static partial class DmsCommandApp
         var timeoutSeconds = new Option<int>("--timeout-seconds")
             { DefaultValueFactory = _ => 120, Description = "Seconds to wait for the service to converge (1 to 600)." };
         return StandardCommand("update",
-            "Update a Swarm service to the specified image.",
+            "Update a Swarm service directly to a new image (for Box-managed apps, prefer 'machine box deploy-stack').",
             OperationsWorkflows.SwarmServiceUpdate,
             p => new SwarmChangeInput(p.GetValue(service)!,
                 p.GetValue(expectedVersion),
