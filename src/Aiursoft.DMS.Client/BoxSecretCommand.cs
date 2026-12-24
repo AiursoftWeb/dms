@@ -53,11 +53,11 @@ internal sealed class BoxSecretCommand(BoxSecretCommandKind kind) : DmsCommandHa
 
     protected override string Description => kind switch
     {
-        BoxSecretCommandKind.List => "List private Box key names, configuration state, and expiration metadata.",
-        BoxSecretCommandKind.Summary => "Request the configuration status, fingerprint, and expiration metadata of one Box secret.",
-        BoxSecretCommandKind.Set => "Request a confidential update to one Box secret with required expiration metadata.",
-        BoxSecretCommandKind.SetMeta => "Update expiration metadata comments (# @dms ...) in .env.prod without reading or modifying secret values.",
-        _ => "Request independent approval for one Box secret, or reveal the approved value once."
+        BoxSecretCommandKind.List => "List secret key names and expiration metadata in .env.prod (never shows values).",
+        BoxSecretCommandKind.Summary => "Check whether one .env.prod secret is configured, plus its fingerprint and expiration (no value).",
+        BoxSecretCommandKind.Set => "Write or rotate one secret in .env.prod with required expiration metadata (confidential).",
+        BoxSecretCommandKind.SetMeta => "Update expiration comments (# @dms ...) in .env.prod without reading or modifying secret values.",
+        _ => "Request independent approval to reveal one .env.prod secret value once."
     };
 
     protected override IEnumerable<Option> GetActionOptions()

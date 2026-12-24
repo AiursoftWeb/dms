@@ -149,6 +149,10 @@ public class DmsCliHelpTests
     [DataRow("machine clean-traffic unban", "--cidr")]
     [DataRow("machine clean-traffic refresh", "auto-blacklist-update")]
     [DataRow("machine clean-traffic flush", "--confirm")]
+    [DataRow("machine", "use 'machine swarm service'")]
+    [DataRow("machine box", "prefer 'deploy-stack'")]
+    [DataRow("machine swarm service", "prefer 'machine box deploy-stack'")]
+    [DataRow("workflow result", "use 'workflow status'")]
     public async Task HelpLetsUsersFindDirectoryAndArtifactCommands(string path, string guidance)
     {
         var args = path.Split(' ', StringSplitOptions.RemoveEmptyEntries);

@@ -14,7 +14,7 @@ public static partial class DmsCommandApp
         var database = new Option<string>("--database") { Required = true, Description = "ClickHouse database name." };
         var tableDatabase = new Option<string>("--database") { Required = true, Description = "ClickHouse database name." };
         var table = new Option<string>("--table") { Required = true, Description = "ClickHouse table name." };
-        return new Group("clickhouse", "Run operations in the unique local ClickHouse server container.",
+        return new Group("clickhouse", "Inspect databases/tables and run SQL in the machine's ClickHouse container.",
         [
             ClickHouseCommand("find-container", "Show the ClickHouse container selected for this machine.",
                 ClickHouseWorkflows.FindContainer, _ => new EmptyInput()),
