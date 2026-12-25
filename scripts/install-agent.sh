@@ -87,6 +87,27 @@ UMask=0077
 [Install]
 WantedBy=multi-user.target
 UNIT
+cat > /etc/systemd/system/dms-agent-runtime-watch.path <<'UNIT'
+[Unit]
+Description=Watch .NET shared runtime for Aiursoft DMS Agent restarts
+
+[Path]
+PathChanged=/usr/lib/dotnet/shared/Microsoft.NETCore.App
+PathChanged=/usr/share/dotnet/shared/Microsoft.NETCore.App
+Unit=dms-agent-runtime-restart.service
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+cat > /etc/systemd/system/dms-agent-runtime-restart.service <<'UNIT'
+[Unit]
+Description=Restart Aiursoft DMS Agent after .NET runtime changes
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'i=0; while [ $i -lt 150 ] && (/usr/bin/pgrep -x dpkg >/dev/null || /usr/bin/pgrep -x apt-get >/dev/null || /usr/bin/pgrep -x apt >/dev/null); do sleep 2; i=$((i+1)); done; sleep 5; exec /usr/bin/systemctl try-restart dms-agent.service'
+UNIT
 systemctl daemon-reload
-systemctl enable --now dms-agent.service
+systemctl enable --now dms-agent.service dms-agent-runtime-watch.path
 echo 'Agent installed. Pending enrollment resumes automatically; an administrator can inspect and approve its Lockbox through DMS.'

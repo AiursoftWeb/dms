@@ -258,6 +258,7 @@ public sealed class AgentUpgrade(string state, TaskJournal journal)
             }
             await RunAsync("/usr/bin/systemctl", ["daemon-reload"], CancellationToken.None);
             await RunAsync("/usr/bin/systemctl", ["start", "dms-agent.service"], CancellationToken.None);
+            await RunAsync("/usr/bin/systemctl", ["enable", "--now", "dms-agent-runtime-watch.path"], CancellationToken.None);
         }
         catch (Exception exception)
         {
@@ -338,8 +339,12 @@ public sealed class AgentUpgrade(string state, TaskJournal journal)
         File.Move(next, executable, true);
         File.Delete("/usr/local/bin/dms-agent");
         File.CreateSymbolicLink("/usr/local/bin/dms-agent", executable);
-        const string unit = "/etc/systemd/system/dms-agent.service";
-        File.WriteAllText(unit + ".next", """
+        WriteSystemdUnits();
+    }
+
+    internal static void WriteSystemdUnits(string unitDirectory = "/etc/systemd/system")
+    {
+        WriteUnitAtomic(Path.Combine(unitDirectory, "dms-agent.service"), """
             [Unit]
             Description=Aiursoft DMS Agent
             Wants=network-online.target
@@ -355,8 +360,34 @@ public sealed class AgentUpgrade(string state, TaskJournal journal)
 
             [Install]
             WantedBy=multi-user.target
-            """ + "\n");
-        File.Move(unit + ".next", unit, true);
+            """);
+        WriteUnitAtomic(Path.Combine(unitDirectory, "dms-agent-runtime-watch.path"), """
+            [Unit]
+            Description=Watch .NET shared runtime for Aiursoft DMS Agent restarts
+
+            [Path]
+            PathChanged=/usr/lib/dotnet/shared/Microsoft.NETCore.App
+            PathChanged=/usr/share/dotnet/shared/Microsoft.NETCore.App
+            Unit=dms-agent-runtime-restart.service
+
+            [Install]
+            WantedBy=multi-user.target
+            """);
+        WriteUnitAtomic(Path.Combine(unitDirectory, "dms-agent-runtime-restart.service"), """
+            [Unit]
+            Description=Restart Aiursoft DMS Agent after .NET runtime changes
+            StartLimitIntervalSec=0
+
+            [Service]
+            Type=oneshot
+            ExecStart=/bin/sh -c 'i=0; while [ $i -lt 150 ] && (/usr/bin/pgrep -x dpkg >/dev/null || /usr/bin/pgrep -x apt-get >/dev/null || /usr/bin/pgrep -x apt >/dev/null); do sleep 2; i=$((i+1)); done; sleep 5; exec /usr/bin/systemctl try-restart dms-agent.service'
+            """);
+    }
+
+    private static void WriteUnitAtomic(string path, string content)
+    {
+        File.WriteAllText(path + ".next", content + "\n");
+        File.Move(path + ".next", path, true);
     }
 
     private static async Task<string> RunAsync(string executable, string[] arguments, CancellationToken token, string? packages = null)
