@@ -45,6 +45,9 @@
         var name when name == OperationsWorkflows.CleanTrafficFlush.Name => @Localizer["Flush Clean Traffic blocklists"].Value,
         var name when name == OperationsWorkflows.CleanTrafficInstall.Name => @Localizer["Install or upgrade Clean Traffic"].Value,
         var name when name == OperationsWorkflows.CleanTrafficUninstall.Name => @Localizer["Uninstall Clean Traffic"].Value,
+        var name when name == OperationsWorkflows.StatHubStatus.Name => @Localizer["Inspect StatHub Client status"].Value,
+        var name when name == OperationsWorkflows.StatHubInstall.Name => @Localizer["Install or upgrade StatHub Client"].Value,
+        var name when name == OperationsWorkflows.StatHubUninstall.Name => @Localizer["Uninstall StatHub Client"].Value,
         _ => Model
     };
 }

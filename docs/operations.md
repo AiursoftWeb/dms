@@ -294,6 +294,14 @@ Manage [Clean-Traffic](https://github.com/Anduin2017/Clean-Traffic) IPv4 (`ufw-b
 | `clean-traffic refresh` | Medium | `--reason` required |
 | `clean-traffic flush` | High | Single machine only; `--set` required (`v4`, `v6`, `all`); `--confirm` required (must match `--set`); `--reason` required |
 
+### StatHub Client management (3)
+
+| Command (`dms machine ...`) | Risk | Notes |
+| --- | --- | --- |
+| `stathub status` | Low | Reports installation state, client version, target server URL, `ClientId`, and `stathub.service` / `stathub-update.timer` states |
+| `stathub install` | High | `--server=https://stathub.aiursoft.com` (`https://` only); `--reset-client-id=false` (preserves existing `ClientId` by default); installs `pcp` + `dotnet10` + `Aiursoft.StatHub.Client`, writes systemd units, and verifies active state |
+| `stathub uninstall` | High | Single machine only; `--confirm=uninstall-stathub` required; removes units and `/opt/stathub-client` while preserving `pcp` and `dotnet10` |
+
 ### Mailcow mailbox administration (5)
 
 Single-machine Mailcow Dovecot administration (`--machine-id` targeting the Mailcow host). The Agent auto-discovers the unique running Mailcow Dovecot container (or uses an explicit full 64-hex `--container`) and executes `doveadm` directly without shell interpolation. Mutating Sieve workflows compile and dry-run candidate scripts inside the container as `vmail` using `sievec` and `sieve-test` before activating them, enforce optimistic concurrency via SHA-256 (`--expected-sha256` plus a pre-write live re-check), verify exact parsed RFC-5322 headers before moving messages by UID, and never return raw message bodies or unredacted URL tokens during `inspect-sender`.

@@ -231,6 +231,7 @@ public sealed class OperationWorkflow<TInput>(MachineWorkflowDefinition<TInput, 
             PackageInput or PackageUpgradeInput or AptApplyInput => 1980, CopyPathInput or ImportPathInput or ContainerCopyInput => 660,
             ExportPathInput or ContainerExportInput => 900,
             DockerImagePruneInput or DockerBuilderPruneInput or DockerContainerPruneInput or JournalVacuumInput => 360,
+            StatHubInstallInput => 600,
             _ when Name == OperationsWorkflows.AptUpdate.Name => 630, _ => 180
         };
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token); deadline.CancelAfter(TimeSpan.FromSeconds(seconds));
