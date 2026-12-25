@@ -80,6 +80,14 @@ public static class OperationsWorkflows
         new("machine.filesystem.ls", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemLs)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<FilesystemDuTopInput, OperationResult> FilesystemDuTop =
+        new("machine.filesystem.du-top",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemDuTop)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<PathInput, OperationResult> FilesystemStat =
         new("machine.filesystem.stat", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemStat)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 

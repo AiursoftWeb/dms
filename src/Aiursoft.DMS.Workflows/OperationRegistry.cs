@@ -62,6 +62,11 @@ public sealed partial class MachineWorkflowRegistry
                 input,
                 FilesystemOperations.LsAsync,
                 agent));
+        Register(OperationsWorkflows.FilesystemDuTop,
+            (input, agent) => new OperationWorkflow<FilesystemDuTopInput>(OperationsWorkflows.FilesystemDuTop,
+                input,
+                FilesystemOperations.DuTopAsync,
+                agent));
         Register(OperationsWorkflows.FilesystemStat,
             (input, agent) => new OperationWorkflow<PathInput>(OperationsWorkflows.FilesystemStat,
                 input,

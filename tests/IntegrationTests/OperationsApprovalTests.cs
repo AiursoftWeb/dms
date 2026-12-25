@@ -50,6 +50,8 @@ public class OperationsApprovalTests : TestBase
             "machine filesystem download-as-root");
         yield return (OperationsWorkflows.FilesystemFind, new FindFilesInput("/tmp/dms-test"), RiskLevel.Low,
             "machine filesystem find");
+        yield return (OperationsWorkflows.FilesystemDuTop, new FilesystemDuTopInput("/tmp/dms-test"), RiskLevel.Low,
+            "machine filesystem du-top");
         yield return (OperationsWorkflows.FilesystemMkdir, new MakeDirectoryInput("/tmp/dms-test/new"), RiskLevel.Medium,
             "machine filesystem mkdir");
         yield return (OperationsWorkflows.FilesystemPrepareVolumeDir,
@@ -397,8 +399,8 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("2", OperationsWorkflows.LayoutBcacheInfo.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheTune.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheFlush.Version);
-        Assert.HasCount(129, cases);
-        Assert.AreEqual(129, cases.Select(c => c.Definition.Name).Distinct().Count());
+        Assert.HasCount(130, cases);
+        Assert.AreEqual(130, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
         var allMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", allMachines: true);
         var multipleMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", [machine.Id, Guid.NewGuid()]);
