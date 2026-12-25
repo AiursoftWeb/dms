@@ -48,6 +48,9 @@
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Pregledaj status Clean Traffic</value>
   </data>
+  <data name="Inspect Docker storage usage" xml:space="preserve">
+    <value>Pregledaj upotrebu Docker pohrane</value>
+  </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Pregledajte Mailcow Sieve pravila</value>
   </data>
@@ -56,6 +59,9 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Pregledaj bcache topologiju i parametre</value>
+  </data>
+  <data name="Inspect systemd unit configuration" xml:space="preserve">
+    <value>Pregledaj konfiguraciju systemd jedinice</value>
   </data>
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Instaliraj ili nadogradi Clean Traffic</value>
@@ -71,6 +77,12 @@
   </data>
   <data name="Preview APT package changes" xml:space="preserve">
     <value>Pregled promjena APT paketa</value>
+  </data>
+  <data name="Prune stopped Docker containers" xml:space="preserve">
+    <value>Ukloni zaustavljene Docker kontejnere</value>
+  </data>
+  <data name="Prune unused Docker build cache" xml:space="preserve">
+    <value>Ukloni neiskorištene Docker build keševe</value>
   </data>
   <data name="Prune unused Docker images" xml:space="preserve">
     <value>Ukloni neiskorištene Docker slike</value>

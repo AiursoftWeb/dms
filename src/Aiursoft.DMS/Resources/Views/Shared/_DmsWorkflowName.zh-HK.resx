@@ -48,6 +48,9 @@
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>檢視 Clean Traffic 狀態</value>
   </data>
+  <data name="Inspect Docker storage usage" xml:space="preserve">
+    <value>檢查 Docker 儲存空間使用情況</value>
+  </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>檢視 Mailcow Sieve 規則</value>
   </data>
@@ -56,6 +59,9 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>檢視 bcache 拓撲及參數</value>
+  </data>
+  <data name="Inspect systemd unit configuration" xml:space="preserve">
+    <value>檢視 systemd 單元配置</value>
   </data>
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>安裝或升級 Clean Traffic</value>
@@ -71,6 +77,12 @@
   </data>
   <data name="Preview APT package changes" xml:space="preserve">
     <value>預覽 APT 套件變更</value>
+  </data>
+  <data name="Prune stopped Docker containers" xml:space="preserve">
+    <value>清除已停止嘅 Docker 容器</value>
+  </data>
+  <data name="Prune unused Docker build cache" xml:space="preserve">
+    <value>清理未使用的 Docker 建置快取</value>
   </data>
   <data name="Prune unused Docker images" xml:space="preserve">
     <value>清理未使用嘅 Docker 映像</value>

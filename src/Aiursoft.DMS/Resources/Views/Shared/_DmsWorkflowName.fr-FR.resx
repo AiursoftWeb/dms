@@ -48,6 +48,9 @@
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Inspecter l&apos;état de Clean Traffic</value>
   </data>
+  <data name="Inspect Docker storage usage" xml:space="preserve">
+    <value>Inspecter l&apos;utilisation du stockage Docker</value>
+  </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Inspecter les règles Sieve de Mailcow</value>
   </data>
@@ -56,6 +59,9 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Inspecter la topologie et les paramètres de bcache</value>
+  </data>
+  <data name="Inspect systemd unit configuration" xml:space="preserve">
+    <value>Inspecter la configuration de l&apos;unité systemd</value>
   </data>
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Installer ou mettre à niveau Clean Traffic</value>
@@ -71,6 +77,12 @@
   </data>
   <data name="Preview APT package changes" xml:space="preserve">
     <value>Aperçu des modifications des paquets APT</value>
+  </data>
+  <data name="Prune stopped Docker containers" xml:space="preserve">
+    <value>Supprimer les conteneurs Docker arrêtés</value>
+  </data>
+  <data name="Prune unused Docker build cache" xml:space="preserve">
+    <value>Supprimer le cache de build Docker inutilisé</value>
   </data>
   <data name="Prune unused Docker images" xml:space="preserve">
     <value>Supprimer les images Docker inutilisées</value>

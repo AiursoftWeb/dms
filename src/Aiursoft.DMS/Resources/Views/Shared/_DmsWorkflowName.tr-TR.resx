@@ -48,6 +48,9 @@
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Clean Traffic durumunu denetleyin</value>
   </data>
+  <data name="Inspect Docker storage usage" xml:space="preserve">
+    <value>Docker depolama kullanımını denetle</value>
+  </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Mailcow Sieve kurallarını denetle</value>
   </data>
@@ -56,6 +59,9 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>bcache topolojisini ve parametrelerini incele</value>
+  </data>
+  <data name="Inspect systemd unit configuration" xml:space="preserve">
+    <value>systemd birim yapılandırmasını denetle</value>
   </data>
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Clean Traffic&apos;ı yükle veya yükselt</value>
@@ -71,6 +77,12 @@
   </data>
   <data name="Preview APT package changes" xml:space="preserve">
     <value>APT paket değişikliklerini önizle</value>
+  </data>
+  <data name="Prune stopped Docker containers" xml:space="preserve">
+    <value>Durdurulmuş Docker konteynerlerini temizle</value>
+  </data>
+  <data name="Prune unused Docker build cache" xml:space="preserve">
+    <value>Kullanılmayan Docker derleme önbelleğini temizle</value>
   </data>
   <data name="Prune unused Docker images" xml:space="preserve">
     <value>Kullanılmayan Docker görüntülerini temizle</value>

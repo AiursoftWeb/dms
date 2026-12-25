@@ -48,6 +48,9 @@
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Clean Traffic 상태 검사</value>
   </data>
+  <data name="Inspect Docker storage usage" xml:space="preserve">
+    <value>Docker 스토리지 사용량 확인</value>
+  </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Mailcow Sieve 규칙 검사</value>
   </data>
@@ -56,6 +59,9 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>bcache 토폴로지 및 매개변수 검사</value>
+  </data>
+  <data name="Inspect systemd unit configuration" xml:space="preserve">
+    <value>systemd 유닛 구성 확인</value>
   </data>
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Clean Traffic 설치 또는 업그레이드</value>
@@ -71,6 +77,12 @@
   </data>
   <data name="Preview APT package changes" xml:space="preserve">
     <value>APT 패키지 변경 사항 미리보기</value>
+  </data>
+  <data name="Prune stopped Docker containers" xml:space="preserve">
+    <value>정지된 Docker 컨테이너 정리</value>
+  </data>
+  <data name="Prune unused Docker build cache" xml:space="preserve">
+    <value>사용하지 않는 Docker 빌드 캐시 정리</value>
   </data>
   <data name="Prune unused Docker images" xml:space="preserve">
     <value>사용하지 않는 Docker 이미지 정리</value>
