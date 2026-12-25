@@ -347,10 +347,34 @@ public static class OperationsWorkflows
     public static readonly MachineWorkflowDefinition<ContainerActionInput, OperationResult> DockerRestart =
         new("machine.docker.restart", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerRestart)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
+    [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<DockerSystemDfInput, OperationResult> DockerSystemDf =
+        new("machine.docker.system-df",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerSystemDf)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
     [WorkflowRisk(RiskLevel.Medium)]
     public static readonly MachineWorkflowDefinition<DockerImagePruneInput, OperationResult> DockerImagePrune =
         new("machine.docker.image.prune",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerImagePrune)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<DockerBuilderPruneInput, OperationResult> DockerBuilderPrune =
+        new("machine.docker.builder.prune",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerBuilderPrune)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.Medium)]
+    public static readonly MachineWorkflowDefinition<DockerContainerPruneInput, OperationResult> DockerContainerPrune =
+        new("machine.docker.container.prune",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerContainerPrune)),
             "1",
             ValidateInput: input => input.Validate(),
             PublicEntry: true);

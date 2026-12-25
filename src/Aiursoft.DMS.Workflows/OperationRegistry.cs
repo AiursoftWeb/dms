@@ -288,10 +288,25 @@ public sealed partial class MachineWorkflowRegistry
                 input,
                 DockerOperations.RestartAsync,
                 agent));
+        Register(OperationsWorkflows.DockerSystemDf,
+            (input, agent) => new OperationWorkflow<DockerSystemDfInput>(OperationsWorkflows.DockerSystemDf,
+                input,
+                DockerOperations.SystemDfAsync,
+                agent));
         Register(OperationsWorkflows.DockerImagePrune,
             (input, agent) => new OperationWorkflow<DockerImagePruneInput>(OperationsWorkflows.DockerImagePrune,
                 input,
                 DockerOperations.ImagePruneAsync,
+                agent));
+        Register(OperationsWorkflows.DockerBuilderPrune,
+            (input, agent) => new OperationWorkflow<DockerBuilderPruneInput>(OperationsWorkflows.DockerBuilderPrune,
+                input,
+                DockerOperations.BuilderPruneAsync,
+                agent));
+        Register(OperationsWorkflows.DockerContainerPrune,
+            (input, agent) => new OperationWorkflow<DockerContainerPruneInput>(OperationsWorkflows.DockerContainerPrune,
+                input,
+                DockerOperations.ContainerPruneAsync,
                 agent));
         Register(OperationsWorkflows.DockerFilesystemExport,
             (input, agent) => new OperationWorkflow<ContainerExportInput>(OperationsWorkflows.DockerFilesystemExport,

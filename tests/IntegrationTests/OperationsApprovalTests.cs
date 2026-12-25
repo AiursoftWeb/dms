@@ -121,8 +121,14 @@ public class OperationsApprovalTests : TestBase
             "machine docker start");
         yield return (OperationsWorkflows.DockerRestart, new ContainerActionInput(new string('1', 64)), RiskLevel.Medium,
             "machine docker restart");
+        yield return (OperationsWorkflows.DockerSystemDf, new DockerSystemDfInput(),
+            RiskLevel.Low, "machine docker system-df");
         yield return (OperationsWorkflows.DockerImagePrune, new DockerImagePruneInput(All: false, Until: "24h"),
             RiskLevel.Medium, "machine docker image prune");
+        yield return (OperationsWorkflows.DockerBuilderPrune, new DockerBuilderPruneInput(All: false, Until: "24h", KeepStorage: "5GB"),
+            RiskLevel.Medium, "machine docker builder prune");
+        yield return (OperationsWorkflows.DockerContainerPrune, new DockerContainerPruneInput(Until: "24h"),
+            RiskLevel.Medium, "machine docker container prune");
         yield return (OperationsWorkflows.DockerFilesystemExport,
             new ContainerExportInput(new string('1', 64), "/tmp/file"), RiskLevel.Low,
             "machine docker filesystem export");
@@ -389,8 +395,8 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("2", OperationsWorkflows.LayoutBcacheInfo.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheTune.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheFlush.Version);
-        Assert.HasCount(125, cases);
-        Assert.AreEqual(125, cases.Select(c => c.Definition.Name).Distinct().Count());
+        Assert.HasCount(128, cases);
+        Assert.AreEqual(128, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
         var allMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", allMachines: true);
         var multipleMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", [machine.Id, Guid.NewGuid()]);

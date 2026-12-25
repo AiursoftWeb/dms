@@ -737,6 +737,26 @@ public static partial class DmsCommandApp
             timeoutSeconds);
     }
 
+    private static ActionCommand NewDockerSystemDfCommand()
+    {
+        var verbose = new Option<bool>("--verbose")
+        {
+            DefaultValueFactory = _ => false,
+            Description = "Include detailed per-image, container, volume, and build cache entries (bounded by --limit)."
+        };
+        var limit = new Option<int>("--limit")
+        {
+            DefaultValueFactory = _ => 100,
+            Description = "Maximum items to include per verbose section (1 to 500)."
+        };
+        return StandardCommand("system-df",
+            "Return structured Docker disk usage across images, containers, local volumes, and build cache.",
+            OperationsWorkflows.DockerSystemDf,
+            p => new DockerSystemDfInput(p.GetValue(verbose), p.GetValue(limit)),
+            verbose,
+            limit);
+    }
+
     private static ActionCommand NewDockerImagePruneCommand()
     {
         var all = new Option<bool>("--all")
@@ -753,6 +773,43 @@ public static partial class DmsCommandApp
             OperationsWorkflows.DockerImagePrune,
             p => new DockerImagePruneInput(p.GetValue(all), p.GetValue(until)),
             all,
+            until);
+    }
+
+    private static ActionCommand NewDockerBuilderPruneCommand()
+    {
+        var all = new Option<bool>("--all")
+        {
+            DefaultValueFactory = _ => false,
+            Description = "Remove all unused build cache entries, not just dangling build cache."
+        };
+        var until = new Option<string?>("--until")
+        {
+            Description = "Only remove build cache older than this Docker duration (e.g. 24h, 168h) or ISO 8601 timestamp."
+        };
+        var keepStorage = new Option<string?>("--keep-storage")
+        {
+            Description = "Amount of disk space to keep for build cache (e.g. 500MB, 5GB, 10GiB)."
+        };
+        return StandardCommand("prune",
+            "Remove unused Docker BuildKit build cache without touching containers or volumes.",
+            OperationsWorkflows.DockerBuilderPrune,
+            p => new DockerBuilderPruneInput(p.GetValue(all), p.GetValue(until), p.GetValue(keepStorage)),
+            all,
+            until,
+            keepStorage);
+    }
+
+    private static ActionCommand NewDockerContainerPruneCommand()
+    {
+        var until = new Option<string?>("--until")
+        {
+            Description = "Only remove stopped containers created before this Docker duration (e.g. 24h, 168h) or ISO 8601 timestamp."
+        };
+        return StandardCommand("prune",
+            "Remove stopped Docker containers on the machine without touching running containers or volumes.",
+            OperationsWorkflows.DockerContainerPrune,
+            p => new DockerContainerPruneInput(p.GetValue(until)),
             until);
     }
 

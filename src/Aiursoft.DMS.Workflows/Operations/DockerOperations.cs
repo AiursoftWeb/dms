@@ -95,13 +95,85 @@ public static partial class DockerOperations
     {
         input.Validate(); return ChangeAsync(context, input.Container, "restart", input.TimeoutSeconds, agent, token);
     }
+    public static async Task<OperationResult> SystemDfAsync(MachineWorkflowContext context,
+        DockerSystemDfInput input,
+        AgentEnvironment agent,
+        CancellationToken token)
+    {
+        input.Validate();
+        var categories = await ReadSystemDiskUsageRowsAsync(context, agent, token);
+        object? details = null;
+        var complete = true;
+
+        if (input.Verbose)
+        {
+            var verboseResult = await OperationOutput.CommandAsync(context,
+                agent,
+                "docker",
+                Arguments("system", "df", "--verbose", "--format", "{{json .}}"),
+                token,
+                traceOutput: false);
+            try
+            {
+                using var document = JsonDocument.Parse(verboseResult.Output);
+                if (document.RootElement.ValueKind == JsonValueKind.Object)
+                {
+                    var sections = new Dictionary<string, object>(StringComparer.Ordinal);
+                    foreach (var property in document.RootElement.EnumerateObject())
+                    {
+                        if (property.Value.ValueKind == JsonValueKind.Array)
+                        {
+                            var total = property.Value.GetArrayLength();
+                            var truncated = total > input.Limit;
+                            if (truncated)
+                            {
+                                complete = false;
+                                await context.WarningAsync($"Docker system df section '{property.Name}' has {total} items; only {input.Limit} are included.");
+                            }
+
+                            sections[property.Name] = new
+                            {
+                                TotalCount = total,
+                                Truncated = truncated,
+                                Items = property.Value.EnumerateArray().Take(input.Limit).Select(e => e.Clone()).ToArray()
+                            };
+                        }
+                        else
+                        {
+                            sections[property.Name] = property.Value.Clone();
+                        }
+                    }
+
+                    details = sections;
+                }
+            }
+            catch (JsonException)
+            {
+                complete = false;
+                await context.WarningAsync("Docker system df --verbose did not return structured JSON; returning summary categories only.");
+            }
+        }
+
+        var summary = $"Docker storage usage collected across {categories.Length} categories.";
+        return await OperationOutput.ReportAsync(context,
+            summary,
+            new
+            {
+                input.Verbose,
+                input.Limit,
+                Categories = categories,
+                Details = details
+            },
+            complete);
+    }
+
     public static async Task<OperationResult> ImagePruneAsync(MachineWorkflowContext context,
         DockerImagePruneInput input,
         AgentEnvironment agent,
         CancellationToken token)
     {
         input.Validate();
-        var before = await ReadImageDiskUsageAsync(context, agent, token);
+        var before = FindDiskUsageCategory(await ReadSystemDiskUsageRowsAsync(context, agent, token), "Images");
         List<string> args = ["image", "prune", "--force"];
         if (input.All) args.Add("--all");
         if (input.Until != null)
@@ -117,7 +189,7 @@ public static partial class DockerOperations
             token,
             change: true,
             seconds: 300);
-        var after = await ReadImageDiskUsageAsync(context, agent, token);
+        var after = FindDiskUsageCategory(await ReadSystemDiskUsageRowsAsync(context, agent, token), "Images");
 
         var deletedCount = 0;
         var untaggedCount = 0;
@@ -127,8 +199,7 @@ public static partial class DockerOperations
             var line = rawLine.Trim();
             if (line.StartsWith("deleted:", StringComparison.OrdinalIgnoreCase)) deletedCount++;
             else if (line.StartsWith("untagged:", StringComparison.OrdinalIgnoreCase)) untaggedCount++;
-            else if (line.StartsWith("Total reclaimed space:", StringComparison.OrdinalIgnoreCase))
-                reclaimedSpace = line["Total reclaimed space:".Length..].Trim();
+            else if (TryParseReclaimedSpace(line, out var reclaimed)) reclaimedSpace = reclaimed;
         }
 
         var summary = string.IsNullOrWhiteSpace(reclaimedSpace)
@@ -147,7 +218,142 @@ public static partial class DockerOperations
                 ImagesAfter = after
             });
     }
-    private static async Task<JsonElement?> ReadImageDiskUsageAsync(MachineWorkflowContext context,
+
+    public static async Task<OperationResult> BuilderPruneAsync(MachineWorkflowContext context,
+        DockerBuilderPruneInput input,
+        AgentEnvironment agent,
+        CancellationToken token)
+    {
+        input.Validate();
+        var before = FindDiskUsageCategory(await ReadSystemDiskUsageRowsAsync(context, agent, token), "Build Cache");
+        List<string> args = ["builder", "prune", "--force"];
+        if (input.All) args.Add("--all");
+        if (input.Until != null)
+        {
+            args.Add("--filter");
+            args.Add("until=" + input.Until);
+        }
+
+        if (input.KeepStorage != null)
+        {
+            args.Add("--keep-storage");
+            args.Add(input.KeepStorage);
+        }
+
+        var prune = await OperationOutput.CommandAsync(context,
+            agent,
+            "docker",
+            Arguments(args.ToArray()),
+            token,
+            change: true,
+            seconds: 300);
+        var after = FindDiskUsageCategory(await ReadSystemDiskUsageRowsAsync(context, agent, token), "Build Cache");
+
+        string? reclaimedSpace = null;
+        foreach (var rawLine in prune.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            if (TryParseReclaimedSpace(line, out var reclaimed)) reclaimedSpace = reclaimed;
+        }
+
+        var summary = string.IsNullOrWhiteSpace(reclaimedSpace)
+            ? "Docker build cache prune completed."
+            : $"Docker build cache prune completed; reclaimed {reclaimedSpace}.";
+        return await OperationOutput.ReportAsync(context,
+            summary,
+            new
+            {
+                input.All,
+                input.Until,
+                input.KeepStorage,
+                ReclaimedSpace = reclaimedSpace,
+                BuildCacheBefore = before,
+                BuildCacheAfter = after
+            });
+    }
+
+    public static async Task<OperationResult> ContainerPruneAsync(MachineWorkflowContext context,
+        DockerContainerPruneInput input,
+        AgentEnvironment agent,
+        CancellationToken token)
+    {
+        input.Validate();
+        var before = FindDiskUsageCategory(await ReadSystemDiskUsageRowsAsync(context, agent, token), "Containers");
+        List<string> args = ["container", "prune", "--force"];
+        if (input.Until != null)
+        {
+            args.Add("--filter");
+            args.Add("until=" + input.Until);
+        }
+
+        var prune = await OperationOutput.CommandAsync(context,
+            agent,
+            "docker",
+            Arguments(args.ToArray()),
+            token,
+            change: true,
+            seconds: 300);
+        var after = FindDiskUsageCategory(await ReadSystemDiskUsageRowsAsync(context, agent, token), "Containers");
+
+        var deletedCount = 0;
+        var inDeletedSection = false;
+        string? reclaimedSpace = null;
+        foreach (var rawLine in prune.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            if (line.Equals("Deleted Containers:", StringComparison.OrdinalIgnoreCase))
+            {
+                inDeletedSection = true;
+                continue;
+            }
+
+            if (TryParseReclaimedSpace(line, out var reclaimed))
+            {
+                reclaimedSpace = reclaimed;
+                inDeletedSection = false;
+                continue;
+            }
+
+            if (inDeletedSection && line.Length is >= 12 and <= 64 && line.All(Uri.IsHexDigit))
+                deletedCount++;
+        }
+
+        var summary = string.IsNullOrWhiteSpace(reclaimedSpace)
+            ? "Docker container prune completed."
+            : $"Docker container prune completed; reclaimed {reclaimedSpace}.";
+        return await OperationOutput.ReportAsync(context,
+            summary,
+            new
+            {
+                input.Until,
+                DeletedCount = deletedCount,
+                ReclaimedSpace = reclaimedSpace,
+                ContainersBefore = before,
+                ContainersAfter = after
+            });
+    }
+
+    private static bool TryParseReclaimedSpace(string line, out string? reclaimedSpace)
+    {
+        const string totalReclaimedPrefix = "Total reclaimed space:";
+        const string totalPrefix = "Total:";
+        if (line.StartsWith(totalReclaimedPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            reclaimedSpace = line[totalReclaimedPrefix.Length..].Trim();
+            return !string.IsNullOrWhiteSpace(reclaimedSpace);
+        }
+
+        if (line.StartsWith(totalPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            reclaimedSpace = line[totalPrefix.Length..].Trim();
+            return !string.IsNullOrWhiteSpace(reclaimedSpace);
+        }
+
+        reclaimedSpace = null;
+        return false;
+    }
+
+    private static async Task<JsonElement[]> ReadSystemDiskUsageRowsAsync(MachineWorkflowContext context,
         AgentEnvironment agent,
         CancellationToken token)
     {
@@ -157,20 +363,31 @@ public static partial class DockerOperations
             Arguments("system", "df", "--format", "{{json .}}"),
             token,
             traceOutput: false);
+        List<JsonElement> rows = [];
         foreach (var line in result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             try
             {
                 using var document = JsonDocument.Parse(line);
-                if (document.RootElement.ValueKind == JsonValueKind.Object &&
-                    document.RootElement.TryGetProperty("Type", out var type) &&
-                    string.Equals(type.GetString(), "Images", StringComparison.OrdinalIgnoreCase))
-                    return document.RootElement.Clone();
+                if (document.RootElement.ValueKind == JsonValueKind.Object)
+                    rows.Add(document.RootElement.Clone());
             }
             catch (JsonException)
             {
-                // Ignore non-JSON diagnostic lines and fall back to null if unavailable.
+                // Ignore non-JSON diagnostic lines and fall back to parsed rows only.
             }
+        }
+
+        return rows.ToArray();
+    }
+
+    private static JsonElement? FindDiskUsageCategory(JsonElement[] rows, string typeName)
+    {
+        foreach (var row in rows)
+        {
+            if (row.TryGetProperty("Type", out var type) &&
+                string.Equals(type.GetString(), typeName, StringComparison.OrdinalIgnoreCase))
+                return row;
         }
 
         return null;
