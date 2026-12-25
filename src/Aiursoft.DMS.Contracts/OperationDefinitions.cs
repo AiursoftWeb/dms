@@ -886,4 +886,28 @@ public static class OperationsWorkflows
             ValidateInput: input => input.Validate(),
             PublicEntry: true)
         { SingleMachineOnly = true };
+
+    [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> StatHubStatus =
+        new("machine.stathub.status",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(StatHubStatus)),
+            "1",
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.High)]
+    public static readonly MachineWorkflowDefinition<StatHubInstallInput, OperationResult> StatHubInstall =
+        new("machine.stathub.install",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(StatHubInstall)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
+    [WorkflowRisk(RiskLevel.High)]
+    public static readonly MachineWorkflowDefinition<StatHubUninstallInput, OperationResult> StatHubUninstall =
+        new("machine.stathub.uninstall",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(StatHubUninstall)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true)
+        { SingleMachineOnly = true };
 }

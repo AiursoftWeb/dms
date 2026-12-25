@@ -677,5 +677,20 @@ public sealed partial class MachineWorkflowRegistry
                 input,
                 CleanTrafficOperations.UninstallAsync,
                 agent));
+        Register(OperationsWorkflows.StatHubStatus,
+            (input, agent) => new OperationWorkflow<EmptyInput>(OperationsWorkflows.StatHubStatus,
+                input,
+                StatHubOperations.StatusAsync,
+                agent));
+        Register(OperationsWorkflows.StatHubInstall,
+            (input, agent) => new OperationWorkflow<StatHubInstallInput>(OperationsWorkflows.StatHubInstall,
+                input,
+                StatHubOperations.InstallAsync,
+                agent));
+        Register(OperationsWorkflows.StatHubUninstall,
+            (input, agent) => new OperationWorkflow<StatHubUninstallInput>(OperationsWorkflows.StatHubUninstall,
+                input,
+                StatHubOperations.UninstallAsync,
+                agent));
     }
 }

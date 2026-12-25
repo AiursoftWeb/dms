@@ -270,6 +270,7 @@ public static partial class DmsCommandApp
                 NewDatabaseDiagnosticsCommand()
             ]),
             CleanTrafficCommands(),
+            StatHubCommands(),
             ClickHouseCommands(),
             MailcowCommands(),
             new Group("networking", "Inspect network interfaces, routes, sockets, firewall rules, TLS, and connectivity.",
