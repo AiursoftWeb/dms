@@ -287,4 +287,40 @@ public class AgentUpgradeTests
         Assert.Throws<ArgumentException>(() => MachineWorkflows.AgentUpgrade.Serialize(new AgentUpgradeInput([release])));
         Assert.Throws<ArgumentException>(() => MachineWorkflows.AgentUpgrade.Serialize(new AgentUpgradeInput([release, release])));
     }
+
+    [TestMethod]
+    public void WriteSystemdUnitsCreatesAgentServiceAndDotNetRuntimePathWatcherAtomically()
+    {
+        var directory = Directory.CreateTempSubdirectory("dms-agent-units-");
+        try
+        {
+            AgentUpgrade.WriteSystemdUnits(directory.FullName);
+
+            var files = Directory.GetFiles(directory.FullName).Select(Path.GetFileName).Order().ToArray();
+            CollectionAssert.AreEqual(
+                new[] { "dms-agent-runtime-restart.service", "dms-agent-runtime-watch.path", "dms-agent.service" },
+                files);
+
+            var service = File.ReadAllText(Path.Combine(directory.FullName, "dms-agent.service"));
+            StringAssert.Contains(service, "ExecStart=/opt/aiursoft-dms-agent/dms-agent run");
+            StringAssert.Contains(service, "Restart=on-failure");
+
+            var pathUnit = File.ReadAllText(Path.Combine(directory.FullName, "dms-agent-runtime-watch.path"));
+            StringAssert.Contains(pathUnit, "PathChanged=/usr/lib/dotnet/shared/Microsoft.NETCore.App");
+            StringAssert.Contains(pathUnit, "PathChanged=/usr/share/dotnet/shared/Microsoft.NETCore.App");
+            StringAssert.Contains(pathUnit, "Unit=dms-agent-runtime-restart.service");
+            StringAssert.Contains(pathUnit, "WantedBy=multi-user.target");
+
+            var restartUnit = File.ReadAllText(Path.Combine(directory.FullName, "dms-agent-runtime-restart.service"));
+            StringAssert.Contains(restartUnit, "StartLimitIntervalSec=0");
+            StringAssert.Contains(restartUnit, "Type=oneshot");
+            StringAssert.Contains(restartUnit, "pgrep -x dpkg");
+            StringAssert.Contains(restartUnit, "pgrep -x apt-get");
+            StringAssert.Contains(restartUnit, "/usr/bin/systemctl try-restart dms-agent.service");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
 }
