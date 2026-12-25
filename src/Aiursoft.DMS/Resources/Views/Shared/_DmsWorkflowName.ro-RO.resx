@@ -48,6 +48,9 @@
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Inspeccionează starea Clean Traffic</value>
   </data>
+  <data name="Inspect Docker storage usage" xml:space="preserve">
+    <value>Inspectează utilizarea stocării Docker</value>
+  </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Inspeccionează regulile Sieve Mailcow</value>
   </data>
@@ -56,6 +59,9 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Inspeccionează topologia și parametrii bcache</value>
+  </data>
+  <data name="Inspect systemd unit configuration" xml:space="preserve">
+    <value>Inspectează configurația unității systemd</value>
   </data>
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Instalează sau actualizează Clean Traffic</value>
@@ -71,6 +77,12 @@
   </data>
   <data name="Preview APT package changes" xml:space="preserve">
     <value>Previzualizează modificările pachetelor APT</value>
+  </data>
+  <data name="Prune stopped Docker containers" xml:space="preserve">
+    <value>Curăță containerele Docker oprite</value>
+  </data>
+  <data name="Prune unused Docker build cache" xml:space="preserve">
+    <value>Elimină memoria cache de compilare Docker nefolosită</value>
   </data>
   <data name="Prune unused Docker images" xml:space="preserve">
     <value>Elimină imaginile Docker nefolosite</value>

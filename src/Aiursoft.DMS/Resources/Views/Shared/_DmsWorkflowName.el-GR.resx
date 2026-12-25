@@ -48,6 +48,9 @@
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Επιθεώρηση κατάστασης Clean Traffic</value>
   </data>
+  <data name="Inspect Docker storage usage" xml:space="preserve">
+    <value>Έλεγχος χρήσης αποθηκευτικού χώρου Docker</value>
+  </data>
   <data name="Inspect Mailcow Sieve rules" xml:space="preserve">
     <value>Εξετάστε τους κανόνες Sieve του Mailcow</value>
   </data>
@@ -56,6 +59,9 @@
   </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Εξέταση της τοπολογίας και των παραμέτρων bcache</value>
+  </data>
+  <data name="Inspect systemd unit configuration" xml:space="preserve">
+    <value>Εξέταση ρυθμίσεων μονάδας systemd</value>
   </data>
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Εγκατάσταση ή αναβάθμιση Clean Traffic</value>
@@ -71,6 +77,12 @@
   </data>
   <data name="Preview APT package changes" xml:space="preserve">
     <value>Προεπισκόπηση αλλαγών πακέτων APT</value>
+  </data>
+  <data name="Prune stopped Docker containers" xml:space="preserve">
+    <value>Αφαίρεση σταματημένων containers Docker</value>
+  </data>
+  <data name="Prune unused Docker build cache" xml:space="preserve">
+    <value>Καθαρισμός μη χρησιμοποιούμενης μετάνοιας δοκιμής Docker</value>
   </data>
   <data name="Prune unused Docker images" xml:space="preserve">
     <value>Αφαίρεση μη χρησιμοποιούμενων εικόνων Docker</value>
