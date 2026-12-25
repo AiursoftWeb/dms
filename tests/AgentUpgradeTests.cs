@@ -304,6 +304,7 @@ public class AgentUpgradeTests
             var service = File.ReadAllText(Path.Combine(directory.FullName, "dms-agent.service"));
             StringAssert.Contains(service, "ExecStart=/opt/aiursoft-dms-agent/dms-agent run");
             StringAssert.Contains(service, "Restart=on-failure");
+            StringAssert.Contains(service, "SuccessExitStatus=143");
 
             var pathUnit = File.ReadAllText(Path.Combine(directory.FullName, "dms-agent-runtime-watch.path"));
             StringAssert.Contains(pathUnit, "PathChanged=/usr/lib/dotnet/shared/Microsoft.NETCore.App");

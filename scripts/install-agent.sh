@@ -82,6 +82,7 @@ User=root
 ExecStart=/opt/aiursoft-dms-agent/dms-agent run
 Restart=on-failure
 RestartSec=15
+SuccessExitStatus=143
 UMask=0077
 
 [Install]
