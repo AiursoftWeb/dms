@@ -340,5 +340,206 @@ public class CleanupWorkflowTests
         StringAssert.Contains(journalHelp.StdOut, "--vacuum-time");
         StringAssert.Contains(journalHelp.StdOut, "--vacuum-files");
         StringAssert.Contains(journalHelp.StdOut, "--no-rotate");
+
+        var systemDfHelp = await cli.TestRunAsync(["machine", "docker", "system-df", "--help"]);
+        Assert.AreEqual(0, systemDfHelp.ProgramReturn, systemDfHelp.StdErr);
+        StringAssert.Contains(systemDfHelp.StdOut, "--verbose");
+        StringAssert.Contains(systemDfHelp.StdOut, "--limit");
+
+        var builderPruneHelp = await cli.TestRunAsync(["machine", "docker", "builder", "prune", "--help"]);
+        Assert.AreEqual(0, builderPruneHelp.ProgramReturn, builderPruneHelp.StdErr);
+        StringAssert.Contains(builderPruneHelp.StdOut, "--all");
+        StringAssert.Contains(builderPruneHelp.StdOut, "--until");
+        StringAssert.Contains(builderPruneHelp.StdOut, "--keep-storage");
+
+        var containerPruneHelp = await cli.TestRunAsync(["machine", "docker", "container", "prune", "--help"]);
+        Assert.AreEqual(0, containerPruneHelp.ProgramReturn, containerPruneHelp.StdErr);
+        StringAssert.Contains(containerPruneHelp.StdOut, "--until");
+    }
+
+    [TestMethod]
+    public async Task DockerSystemDfCollectsAllCategoriesAndSupportsVerboseTruncation()
+    {
+        Assert.AreEqual(RiskLevel.Low, OperationsWorkflows.DockerSystemDf.Risk);
+        Assert.Throws<ArgumentException>(() =>
+            OperationsWorkflows.DockerSystemDf.Serialize(new DockerSystemDfInput(Limit: 0)));
+        Assert.Throws<ArgumentException>(() =>
+            OperationsWorkflows.DockerSystemDf.Serialize(new DockerSystemDfInput(Limit: 501)));
+
+        List<NativeCommand> commands = [];
+        var host = new OperationHost(native: (cmd, _) =>
+        {
+            commands.Add(cmd);
+            if (cmd.Arguments.Contains("--verbose"))
+            {
+                return Task.FromResult(new NativeResult(0,
+                    "{\"Images\":[{\"Repository\":\"a\"},{\"Repository\":\"b\"},{\"Repository\":\"c\"}],\"Volumes\":[{\"Name\":\"v1\"}]}\n",
+                    ""));
+            }
+
+            return Task.FromResult(new NativeResult(0,
+                "{\"Type\":\"Images\",\"TotalCount\":\"10\",\"Active\":\"5\",\"Size\":\"4GB\",\"Reclaimable\":\"2GB (50%)\"}\n" +
+                "{\"Type\":\"Containers\",\"TotalCount\":\"6\",\"Active\":\"5\",\"Size\":\"50MB\",\"Reclaimable\":\"10MB\"}\n" +
+                "{\"Type\":\"Local Volumes\",\"TotalCount\":\"8\",\"Active\":\"6\",\"Size\":\"9GB\",\"Reclaimable\":\"1GB\"}\n" +
+                "{\"Type\":\"Build Cache\",\"TotalCount\":\"20\",\"Active\":\"0\",\"Size\":\"3GB\",\"Reclaimable\":\"3GB\"}\n",
+                ""));
+        });
+
+        var (summaryResult, _) = await RunAsync(OperationsWorkflows.DockerSystemDf, new DockerSystemDfInput(), host);
+        Assert.IsTrue(summaryResult.Complete);
+        Assert.HasCount(1, commands);
+        Assert.AreEqual(4, summaryResult.Facts!.Value.GetProperty("Categories").GetArrayLength());
+
+        var (verboseResult, events) = await RunAsync(
+            OperationsWorkflows.DockerSystemDf,
+            new DockerSystemDfInput(Verbose: true, Limit: 2),
+            host);
+        Assert.IsFalse(verboseResult.Complete);
+        var imagesSection = verboseResult.Facts!.Value.GetProperty("Details").GetProperty("Images");
+        Assert.AreEqual(3, imagesSection.GetProperty("TotalCount").GetInt32());
+        Assert.IsTrue(imagesSection.GetProperty("Truncated").GetBoolean());
+        Assert.AreEqual(2, imagesSection.GetProperty("Items").GetArrayLength());
+        Assert.IsTrue(events.Any(e => e.IsTrace && e.Message.Contains("Images", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("500MB")]
+    [DataRow("5GB")]
+    [DataRow("10GiB")]
+    [DataRow("1024B")]
+    public void DockerBuilderPruneAcceptsValidKeepStorage(string? keepStorage)
+    {
+        var json = OperationsWorkflows.DockerBuilderPrune.Serialize(new DockerBuilderPruneInput(KeepStorage: keepStorage));
+        var parsed = OperationsWorkflows.DockerBuilderPrune.ReadInput(json);
+        Assert.AreEqual(keepStorage, parsed.KeepStorage);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("0GB")]
+    [DataRow("-5GB")]
+    [DataRow("5GB; rm -rf /")]
+    [DataRow("--volumes")]
+    public void DockerBuilderPruneRejectsInvalidKeepStorage(string badKeepStorage)
+    {
+        Assert.Throws<ArgumentException>(() =>
+            OperationsWorkflows.DockerBuilderPrune.Serialize(new DockerBuilderPruneInput(KeepStorage: badKeepStorage)));
+    }
+
+    [TestMethod]
+    public async Task DockerBuilderPrunePassesFiltersAndReportsReclaimedSpace()
+    {
+        Assert.AreEqual(RiskLevel.Medium, OperationsWorkflows.DockerBuilderPrune.Risk);
+        Assert.Throws<JsonException>(() =>
+            OperationsWorkflows.DockerBuilderPrune.ReadInput("{\"All\":false,\"Volumes\":true}"));
+
+        List<NativeCommand> commands = [];
+        var dfCalls = 0;
+        var host = new OperationHost(native: (cmd, _) =>
+        {
+            commands.Add(cmd);
+            if (cmd.Arguments.Contains("df"))
+            {
+                dfCalls++;
+                var line = dfCalls == 1
+                    ? "{\"Type\":\"Build Cache\",\"TotalCount\":\"40\",\"Active\":\"0\",\"Size\":\"6.2GB\",\"Reclaimable\":\"6.2GB\"}\n"
+                    : "{\"Type\":\"Build Cache\",\"TotalCount\":\"4\",\"Active\":\"0\",\"Size\":\"1.0GB\",\"Reclaimable\":\"0B\"}\n";
+                return Task.FromResult(new NativeResult(0, line, ""));
+            }
+
+            return Task.FromResult(new NativeResult(0, "ID\tRECLAIMABLE\nTotal:\t5.2GB\n", ""));
+        });
+
+        var (result, _) = await RunAsync(
+            OperationsWorkflows.DockerBuilderPrune,
+            new DockerBuilderPruneInput(All: true, Until: "168h", KeepStorage: "1GB"),
+            host);
+
+        Assert.IsTrue(result.Complete);
+        Assert.AreEqual("Docker build cache prune completed; reclaimed 5.2GB.", result.Summary);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "--host", "unix:///var/run/docker.sock",
+                "builder", "prune", "--force", "--all",
+                "--filter", "until=168h",
+                "--keep-storage", "1GB"
+            },
+            commands[1].Arguments.ToArray());
+        Assert.AreEqual(300, commands[1].TimeoutSeconds);
+        Assert.AreEqual("5.2GB", result.Facts!.Value.GetProperty("ReclaimedSpace").GetString());
+        Assert.AreEqual("6.2GB", result.Facts!.Value.GetProperty("BuildCacheBefore").GetProperty("Size").GetString());
+        Assert.AreEqual("1.0GB", result.Facts!.Value.GetProperty("BuildCacheAfter").GetProperty("Size").GetString());
+    }
+
+    [TestMethod]
+    public async Task DockerBuilderPruneFailureDuringMutationRequiresVerificationWithoutRetry()
+    {
+        var pruneCalls = 0;
+        var host = new OperationHost(native: (cmd, _) =>
+        {
+            if (cmd.Arguments.Contains("prune"))
+            {
+                pruneCalls++;
+                return Task.FromResult(new NativeResult(1, "", "builder prune failed"));
+            }
+
+            return Task.FromResult(new NativeResult(0, "", ""));
+        });
+
+        await Assert.ThrowsAsync<WorkflowNeedsVerificationException>(() =>
+            RunAsync(OperationsWorkflows.DockerBuilderPrune, new DockerBuilderPruneInput(), host));
+        Assert.AreEqual(1, pruneCalls);
+    }
+
+    [TestMethod]
+    public async Task DockerContainerPruneCountsDeletedContainersAndReportsReclaimedSpace()
+    {
+        Assert.AreEqual(RiskLevel.Medium, OperationsWorkflows.DockerContainerPrune.Risk);
+        Assert.Throws<JsonException>(() =>
+            OperationsWorkflows.DockerContainerPrune.ReadInput("{\"Volumes\":true}"));
+
+        List<NativeCommand> commands = [];
+        var dfCalls = 0;
+        var host = new OperationHost(native: (cmd, _) =>
+        {
+            commands.Add(cmd);
+            if (cmd.Arguments.Contains("df"))
+            {
+                dfCalls++;
+                var line = dfCalls == 1
+                    ? "{\"Type\":\"Containers\",\"TotalCount\":\"10\",\"Active\":\"8\",\"Size\":\"300MB\",\"Reclaimable\":\"120MB\"}\n"
+                    : "{\"Type\":\"Containers\",\"TotalCount\":\"8\",\"Active\":\"8\",\"Size\":\"180MB\",\"Reclaimable\":\"0B\"}\n";
+                return Task.FromResult(new NativeResult(0, line, ""));
+            }
+
+            return Task.FromResult(new NativeResult(0,
+                "Deleted Containers:\n" +
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n" +
+                "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\n\n" +
+                "Total reclaimed space: 120MB\n",
+                ""));
+        });
+
+        var (result, _) = await RunAsync(
+            OperationsWorkflows.DockerContainerPrune,
+            new DockerContainerPruneInput(Until: "24h"),
+            host);
+
+        Assert.IsTrue(result.Complete);
+        Assert.AreEqual("Docker container prune completed; reclaimed 120MB.", result.Summary);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "--host", "unix:///var/run/docker.sock",
+                "container", "prune", "--force",
+                "--filter", "until=24h"
+            },
+            commands[1].Arguments.ToArray());
+        Assert.AreEqual(2, result.Facts!.Value.GetProperty("DeletedCount").GetInt32());
+        Assert.AreEqual("120MB", result.Facts!.Value.GetProperty("ReclaimedSpace").GetString());
+        Assert.AreEqual("300MB", result.Facts!.Value.GetProperty("ContainersBefore").GetProperty("Size").GetString());
+        Assert.AreEqual("180MB", result.Facts!.Value.GetProperty("ContainersAfter").GetProperty("Size").GetString());
     }
 }

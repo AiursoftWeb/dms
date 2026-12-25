@@ -65,9 +65,18 @@ public static partial class DmsCommandApp
                     NewDockerFilesystemCpToCommand(),
                     NewDockerFilesystemCpFromCommand()
                 ]),
+                NewDockerSystemDfCommand(),
                 new Group("image", "Manage Docker images on the machine.",
                 [
                     NewDockerImagePruneCommand()
+                ]),
+                new Group("builder", "Manage Docker BuildKit build cache on the machine.",
+                [
+                    NewDockerBuilderPruneCommand()
+                ]),
+                new Group("container", "Manage stopped Docker containers on the machine.",
+                [
+                    NewDockerContainerPruneCommand()
                 ]),
                 new Group("system", "Inspect Docker storage usage.",
                 [

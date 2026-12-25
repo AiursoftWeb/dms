@@ -196,7 +196,10 @@ Runtime/health/image evidence excludes raw container environment and secret cont
 | `docker stop` | Medium | `--container` required; `--timeout-seconds=30` |
 | `docker start` | Medium | `--container` required |
 | `docker restart` | Medium | `--container` required; `--timeout-seconds=30` |
+| `docker system-df` | Low | `--verbose=false`; `--limit=100` (structured JSON breakdown of images, containers, volumes, and build cache) |
 | `docker image prune` | Medium | `--all=false`; `--until` |
+| `docker builder prune` | Medium | `--all=false`; `--until`; `--keep-storage` (BuildKit cache only; never touches containers or volumes) |
+| `docker container prune` | Medium | `--until` (stopped containers only; never touches running containers or volumes) |
 | `docker filesystem export` | Low | `--container` required; `--path` required; `--recursive`; `--max-bytes=268435456`; requires read permission for other users |
 | `docker filesystem export-as-root` | VeryHigh | `--container` required; `--path` required; `--recursive`; `--max-bytes=268435456`; exports with Agent privileges |
 | `docker filesystem cp-to` | VeryHigh | `--container` required; `--source` required; `--destination` required; `--recursive`; `--overwrite` |
