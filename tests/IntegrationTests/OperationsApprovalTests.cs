@@ -280,6 +280,15 @@ public class OperationsApprovalTests : TestBase
         yield return (OperationsWorkflows.CleanTrafficFlush,
             new CleanTrafficFlushInput("all", "all"), RiskLevel.High,
             "machine clean-traffic flush");
+        yield return (OperationsWorkflows.StatHubStatus,
+            new EmptyInput(), RiskLevel.Low,
+            "machine stathub status");
+        yield return (OperationsWorkflows.StatHubInstall,
+            new StatHubInstallInput(), RiskLevel.High,
+            "machine stathub install");
+        yield return (OperationsWorkflows.StatHubUninstall,
+            new StatHubUninstallInput(StatHubUninstallInput.RequiredConfirmation), RiskLevel.High,
+            "machine stathub uninstall");
         yield return (OperationsWorkflows.CleanTrafficInstall,
             new CleanTrafficInstallInput(SkipInitialRefresh: false), RiskLevel.High,
             "machine clean-traffic install");
@@ -399,8 +408,8 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("2", OperationsWorkflows.LayoutBcacheInfo.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheTune.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheFlush.Version);
-        Assert.HasCount(130, cases);
-        Assert.AreEqual(130, cases.Select(c => c.Definition.Name).Distinct().Count());
+        Assert.HasCount(133, cases);
+        Assert.AreEqual(133, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
         var allMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", allMachines: true);
         var multipleMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", [machine.Id, Guid.NewGuid()]);
