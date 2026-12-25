@@ -18,11 +18,14 @@ public class ErrorController : Controller
         // Error responses must not bind the original request body, which may be malformed.
         var code = Convert.ToInt32(RouteData.Values["code"], CultureInfo.InvariantCulture);
         var returnUrl = Request.Query["returnUrl"].FirstOrDefault();
+        var safeReturnUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? returnUrl
+            : null;
         var model = new ErrorViewModel
         {
             RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier,
             ErrorCode = code,
-            ReturnUrl = string.IsNullOrWhiteSpace(returnUrl) ? null : returnUrl
+            ReturnUrl = safeReturnUrl
         };
 
         switch (code)
