@@ -68,6 +68,7 @@ Literal paths, bounded text reads and explicit directory recursion. File transfe
 | Command | Risk | Options |
 | --- | --- | --- |
 | `filesystem ls` | Low | `--path` required; `--limit=200`; `--depth=1` |
+| `filesystem du-top` | Low | `--path` required; `--depth=1` (`0..6`); `--limit=30` (`1..200`); returns largest entries sorted descending with human-readable sizes |
 | `filesystem stat` | Low | `--path` required |
 | `filesystem cat` | Low | `--path` required; `--lines=100`; `--max-bytes=65536`; requires read permission for other users |
 | `filesystem cat-as-root` | VeryHigh | `--path` required; `--lines=100`; `--max-bytes=65536`; reads with Agent privileges |

@@ -27,6 +27,22 @@ public static partial class DmsCommandApp
             depth);
     }
 
+    private static ActionCommand NewFilesystemDuTopCommand()
+    {
+        var path = new Option<string>("--path") { Required = true, Description = "Absolute directory path to measure." };
+        var depth = new Option<int>("--depth")
+            { DefaultValueFactory = _ => 1, Description = "Maximum directory depth to measure (0 to 6)." };
+        var limit = new Option<int>("--limit")
+            { DefaultValueFactory = _ => 30, Description = "Maximum largest entries to return (1 to 200)." };
+        return StandardCommand("du-top",
+            "Measure directory disk usage and return the largest entries sorted descending in structured output.",
+            OperationsWorkflows.FilesystemDuTop,
+            p => new FilesystemDuTopInput(p.GetValue(path)!, p.GetValue(depth), p.GetValue(limit)),
+            path,
+            depth,
+            limit);
+    }
+
     private static ActionCommand NewFilesystemStatCommand()
     {
         var path = new Option<string>("--path")

@@ -86,6 +86,16 @@ public sealed record ListPathInput(string Path, int Limit = 200, int Depth = 1) 
     }
 }
 
+public sealed record FilesystemDuTopInput(string Path, int Depth = 1, int Limit = 30) : IOperationInput
+{
+    public void Validate()
+    {
+        OperationValidation.Path(Path);
+        if (Depth is < 0 or > 6) throw new ArgumentException("Depth must be 0 to 6.");
+        OperationValidation.Limit(Limit, 200);
+    }
+}
+
 public sealed record TextFileInput(string Path, int Lines = 100, int MaxBytes = 65536) : IOperationInput
 {
     public void Validate()

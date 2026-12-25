@@ -48,6 +48,104 @@ public static class FilesystemOperations
         .Select(line => line.Split(' ')[4].Replace("\\040", " ", StringComparison.Ordinal)
             .Replace("\\011", "\t", StringComparison.Ordinal).Replace("\\012", "\n", StringComparison.Ordinal).Replace("\\134", "\\", StringComparison.Ordinal))
         .ToHashSet(StringComparer.Ordinal);
+
+    public static async Task<OperationResult> DuTopAsync(MachineWorkflowContext context,
+        FilesystemDuTopInput input,
+        AgentEnvironment agent,
+        CancellationToken token)
+    {
+        input.Validate();
+        var result = await OperationOutput.CommandAsync(context,
+            agent,
+            "/usr/bin/nice",
+            [
+                "-n", "19",
+                "/usr/bin/ionice", "-c", "3",
+                "/usr/bin/timeout", "--kill-after=5s", "60s",
+                "/usr/bin/du",
+                "--one-file-system", "--no-dereference", "--block-size=1",
+                "--max-depth=" + input.Depth.ToString(CultureInfo.InvariantCulture),
+                "--", input.Path
+            ],
+            token,
+            traceOutput: false,
+            seconds: 75);
+
+        List<(long Bytes, string Path)> parsed = [];
+        foreach (var rawLine in result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var tab = rawLine.IndexOf('\t');
+            if (tab <= 0) continue;
+            if (!long.TryParse(rawLine[..tab].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var bytes))
+                continue;
+            var entryPath = rawLine[(tab + 1)..];
+            if (entryPath.Length == 0) continue;
+            parsed.Add((bytes, entryPath));
+        }
+
+        var sorted = parsed
+            .OrderByDescending(e => e.Bytes)
+            .ThenBy(e => e.Path, StringComparer.Ordinal)
+            .ToArray();
+
+        var normalizedRoot = input.Path.Length > 1 ? input.Path.TrimEnd('/') : input.Path;
+        long? rootBytes = null;
+        foreach (var item in sorted)
+        {
+            var itemNorm = item.Path.Length > 1 ? item.Path.TrimEnd('/') : item.Path;
+            if (string.Equals(itemNorm, normalizedRoot, StringComparison.Ordinal))
+            {
+                rootBytes = item.Bytes;
+                break;
+            }
+        }
+
+        var truncated = sorted.Length > input.Limit;
+        if (truncated)
+        {
+            await context.WarningAsync(
+                $"Directory usage under '{input.Path}' produced {sorted.Length} entries; returning top {input.Limit} largest.");
+        }
+
+        var topEntries = sorted.Take(input.Limit)
+            .Select(e => new { e.Path, e.Bytes, HumanSize = FormatBytes(e.Bytes) })
+            .ToArray();
+
+        var summary = rootBytes.HasValue
+            ? $"Directory usage collected for '{input.Path}' ({FormatBytes(rootBytes.Value)}); returned top {topEntries.Length} of {sorted.Length} entries."
+            : $"Directory usage collected for '{input.Path}'; returned top {topEntries.Length} of {sorted.Length} entries.";
+
+        return await OperationOutput.ReportAsync(context,
+            summary,
+            new
+            {
+                input.Path,
+                input.Depth,
+                input.Limit,
+                RootBytes = rootBytes,
+                RootHumanSize = rootBytes.HasValue ? FormatBytes(rootBytes.Value) : null,
+                TotalEntriesObserved = sorted.Length,
+                Truncated = truncated,
+                Entries = topEntries
+            },
+            !truncated);
+    }
+
+    internal static string FormatBytes(long bytes)
+    {
+        string[] units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+        double value = bytes;
+        var unitIndex = 0;
+        while (value >= 1024.0 && unitIndex < units.Length - 1)
+        {
+            value /= 1024.0;
+            unitIndex++;
+        }
+
+        return unitIndex == 0
+            ? $"{bytes.ToString(CultureInfo.InvariantCulture)} B"
+            : $"{value.ToString("0.00", CultureInfo.InvariantCulture)} {units[unitIndex]}";
+    }
     public static async Task<OperationResult> LsAsync(MachineWorkflowContext context, ListPathInput input, AgentEnvironment agent, CancellationToken token)
     {
         input.Validate(); SafeOperationPaths.Check(input.Path);

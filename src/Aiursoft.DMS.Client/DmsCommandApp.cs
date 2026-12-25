@@ -88,6 +88,7 @@ public static partial class DmsCommandApp
             new Group("filesystem", "Inspect, read, search, move, transfer, and delete files or directories on a machine.",
             [
                 DirectoryUsageCommand(),
+                NewFilesystemDuTopCommand(),
                 RemovePathCommand(),
                 NewFilesystemLsCommand(),
                 NewFilesystemStatCommand(),
@@ -755,6 +756,10 @@ public static partial class DmsCommandApp
             { Description = "Lockbox ID, lb/<UUID>.", CustomParser = result => ParseLockboxId(result) ?? default };
         private readonly Option<bool> _verbose = new("--verbose")
             { Description = "Include full execution parameters and target machines in the output." };
+        private readonly Option<bool> _wait = new("--wait")
+            { DefaultValueFactory = _ => false, Description = "Wait for an automatically approved workflow to finish and display its final status and results." };
+        private readonly Option<int> _waitTimeout = new("--wait-timeout")
+            { DefaultValueFactory = _ => 120, Description = "Maximum seconds to wait when --wait is enabled (5 to 600)." };
 
         private readonly Option<DecisionState?> _decision = new("--decision")
             { Description = "Filter by Pending, Approved, Denied, Withdrawn, or Expired." };
@@ -816,6 +821,11 @@ public static partial class DmsCommandApp
                 yield return _request;
                 yield return _reason;
                 if (readResult != null) yield return _showLockboxId;
+                else
+                {
+                    yield return _wait;
+                    yield return _waitTimeout;
+                }
                 if (definition?.RequiresTargets == true)
                 {
                     if (definition.SingleMachineOnly)
@@ -933,6 +943,8 @@ public static partial class DmsCommandApp
                 });
                 if (ShouldWaitForOpenResult(context))
                     response = await ReadOpenResultAsync(client, response, requestId, context);
+                else if (readResult == null && context.GetValue(_wait))
+                    response = await WaitForSubmissionAsync(client, response, context);
             }
             else if (action == "clickhouse-result")
             {
@@ -988,6 +1000,55 @@ public static partial class DmsCommandApp
                 .Where(node => node["Id"]?.ToObject<Guid>() != id));
             response.Data = new WorkflowStatusView(selected, descendants);
             return response;
+        }
+
+        private async Task<DmsResponse> WaitForSubmissionAsync(DmsApiClient client, DmsResponse response, ParseResult context)
+        {
+            var waitTimeout = context.GetValue(_waitTimeout);
+            if (waitTimeout is < 5 or > 600)
+                throw new ArgumentException("--wait-timeout must be between 5 and 600 seconds.");
+
+            var receipt = (response.Data as JObject)?.ToObject<LockboxReceipt>();
+            if (receipt == null) return response;
+
+            if (receipt.WorkflowId == null)
+            {
+                context.InvocationConfiguration.Error.WriteLine(
+                    $"Lockbox {receipt.LockboxId} requires approval before execution; not waiting.");
+                return response;
+            }
+
+            var workflowId = receipt.WorkflowId.Value;
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(waitTimeout);
+            var delayMs = 500;
+            var timedOut = true;
+
+            while (true)
+            {
+                var status = await client.GetWorkflowAsync(workflowId);
+                var state = (status.Data as JObject)?["State"]?.ToObject<RunState?>();
+                if (state.HasValue && (state.Value.Terminal() || state.Value == RunState.NeedsVerification))
+                {
+                    timedOut = false;
+                    break;
+                }
+
+                var remaining = deadline - DateTimeOffset.UtcNow;
+                if (remaining <= TimeSpan.Zero) break;
+                var sleep = remaining < TimeSpan.FromMilliseconds(delayMs)
+                    ? remaining
+                    : TimeSpan.FromMilliseconds(delayMs);
+                await Task.Delay(sleep);
+                delayMs = Math.Min(1000, delayMs + 250);
+            }
+
+            if (timedOut)
+            {
+                context.InvocationConfiguration.Error.WriteLine(
+                    $"Timed out waiting {waitTimeout}s for workflow {workflowId}; check later with: dms workflow status {workflowId}");
+            }
+
+            return await ReadWorkflowStatusAsync(client, workflowId, SelectedFormat(context));
         }
 
         private bool ShouldWaitForOpenResult(ParseResult context) =>
