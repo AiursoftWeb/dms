@@ -176,6 +176,7 @@ public static partial class DmsCommandApp
                     "Read the current status of a systemd service.",
                     MachineWorkflows.ServiceStatus),
                 NewSystemctlListCommand(),
+                NewSystemctlCatCommand(),
                 NewSystemctlStartCommand(),
                 NewSystemctlStopCommand()
             ]),

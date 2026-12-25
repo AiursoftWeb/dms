@@ -507,6 +507,14 @@ public static class OperationsWorkflows
     public static readonly MachineWorkflowDefinition<ServiceListInput, OperationResult> SystemctlList =
         new("machine.systemctl.list", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemctlList)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
+    [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<SystemctlCatInput, OperationResult> SystemctlCat =
+        new("machine.systemctl.cat",
+            WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemctlCat)),
+            "1",
+            ValidateInput: input => input.Validate(),
+            PublicEntry: true);
+
     [WorkflowRisk(RiskLevel.Medium)]
     public static readonly MachineWorkflowDefinition<ServiceInput, OperationResult> SystemctlStart =
         new("machine.systemctl.start",

@@ -64,6 +64,44 @@ public static partial class SystemOperations
             lines.Length <= input.Limit);
     }
 
+    public static async Task<OperationResult> SystemctlCatAsync(MachineWorkflowContext context,
+        SystemctlCatInput input,
+        AgentEnvironment agent,
+        CancellationToken token)
+    {
+        input.Validate();
+        var result = await OperationOutput.CommandAsync(context,
+            agent,
+            "systemctl",
+            ["cat", "--no-pager", "--", input.Service],
+            token,
+            traceOutput: false);
+        var redacted = SystemdUnitRedactor.Redact(result.Output, input.MaxLines);
+        if (redacted.Truncated)
+        {
+            await context.WarningAsync(
+                $"Unit '{input.Service}' has {redacted.TotalLines} lines; output truncated to {input.MaxLines} lines.");
+        }
+
+        var summary = redacted.Files.Length == 1
+            ? $"Redacted systemd unit configuration collected from {redacted.Files[0]}."
+            : $"Redacted systemd unit configuration collected across {redacted.Files.Length} files.";
+        return await OperationOutput.ReportAsync(context,
+            summary,
+            new
+            {
+                input.Service,
+                redacted.Files,
+                redacted.Content,
+                redacted.TotalLines,
+                input.MaxLines,
+                redacted.Truncated,
+                redacted.RedactedCount,
+                SystemdUnitRedactor.RedactionPolicy
+            },
+            !redacted.Truncated);
+    }
+
     public static Task<OperationResult> SystemctlStartAsync(MachineWorkflowContext context,
         ServiceInput input,
         AgentEnvironment agent,
