@@ -367,6 +367,20 @@ public sealed record ServiceListInput(bool FailedOnly = false, int Limit = 200) 
     public void Validate() => OperationValidation.Limit(Limit);
 }
 
+public sealed partial record SystemctlCatInput(string Service, int MaxLines = 500) : IOperationInput
+{
+    public void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(Service) || !UnitName().IsMatch(Service))
+            throw new ArgumentException("A concrete systemd unit name (such as nginx.service or certbot.timer) is required.");
+        if (MaxLines is < 1 or > 2000)
+            throw new ArgumentException("MaxLines must be between 1 and 2000.");
+    }
+
+    [GeneratedRegex(@"\A[a-zA-Z0-9][a-zA-Z0-9_.@-]{0,190}\.(?:service|timer|socket|target|path|mount|slice|scope)\z")]
+    private static partial Regex UnitName();
+}
+
 public sealed record JournalInput(
     string? Service = null,
     string? Boot = null,

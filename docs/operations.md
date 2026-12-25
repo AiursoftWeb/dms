@@ -232,6 +232,7 @@ System/clock/boot observations, systemd state/journal/timers, package inspection
 | `system info` | Safe | — |
 | `system uptime` | Safe | — |
 | `systemctl list` | Low | `--failed-only`; `--limit=200` |
+| `systemctl cat` | Low | `--service` required (`.service`, `.timer`, `.socket`, `.target`, `.path`, `.mount`, `.slice`, `.scope`); `--max-lines=500`; merges vendor unit and drop-ins with sensitive `Environment=`, `SetCredential=`, and `Exec*` secrets redacted |
 | `systemctl start` | Medium | `--service` required |
 | `systemctl stop` | Medium | `--service` required |
 | `system journal` | Low | `--service`; `--boot`; `--level`; `--since`; `--until`; `--limit=200`; `--kernel`; `--before-cursor` |

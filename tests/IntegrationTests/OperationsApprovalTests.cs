@@ -168,6 +168,8 @@ public class OperationsApprovalTests : TestBase
         yield return (OperationsWorkflows.SystemUptime, new EmptyInput(), RiskLevel.Safe, "machine system uptime");
         yield return (OperationsWorkflows.SystemctlList, new ServiceListInput(), RiskLevel.Low,
             "machine systemctl list");
+        yield return (OperationsWorkflows.SystemctlCat, new SystemctlCatInput("dms-fixture.service"), RiskLevel.Low,
+            "machine systemctl cat");
         yield return (OperationsWorkflows.SystemctlStart, new ServiceInput("dms-fixture.service"), RiskLevel.Medium,
             "machine systemctl start");
         yield return (OperationsWorkflows.SystemctlStop, new ServiceInput("dms-fixture.service"), RiskLevel.Medium,
@@ -395,8 +397,8 @@ public class OperationsApprovalTests : TestBase
         Assert.AreEqual("2", OperationsWorkflows.LayoutBcacheInfo.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheTune.Version);
         Assert.AreEqual("1", OperationsWorkflows.LayoutBcacheFlush.Version);
-        Assert.HasCount(128, cases);
-        Assert.AreEqual(128, cases.Select(c => c.Definition.Name).Distinct().Count());
+        Assert.HasCount(129, cases);
+        Assert.AreEqual(129, cases.Select(c => c.Definition.Name).Distinct().Count());
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
         var allMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", allMachines: true);
         var multipleMachines = OperationsWorkflows.SshDisable.Request(new EmptyInput(), "Verify target scope", [machine.Id, Guid.NewGuid()]);

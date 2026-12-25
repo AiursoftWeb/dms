@@ -1124,6 +1124,20 @@ public static partial class DmsCommandApp
             limit);
     }
 
+    private static ActionCommand NewSystemctlCatCommand()
+    {
+        var service = new Option<string>("--service")
+            { Required = true, Description = "systemd unit name, such as nginx.service or stathub-update.timer." };
+        var maxLines = new Option<int>("--max-lines")
+            { DefaultValueFactory = _ => 500, Description = "Maximum number of lines to return (1 to 2000)." };
+        return StandardCommand("cat",
+            "Read the merged systemd unit file and drop-in overrides with sensitive values redacted.",
+            OperationsWorkflows.SystemctlCat,
+            p => new SystemctlCatInput(p.GetValue(service)!, p.GetValue(maxLines)),
+            service,
+            maxLines);
+    }
+
     private static ActionCommand NewSystemctlStartCommand()
     {
         var service = new Option<string>("--service")

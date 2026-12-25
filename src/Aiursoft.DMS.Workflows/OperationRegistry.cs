@@ -398,6 +398,11 @@ public sealed partial class MachineWorkflowRegistry
                 input,
                 SystemOperations.SystemctlListAsync,
                 agent));
+        Register(OperationsWorkflows.SystemctlCat,
+            (input, agent) => new OperationWorkflow<SystemctlCatInput>(OperationsWorkflows.SystemctlCat,
+                input,
+                SystemOperations.SystemctlCatAsync,
+                agent));
         Register(OperationsWorkflows.SystemctlStart,
             (input, agent) => new OperationWorkflow<ServiceInput>(OperationsWorkflows.SystemctlStart,
                 input,
