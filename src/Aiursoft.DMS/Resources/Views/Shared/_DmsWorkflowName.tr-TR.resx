@@ -57,6 +57,9 @@
   <data name="Inspect Mailcow sender messages" xml:space="preserve">
     <value>Mailcow gönderici mesajlarını denetle</value>
   </data>
+  <data name="Inspect StatHub Client status" xml:space="preserve">
+    <value>StatHub Client durumunu denetleyin</value>
+  </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>bcache topolojisini ve parametrelerini incele</value>
   </data>
@@ -66,11 +69,17 @@
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Clean Traffic&apos;ı yükle veya yükselt</value>
   </data>
+  <data name="Install or upgrade StatHub Client" xml:space="preserve">
+    <value>StatHub Client&apos;ı yükle veya yükselt</value>
+  </data>
   <data name="List Clean Traffic blocklist entries" xml:space="preserve">
     <value>Clean Traffic kara liste girdilerini listele</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Mailcow göndericisini gereksiz olarak işaretle</value>
+  </data>
+  <data name="Measure top directory disk usage" xml:space="preserve">
+    <value>En üst dizin disk kullanımını ölç</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Bir SSH kiralama aç</value>
@@ -122,6 +131,9 @@
   </data>
   <data name="Uninstall Clean Traffic" xml:space="preserve">
     <value>Clean Traffic&apos;i Kaldır</value>
+  </data>
+  <data name="Uninstall StatHub Client" xml:space="preserve">
+    <value>StatHub Client&apos;ı kaldır</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Mailcow istenmeyen göndericiyi işaretle</value>

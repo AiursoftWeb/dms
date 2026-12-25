@@ -57,6 +57,9 @@
   <data name="Inspect Mailcow sender messages" xml:space="preserve">
     <value>ตรวจสอบข้อความผู้ส่งใน Mailcow</value>
   </data>
+  <data name="Inspect StatHub Client status" xml:space="preserve">
+    <value>ตรวจสอบสถานะ StatHub Client</value>
+  </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>ตรวจสอบโครงสร้างและพารามิเตอร์ของ bcache</value>
   </data>
@@ -66,11 +69,17 @@
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>ติดตั้งหรืออัปเกรด Clean Traffic</value>
   </data>
+  <data name="Install or upgrade StatHub Client" xml:space="preserve">
+    <value>ติดตั้งหรืออัปเกรด StatHub Client</value>
+  </data>
   <data name="List Clean Traffic blocklist entries" xml:space="preserve">
     <value>รายการรายการบล็อกลิสต์ของ Clean Traffic</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>ทำเครื่องหมายผู้ส่ง Mailcow เป็นสแปม</value>
+  </data>
+  <data name="Measure top directory disk usage" xml:space="preserve">
+    <value>วัดการใช้งานดิสก์ของไดเรกทอรีสูงสุด</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>เปิดการเช่า SSH</value>
@@ -122,6 +131,9 @@
   </data>
   <data name="Uninstall Clean Traffic" xml:space="preserve">
     <value>ถอนการติดตั้ง Clean Traffic</value>
+  </data>
+  <data name="Uninstall StatHub Client" xml:space="preserve">
+    <value>ถอนการติดตั้ง StatHub Client</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>ยกเลิกการตั้งค่าผู้ส่งสแปม Mailcow</value>
