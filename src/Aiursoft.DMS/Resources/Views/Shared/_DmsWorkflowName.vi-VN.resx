@@ -57,6 +57,9 @@
   <data name="Inspect Mailcow sender messages" xml:space="preserve">
     <value>Kiểm tra thông điệp người gửi Mailcow</value>
   </data>
+  <data name="Inspect StatHub Client status" xml:space="preserve">
+    <value>Kiểm tra trạng thái StatHub Client</value>
+  </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Kiểm tra cấu trúc và tham số bcache</value>
   </data>
@@ -66,11 +69,17 @@
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Cài đặt hoặc nâng cấp Clean Traffic</value>
   </data>
+  <data name="Install or upgrade StatHub Client" xml:space="preserve">
+    <value>Cài đặt hoặc nâng cấp StatHub Client</value>
+  </data>
   <data name="List Clean Traffic blocklist entries" xml:space="preserve">
     <value>Liệt kê các mục trong danh sách chặn của Clean Traffic</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Đánh dấu người gửi Mailcow là thư rác</value>
+  </data>
+  <data name="Measure top directory disk usage" xml:space="preserve">
+    <value>Đo mức sử dụng đĩa của các thư mục hàng đầu</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Mở một thuê bao SSH</value>
@@ -122,6 +131,9 @@
   </data>
   <data name="Uninstall Clean Traffic" xml:space="preserve">
     <value>Gỡ cài đặt Clean Traffic</value>
+  </data>
+  <data name="Uninstall StatHub Client" xml:space="preserve">
+    <value>Gỡ cài đặt StatHub Client</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Hủy đánh dấu người gửi rác Mailcow</value>

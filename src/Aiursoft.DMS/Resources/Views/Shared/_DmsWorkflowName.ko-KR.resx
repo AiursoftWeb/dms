@@ -57,6 +57,9 @@
   <data name="Inspect Mailcow sender messages" xml:space="preserve">
     <value>Mailcow 발신자 메시지 검사</value>
   </data>
+  <data name="Inspect StatHub Client status" xml:space="preserve">
+    <value>StatHub Client 상태 검사</value>
+  </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>bcache 토폴로지 및 매개변수 검사</value>
   </data>
@@ -66,11 +69,17 @@
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Clean Traffic 설치 또는 업그레이드</value>
   </data>
+  <data name="Install or upgrade StatHub Client" xml:space="preserve">
+    <value>StatHub 클라이언트 설치 또는 업그레이드</value>
+  </data>
   <data name="List Clean Traffic blocklist entries" xml:space="preserve">
     <value>Clean Traffic 차단 목록 항목 나열</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Mailcow 발신자를 스팸으로 표시</value>
+  </data>
+  <data name="Measure top directory disk usage" xml:space="preserve">
+    <value>상위 디렉터리 디스크 사용량 측정</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>SSH 리즈 열기</value>
@@ -122,6 +131,9 @@
   </data>
   <data name="Uninstall Clean Traffic" xml:space="preserve">
     <value>Clean Traffic 제거</value>
+  </data>
+  <data name="Uninstall StatHub Client" xml:space="preserve">
+    <value>StatHub Client 제거</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Mailcow 스팸 발신자 해제</value>

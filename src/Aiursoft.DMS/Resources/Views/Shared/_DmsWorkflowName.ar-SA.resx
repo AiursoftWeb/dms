@@ -57,6 +57,9 @@
   <data name="Inspect Mailcow sender messages" xml:space="preserve">
     <value>فحص رسائل المرسل في Mailcow</value>
   </data>
+  <data name="Inspect StatHub Client status" xml:space="preserve">
+    <value>فحص حالة عميل StatHub</value>
+  </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>فحص طوبولوجيا bcache وبارامترات التشغيل</value>
   </data>
@@ -66,11 +69,17 @@
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>تثبيت Clean Traffic أو ترقية</value>
   </data>
+  <data name="Install or upgrade StatHub Client" xml:space="preserve">
+    <value>تثبيت أو ترقية عميل StatHub</value>
+  </data>
   <data name="List Clean Traffic blocklist entries" xml:space="preserve">
     <value>عرض إدخالات قائمة الحظر في Clean Traffic</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>تعليم مُرسِل Mailcow على أنه بريد غير مرغوب فيه</value>
+  </data>
+  <data name="Measure top directory disk usage" xml:space="preserve">
+    <value>قياس استهلاك القرص لأعلى المجلدات</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>فتح عقد SSH</value>
@@ -122,6 +131,9 @@
   </data>
   <data name="Uninstall Clean Traffic" xml:space="preserve">
     <value>إزالة تثبيت Clean Traffic</value>
+  </data>
+  <data name="Uninstall StatHub Client" xml:space="preserve">
+    <value>إلغاء تثبيت StatHub Client</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>إلغاء تصنيف مرسل Mailcow كمزعج</value>

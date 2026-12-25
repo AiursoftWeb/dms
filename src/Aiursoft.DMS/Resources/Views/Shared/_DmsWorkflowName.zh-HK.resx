@@ -57,6 +57,9 @@
   <data name="Inspect Mailcow sender messages" xml:space="preserve">
     <value>檢視 Mailcow 寄件者訊息</value>
   </data>
+  <data name="Inspect StatHub Client status" xml:space="preserve">
+    <value>檢視 StatHub Client 狀態</value>
+  </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>檢視 bcache 拓撲及參數</value>
   </data>
@@ -66,11 +69,17 @@
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>安裝或升級 Clean Traffic</value>
   </data>
+  <data name="Install or upgrade StatHub Client" xml:space="preserve">
+    <value>安裝或升級 StatHub Client</value>
+  </data>
   <data name="List Clean Traffic blocklist entries" xml:space="preserve">
     <value>列出 Clean Traffic 封鎖清單項目</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>將 Mailcow 寄件人標記為垃圾郵件</value>
+  </data>
+  <data name="Measure top directory disk usage" xml:space="preserve">
+    <value>量度頂層目錄磁碟使用量</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>開啟 SSH 租約</value>
@@ -122,6 +131,9 @@
   </data>
   <data name="Uninstall Clean Traffic" xml:space="preserve">
     <value>卸載 Clean Traffic</value>
+  </data>
+  <data name="Uninstall StatHub Client" xml:space="preserve">
+    <value>解除安裝 StatHub Client</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>取消標記 Mailcow 垃圾郵件發送者</value>

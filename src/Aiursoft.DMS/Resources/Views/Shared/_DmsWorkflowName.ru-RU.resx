@@ -57,6 +57,9 @@
   <data name="Inspect Mailcow sender messages" xml:space="preserve">
     <value>Просмотреть сообщения отправителя Mailcow</value>
   </data>
+  <data name="Inspect StatHub Client status" xml:space="preserve">
+    <value>Проверить статус клиента StatHub</value>
+  </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Просмотреть топологию и параметры bcache</value>
   </data>
@@ -66,11 +69,17 @@
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Установка или обновление Clean Traffic</value>
   </data>
+  <data name="Install or upgrade StatHub Client" xml:space="preserve">
+    <value>Установить или обновить StatHub Client</value>
+  </data>
   <data name="List Clean Traffic blocklist entries" xml:space="preserve">
     <value>Просмотреть записи списка блокировки Clean Traffic</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Пометить отправителя Mailcow как спам</value>
+  </data>
+  <data name="Measure top directory disk usage" xml:space="preserve">
+    <value>Проверить использование диска в верхних каталогах</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Открыть SSH-сессию</value>
@@ -122,6 +131,9 @@
   </data>
   <data name="Uninstall Clean Traffic" xml:space="preserve">
     <value>Удалить Clean Traffic</value>
+  </data>
+  <data name="Uninstall StatHub Client" xml:space="preserve">
+    <value>Удалить StatHub Client</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Снять пометку о спаме для отправителя Mailcow</value>

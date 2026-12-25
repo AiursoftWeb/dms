@@ -57,6 +57,9 @@
   <data name="Inspect Mailcow sender messages" xml:space="preserve">
     <value>Inspecteer Mailcow afzenderberichten</value>
   </data>
+  <data name="Inspect StatHub Client status" xml:space="preserve">
+    <value>Inspecteer de StatHub Client-status</value>
+  </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Inspecteer bcache-topologie en parameters</value>
   </data>
@@ -66,11 +69,17 @@
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Clean Traffic installeren of upgraden</value>
   </data>
+  <data name="Install or upgrade StatHub Client" xml:space="preserve">
+    <value>StatHub Client installeren of upgraden</value>
+  </data>
   <data name="List Clean Traffic blocklist entries" xml:space="preserve">
     <value>Lijst Clean Traffic-blocklijstinvoer</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Markeer Mailcow-afzender als ongewenst</value>
+  </data>
+  <data name="Measure top directory disk usage" xml:space="preserve">
+    <value>Meet de schijfgebruik van de bovenste mappen</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Open een SSH lease</value>
@@ -122,6 +131,9 @@
   </data>
   <data name="Uninstall Clean Traffic" xml:space="preserve">
     <value>Clean Traffic verwijderen</value>
+  </data>
+  <data name="Uninstall StatHub Client" xml:space="preserve">
+    <value>StatHub Client verwijderen</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Mark Mailcow junk sender as not junk</value>

@@ -57,6 +57,9 @@
   <data name="Inspect Mailcow sender messages" xml:space="preserve">
     <value>Εξερεύνηση μηνυμάτων αποστολέα Mailcow</value>
   </data>
+  <data name="Inspect StatHub Client status" xml:space="preserve">
+    <value>Έλεγχος κατάστασης StatHub Client</value>
+  </data>
   <data name="Inspect bcache topology and parameters" xml:space="preserve">
     <value>Εξέταση της τοπολογίας και των παραμέτρων bcache</value>
   </data>
@@ -66,11 +69,17 @@
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Εγκατάσταση ή αναβάθμιση Clean Traffic</value>
   </data>
+  <data name="Install or upgrade StatHub Client" xml:space="preserve">
+    <value>Εγκατάσταση ή αναβάθμιση StatHub Client</value>
+  </data>
   <data name="List Clean Traffic blocklist entries" xml:space="preserve">
     <value>Εμφάνιση εγγραφών λίστας αποκλεισμών Clean Traffic</value>
   </data>
   <data name="Mark Mailcow sender as junk" xml:space="preserve">
     <value>Σημείωση αποστολέα Mailcow ως ανεπιθύμητο</value>
+  </data>
+  <data name="Measure top directory disk usage" xml:space="preserve">
+    <value>Μέτρηση χρήσης δίσκου κορυφαίων καταλόγων</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
     <value>Άνοιγμα SSH lease</value>
@@ -122,6 +131,9 @@
   </data>
   <data name="Uninstall Clean Traffic" xml:space="preserve">
     <value>Αποεγκατάσταση Clean Traffic</value>
+  </data>
+  <data name="Uninstall StatHub Client" xml:space="preserve">
+    <value>Αφαίρεση StatHub Client</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
     <value>Αφαίρεση σήμανσης spam αποστολέα Mailcow</value>
