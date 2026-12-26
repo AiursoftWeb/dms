@@ -34,7 +34,7 @@
     <value>OpenSSH 公鑰</value>
   </data>
   <data name="Paste your public key. In the next step, you&apos;ll confirm that you can use its private key." xml:space="preserve">
-    <value>貼上你嘅公鑰。喺下一步，你會確認自己可以使用對應嘅私鑰。</value>
+    <value>請貼上您的公鑰。在下一步中，您將確認自己可使用對應的私鑰。</value>
   </data>
   <data name="Step 1 of 2" xml:space="preserve">
     <value>第 1 步，共 2 步</value>

@@ -43,7 +43,7 @@
     <value>Ei koskaan</value>
   </data>
   <data name="Permanently disable this credential so it can no longer authenticate." xml:space="preserve">
-    <value>Kytke tämä tunnus永久isesti pois päältä, jotta se ei voi enää todentaa.</value>
+    <value>Poista tämä tunnistetieto pysyvästi käytöstä, jotta sillä ei voi enää todentautua.</value>
   </data>
   <data name="Revoke API Key" xml:space="preserve">
     <value>Kumoa API-avain</value>

@@ -43,7 +43,7 @@
     <value>Clean Traffic のブロックリストをフラッシュ</value>
   </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
-    <value>bcacheのディートライトバックデータをフラッシュ</value>
+    <value>bcache のダーティライトバックデータをフラッシュ</value>
   </data>
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Clean Traffic の状態を確認</value>
@@ -151,7 +151,7 @@
     <value>Mailcowフォルダルーティングルールの作成または更新</value>
   </data>
   <data name="Vacuum systemd journal logs" xml:space="preserve">
-    <value>systemdジャーナルログのvacuum</value>
+    <value>systemd ジャーナルログを整理</value>
   </data>
 
 </root>

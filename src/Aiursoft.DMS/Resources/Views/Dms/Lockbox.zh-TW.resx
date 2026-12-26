@@ -181,7 +181,7 @@
     <value>請檢視提交執行的確切內容。</value>
   </data>
   <data name="Reviewers must verify that the applicant&apos;s stated reason strictly matches the authoritative Workflow definition, Target Machines, and Frozen Input parameters below. Do not approve based on this text alone." xml:space="preserve">
-    <value>審查者必須核實申請者所述理由與下方權威的 Workflow 定義、Target Machines 及 Frozen Input 參數完全一致。請勿僅憑此文字即予以核准。</value>
+    <value>審核人員必須核實申請人所述理由與下方權威的工作流程定義、目標機器及凍結輸入參數完全一致。請勿僅憑此文字即予以核准。</value>
   </data>
   <data name="Risk" xml:space="preserve">
     <value>風險</value>
@@ -274,7 +274,7 @@
     <value>{0} ID</value>
   </data>
   <data name="{0} request identifiers and raw payload" xml:space="preserve">
-    <value>{0} 個請求識別碼與原始載入</value>
+    <value>{0} 請求識別碼與原始承載資料</value>
   </data>
   <data name="{0} request reason" xml:space="preserve">
     <value>{0} 請求原因</value>

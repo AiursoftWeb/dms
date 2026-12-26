@@ -55,7 +55,7 @@
     <value>バックグラウンドジョブ</value>
   </data>
   <data name="Bad Request" xml:space="preserve">
-    <value>Bad Request</value>
+    <value>不正なリクエスト</value>
   </data>
   <data name="Box secrets" xml:space="preserve">
     <value>Boxシークレット</value>
@@ -163,7 +163,7 @@
     <value>自分の {0} リクエスト</value>
   </data>
   <data name="Not Found" xml:space="preserve">
-    <value>Not Found</value>
+    <value>見つかりません</value>
   </data>
   <data name="Operations" xml:space="preserve">
     <value>運用</value>

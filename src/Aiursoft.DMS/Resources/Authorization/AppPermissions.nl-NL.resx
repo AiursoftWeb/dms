@@ -76,7 +76,7 @@
     <value>Staat het permanent verwijderen van gebruikersaccounts toe.</value>
   </data>
   <data name="Allows viewing and modifying global application settings." xml:space="preserve">
-    <value>Staats het bekijken en wijzigen van globale toepassingsinstellingen toe.</value>
+    <value>Staat het bekijken en wijzigen van globale toepassingsinstellingen toe.</value>
   </data>
   <data name="Allows viewing machines, workflow history, {0} requests, traces and investigation records." xml:space="preserve">
     <value>Staattoe te kijken naar machines, workflowgeschiedenis, {0}-verzoeken, traces en onderzoeksrecords.</value>
@@ -184,7 +184,7 @@
     <value>DMS-bewerkingen weergeven</value>
   </data>
   <data name="Read Permissions" xml:space="preserve">
-    <value>Leesmachtigingen</value>
+    <value>Machtigingen lezen</value>
   </data>
   <data name="Read Roles" xml:space="preserve">
     <value>Rollen lezen</value>

@@ -34,7 +34,7 @@
     <value>После одобрения Агент подключается автоматически. Вернитесь в раздел «Машины» и убедитесь, что его статус — «В сети».</value>
   </data>
   <data name="Ask an administrator for a join key for this Controller. Administrators with Manage DMS access and permission to request Medium workflows can create one from their DMS CLI." xml:space="preserve">
-    <value>Запросите у администратора ключ подключения для этого контроллера. Администраторы с доступом «Управление DMS» и разрешением на запрос средневзвешенных рабочих процессов могут создать его через свой CLI DMS.</value>
+    <value>Запросите у администратора ключ подключения для этого контроллера. Администраторы с доступом «Управление DMS» и разрешением на запрос рабочих процессов уровня Medium могут создать его через DMS CLI.</value>
   </data>
   <data name="Back to machines" xml:space="preserve">
     <value>Назад к машинам</value>

@@ -34,7 +34,7 @@
     <value>อนุญาตให้อนุมัติหรือปฏิเสธคำขอ {0}เวิร์กโฟลว์ระดับความเสี่ยงปานกลางบนเครื่องใดก็ได้</value>
   </data>
   <data name="Allows approving or denying safe {0} requests on any machine." xml:space="preserve">
-    <value>อนุญาตให้批准หรือปฏิเสธคำขอ {0} workflow ที่ปลอดภัยบนเครื่องใดก็ได้</value>
+    <value>อนุญาตให้อนุมัติหรือปฏิเสธคำขอ {0} ที่ปลอดภัยบนเครื่องใดก็ได้</value>
   </data>
   <data name="Allows approving or denying very-high-risk {0} requests on any machine." xml:space="preserve">
     <value>อนุญาตให้ยอมรับหรือปฏิเสธคำขอ {0}เวิร์กโฟลว์ที่มีความเสี่ยงสูงมากบนเครื่องใดก็ได้</value>
@@ -76,7 +76,7 @@
     <value>อนุญาตให้ลบบัญชีผู้ใช้อย่างถาวร</value>
   </data>
   <data name="Allows viewing and modifying global application settings." xml:space="preserve">
-    <value>อนุญาตให้ดูและแก้ไขการตั้งค่าแอปพลิเคชันระดับโลก</value>
+    <value>อนุญาตให้ดูและแก้ไขการตั้งค่าส่วนกลางของแอปพลิเคชัน</value>
   </data>
   <data name="Allows viewing machines, workflow history, {0} requests, traces and investigation records." xml:space="preserve">
     <value>อนุญาตให้ดูเครื่อง ประวัติเวิร์กโฟลว์ คำขอ {0} เทรซ และบันทึกการตรวจสอบ</value>
@@ -175,10 +175,10 @@
     <value>จัดการการเข้าถึง DMS</value>
   </data>
   <data name="Manage Global Settings" xml:space="preserve">
-    <value>จัดการการตั้งค่าทั่วโลก</value>
+    <value>จัดการการตั้งค่าส่วนกลาง</value>
   </data>
   <data name="Manage inventory, enrollment keys and Agent identities. Workflow permissions are configured on roles." xml:space="preserve">
-    <value>จัดการรายการสินค้า คีย์การลงทะเบียน และตัวตนของ Agent การอนุญาตสำหรับ Workflow จะถูกกำหนดค่าในบทบาท</value>
+    <value>จัดการรายการเครื่อง คีย์การลงทะเบียน และตัวตนของ Agent สิทธิ์ของเวิร์กโฟลว์จะถูกกำหนดค่าในบทบาท</value>
   </data>
   <data name="Read DMS operations" xml:space="preserve">
     <value>อ่านการดำเนินการของ DMS</value>

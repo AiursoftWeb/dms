@@ -205,10 +205,10 @@
     <value>Agent 套件暫時無法使用。請稍後再試。</value>
   </data>
   <data name="The Workflow definition, Target Machines, and Input parameters below are frozen and authoritative. They represent exactly what will execute upon approval." xml:space="preserve">
-    <value>以下嘅 Workflow 定義、目標機器同輸入參數已經凍結並具有權威性。佢哋準確代表批准後將會執行嘅內容。</value>
+    <value>以下的 Workflow 定義、目標機器及輸入參數均已凍結並具權威性，準確代表獲批後將執行的內容。</value>
   </data>
   <data name="The current Agent package changed again. Review it before submitting." xml:space="preserve">
-    <value>目前嘅 Agent 套件又改咗，提交前請再檢查。</value>
+    <value>目前的 Agent 套件再次發生變更，提交前請重新核對。</value>
   </data>
   <data name="The original Agent package is available again. Review the original request." xml:space="preserve">
     <value>原有 Agent 套件已重新可用。請檢視原有請求。</value>
@@ -244,13 +244,13 @@
     <value>使用以下凍結參數來審閱此 {0} 請求。</value>
   </data>
   <data name="Very high risk" xml:space="preserve">
-    <value>極高风险</value>
+    <value>極高風險</value>
   </data>
   <data name="View workflow execution" xml:space="preserve">
     <value>檢視工作流程執行</value>
   </data>
   <data name="Who can approve" xml:space="preserve">
-    <value>邊個可以批准</value>
+    <value>誰可以審批</value>
   </data>
   <data name="Withdrawn" xml:space="preserve">
     <value>已撤回</value>
@@ -274,7 +274,7 @@
     <value>{0} ID</value>
   </data>
   <data name="{0} request identifiers and raw payload" xml:space="preserve">
-    <value>{0} 個請求識別碼及原始有效載荷</value>
+    <value>{0} 請求識別碼及原始承載資料</value>
   </data>
   <data name="{0} request reason" xml:space="preserve">
     <value>{0} 請求原因</value>

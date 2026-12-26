@@ -70,7 +70,7 @@
     <value>Щоб завершити додавання цього ключа, виконайте команду нижче на комп&apos;ютері, на якому зберігається його приватний ключ.</value>
   </data>
   <data name="Touch your YubiKey when it flashes to complete the signing. Then paste the complete signature printed by the command." xml:space="preserve">
-    <value>Дотknіться YubiKey, коли він блимає, щоб завершити підписання. Потім вставте повний підпис, виведений командою.</value>
+    <value>Торкніться YubiKey, коли він блимає, щоб завершити підписання. Потім вставте повний підпис, виведений командою.</value>
   </data>
   <data name="Verification expired. This key was not added." xml:space="preserve">
     <value>Строк перевірки минув. Цей ключ не було додано.</value>

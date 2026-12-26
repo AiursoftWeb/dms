@@ -82,7 +82,7 @@
     <value>Nijedan arhivirani događak ne odgovara ovim filtrima.</value>
   </data>
   <data name="Only archived events are shown. Recent changes may still be pending delivery. Event state is historical, not the current workflow state." xml:space="preserve">
-    <value>Prikazani su samo arhivirani događaji. Nedavne promjene mogu još uvijek čекати isporuku. Stanje događaja je povijesno, a ne trenutno stanje tijeka rada.</value>
+    <value>Prikazani su samo arhivirani događaji. Nedavne promjene mogu još uvijek čekati isporuku. Stanje događaja je povijesno, a ne trenutno stanje tijeka rada.</value>
   </data>
   <data name="Origin" xml:space="preserve">
     <value>Podrijetlo</value>

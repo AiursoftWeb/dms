@@ -43,7 +43,7 @@
     <value>如果時間到期，請重新添加金鑰。</value>
   </data>
   <data name="If your private key is stored elsewhere, change the path after -f. Then paste the complete signature printed by the command." xml:space="preserve">
-    <value>如果你嘅私鑰儲存喺其他地方，請更改 -f 後面嘅路徑。然後將指令輸出嘅完整簽名貼上。</value>
+    <value>若您的私鑰儲存於其他路徑，請修改 -f 後方的路徑，再將指令輸出的完整簽章貼上。</value>
   </data>
   <data name="Make sure your key is loaded in your SSH agent (for example by running ssh-add -K for resident keys), then run:" xml:space="preserve">
     <value>請先確保密鑰已載入到 SSH agent（例如針對 Resident 密鑰執行 ssh-add -K），然後執行：</value>

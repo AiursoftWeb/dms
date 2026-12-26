@@ -97,7 +97,7 @@
     <value>การขอปิดใช้งาน SSH ต้องมีสิทธิ์ DMS ในการส่ง workflow ความเสี่ยงระดับกลาง</value>
   </data>
   <data name="SSH lease-check history" xml:space="preserve">
-    <value>ประวัติการตรวจสอบลีสSSH</value>
+    <value>ประวัติการตรวจสอบลีส SSH</value>
   </data>
   <data name="SSH management" xml:space="preserve">
     <value>การจัดการ SSH</value>

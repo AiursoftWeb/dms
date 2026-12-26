@@ -148,7 +148,7 @@
     <value>เข้าสู่ระบบเพื่อเข้าถึงฟีเจอร์ทั้งหมด</value>
   </data>
   <data name="Machines" xml:space="preserve">
-    <value>เครื่องจักร</value>
+    <value>เครื่อง</value>
   </data>
   <data name="Manage" xml:space="preserve">
     <value>จัดการ</value>
@@ -235,7 +235,7 @@
     <value>ตรวจสอบคีย์สาธารณะ SSH ของคุณ</value>
   </data>
   <data name="Workflow history" xml:space="preserve">
-    <value>ประวัติการไหลงาน</value>
+    <value>ประวัติเวิร์กโฟลว์</value>
   </data>
 
 </root>

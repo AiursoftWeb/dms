@@ -25,16 +25,16 @@
     <value>Lažna opcija za testiranje.</value>
   </data>
   <data name="A dummy number for testing." xml:space="preserve">
-    <value>Fiktivni broj za testiranje.</value>
+    <value>Lažni broj za testiranje.</value>
   </data>
   <data name="Allow User Adjust Nickname" xml:space="preserve">
-    <value>Dozvoli korisniku prilagodbu nadimka</value>
+    <value>Dozvoli korisniku promjenu nadimka</value>
   </data>
   <data name="Allow users to adjust their nickname in the profile management page." xml:space="preserve">
-    <value>Dopusti korisnicima da prilagode svoj nadimak na stranici za upravljanje profilom.</value>
+    <value>Dozvoli korisnicima da prilagode svoje nadimke na stranici za upravljanje profilom.</value>
   </data>
   <data name="Brand Home URL" xml:space="preserve">
-    <value>URL početne stranice brenda</value>
+    <value>Početna URL adresa brenda</value>
   </data>
   <data name="Brand Name" xml:space="preserve">
     <value>Naziv brenda</value>
@@ -61,7 +61,7 @@
     <value>Planirana sigurnosna osnova</value>
   </data>
   <data name="The ICP license number for China mainland users. Leave empty to hide." xml:space="preserve">
-    <value>Broj ICP licence za korisnike iz kontinentalne Kine. Ostavite prazno za sakrivanje.</value>
+    <value>ICP broj licence za korisnike u kontinentalnoj Kini. Ostavite prazno za sakrivanje.</value>
   </data>
   <data name="The brand name displayed in the footer." xml:space="preserve">
     <value>Naziv brenda prikazan u podnožju.</value>
@@ -70,7 +70,7 @@
     <value>Logotip projekta prikazan u navigacijskoj traci i podnožju. Podržava jpg, png, svg.</value>
   </data>
   <data name="The name of the project displayed in the frontend." xml:space="preserve">
-    <value>Naziv projekta prikazan u sučelju.</value>
+    <value>Naziv projekta prikazan u korisničkom sučelju.</value>
   </data>
 
 </root>

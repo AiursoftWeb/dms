@@ -43,7 +43,7 @@
     <value>Κατάσταση εκτέλεσης</value>
   </data>
   <data name="Expired" xml:space="preserve">
-    <value>ΛηγμENO</value>
+    <value>Ληγμένο</value>
   </data>
   <data name="High risk" xml:space="preserve">
     <value>Υψηλός κίνδυνος</value>
@@ -103,7 +103,7 @@
     <value>Προβολή αιτήματος {0}</value>
   </data>
   <data name="Withdrawn" xml:space="preserve">
-    <value>Επαναληφθέντα</value>
+    <value>Αποσυρμένα</value>
   </data>
   <data name="Workflow, requester, reason, or {0} ID" xml:space="preserve">
     <value>Ροή εργασίας, αιτητής, αιτία ή ID {0}</value>

@@ -58,7 +58,7 @@
     <value>잘못된 요청</value>
   </data>
   <data name="Box secrets" xml:space="preserve">
-    <value>Box secrets</value>
+    <value>Box 시크릿</value>
   </data>
   <data name="Change Avatar" xml:space="preserve">
     <value>아바타 변경</value>
@@ -139,7 +139,7 @@
     <value>조사</value>
   </data>
   <data name="Lockout" xml:space="preserve">
-    <value>잠금 해제</value>
+    <value>계정 잠금</value>
   </data>
   <data name="Login" xml:space="preserve">
     <value>로그인</value>
@@ -235,7 +235,7 @@
     <value>SSH 공개 키를 확인하세요</value>
   </data>
   <data name="Workflow history" xml:space="preserve">
-    <value>워크플로历史记录</value>
+    <value>워크플로 기록</value>
   </data>
 
 </root>

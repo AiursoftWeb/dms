@@ -43,7 +43,7 @@
     <value>Xóa danh sách chặn Clean Traffic</value>
   </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
-    <value>Xóa dữ liệu ghi lại bẩn của bcache</value>
+    <value>Đẩy (flush) dữ liệu dirty writeback của bcache</value>
   </data>
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Kiểm tra trạng thái Clean Traffic</value>
@@ -103,7 +103,7 @@
     <value>Làm mới danh sách chặn Clean Traffic</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
-    <value>Làm mới hình ảnh bằng Box Puller</value>
+    <value>Làm mới image bằng Box Puller</value>
   </data>
   <data name="Remove unused APT packages" xml:space="preserve">
     <value>Gỡ bỏ các gói APT không sử dụng</value>

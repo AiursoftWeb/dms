@@ -28,7 +28,7 @@
     <value>設定済み</value>
   </data>
   <data name="Configured - enter a new value to replace" xml:space="preserve">
-    <value>設定済み - 置き換える新しい値を入力</value>
+    <value>設定済み - 置き換えるには新しい値を入力してください</value>
   </data>
   <data name="Description" xml:space="preserve">
     <value>説明</value>

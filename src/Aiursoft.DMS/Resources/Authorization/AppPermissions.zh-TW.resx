@@ -52,7 +52,7 @@
     <value>允許修改使用者詳細資訊，例如電子郵件和角色，並可重設使用者密碼。</value>
   </data>
   <data name="Allows requesting high-risk workflows on any machine." xml:space="preserve">
-    <value>允許在任何裝置上請求高風險工作流。</value>
+    <value>允許在任何機器上申請高風險工作流程。</value>
   </data>
   <data name="Allows requesting low-risk workflows on any machine." xml:space="preserve">
     <value>允許在任何機器上申請低風險工作流。</value>
@@ -112,7 +112,7 @@
     <value>核准安全工作流</value>
   </data>
   <data name="Approve very-high-risk workflows" xml:space="preserve">
-    <value>核准超高風險工作流</value>
+    <value>核准極高風險工作流程</value>
   </data>
   <data name="Assign Roles to Users" xml:space="preserve">
     <value>指派角色給使用者</value>

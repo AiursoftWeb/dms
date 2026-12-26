@@ -175,22 +175,22 @@
     <value>Quản lý quyền truy cập DMS</value>
   </data>
   <data name="Manage Global Settings" xml:space="preserve">
-    <value>Quản lý Cài đặt Toàn cầu</value>
+    <value>Quản lý Cài đặt Toàn cục</value>
   </data>
   <data name="Manage inventory, enrollment keys and Agent identities. Workflow permissions are configured on roles." xml:space="preserve">
-    <value>Quản lý kho, khóa đăng ký và danh tính Agent. Quyền workflow được cấu hình trên các vai trò.</value>
+    <value>Quản lý danh mục máy, khóa đăng ký và danh tính Agent. Quyền quy trình được cấu hình trên các vai trò.</value>
   </data>
   <data name="Read DMS operations" xml:space="preserve">
     <value>Đọc các hoạt động DMS</value>
   </data>
   <data name="Read Permissions" xml:space="preserve">
-    <value>Đọc Quyền</value>
+    <value>Xem Quyền</value>
   </data>
   <data name="Read Roles" xml:space="preserve">
     <value>Xem Vai trò</value>
   </data>
   <data name="Read Users" xml:space="preserve">
-    <value>Đọc Người Dùng</value>
+    <value>Xem Người Dùng</value>
   </data>
   <data name="Reboot This App" xml:space="preserve">
     <value>Khởi Động Lại Ứng Dụng Này</value>

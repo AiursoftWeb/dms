@@ -34,7 +34,7 @@
     <value>Benutzern erlauben, ihren Spitznamen auf der Seite zur Profilverwaltung anzupassen.</value>
   </data>
   <data name="Brand Home URL" xml:space="preserve">
-    <value>Brand-Startseite-URL</value>
+    <value>Marken-Startseiten-URL</value>
   </data>
   <data name="Brand Name" xml:space="preserve">
     <value>Markenname</value>
@@ -46,7 +46,7 @@
     <value>Dummy-Nummer</value>
   </data>
   <data name="Enter a JSON policy with a version and the machine IDs where it should run daily. Applying it closes SSH when no active lease exists." xml:space="preserve">
-    <value>Geben Sie eine JSON-Richtlinie mit einer Version und den Maschinen-IDs ein, auf denen sie täglich ausgeführt werden soll. Beim Anwenden wird SSH geschlossen, wenn kein aktiver Leasingvertrag vorliegt.</value>
+    <value>Geben Sie eine JSON-Richtlinie mit einer Version und den Maschinen-IDs ein, auf denen sie täglich ausgeführt werden soll. Bei der Anwendung wird SSH geschlossen, wenn kein aktives SSH-Lease vorliegt.</value>
   </data>
   <data name="ICP Number" xml:space="preserve">
     <value>ICP-Nummer</value>

@@ -37,7 +37,7 @@
     <value>Имя</value>
   </data>
   <data name="No verified SSH public keys yet." xml:space="preserve">
-    <value>Опубликованных SSH-ключей пока нет.</value>
+    <value>Подтверждённых открытых SSH-ключей пока нет.</value>
   </data>
   <data name="OpenSSH public key" xml:space="preserve">
     <value>Публичный ключ OpenSSH</value>

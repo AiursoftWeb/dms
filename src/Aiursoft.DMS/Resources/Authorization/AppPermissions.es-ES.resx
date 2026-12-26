@@ -145,7 +145,7 @@
     <value>Aprueba automáticamente los flujos de trabajo seguros solicitados. También se requiere el permiso de solicitud.</value>
   </data>
   <data name="Automatically approves requested very-high-risk workflows. Request permission is also required." xml:space="preserve">
-    <value>Aproba automáticamente los flujos de trabajo de riesgo muy alto solicitados. También se requiere el permiso de solicitud.</value>
+    <value>Aprueba automáticamente los flujos de trabajo de riesgo muy alto solicitados. También se requiere el permiso de solicitud.</value>
   </data>
   <data name="Create clusters, configure cluster grants and manage Agent identities." xml:space="preserve">
     <value>Crear clústeres, configurar las concesiones de clúster y gestionar las identidades de Agent.</value>

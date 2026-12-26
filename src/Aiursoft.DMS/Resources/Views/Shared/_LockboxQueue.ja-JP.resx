@@ -61,7 +61,7 @@
     <value>次へ</value>
   </data>
   <data name="No {0} requests are waiting for your review." xml:space="preserve">
-    <value>{0} のリクエストがあなたのレビューを待っています。</value>
+    <value>あなたのレビューを待っている {0} リクエストはありません。</value>
   </data>
   <data name="No {0} requests match these filters." xml:space="preserve">
     <value>これらのフィルターに一致する{0}リクエストはありません。</value>

@@ -37,7 +37,7 @@
     <value>名稱</value>
   </data>
   <data name="No verified SSH public keys yet." xml:space="preserve">
-    <value>目前尚未有已驗證嘅 SSH 公鑰。</value>
+    <value>目前尚未有已驗證的 SSH 公鑰。</value>
   </data>
   <data name="OpenSSH public key" xml:space="preserve">
     <value>OpenSSH 公鑰</value>
@@ -52,7 +52,7 @@
     <value>撤銷</value>
   </data>
   <data name="Run this on your computer, replacing KEY_PATH with the path to your key. Paste the resulting SSH signature below." xml:space="preserve">
-    <value>喺你部電腦執行呢個指令，將 KEY_PATH 替換成你金鑰嘅路徑。將生成嘅 SSH 簽名貼喺下面。</value>
+    <value>請在您的電腦上執行此指令，將 KEY_PATH 替換為您的金鑰路徑，並將產生的 SSH 簽章貼於下方。</value>
   </data>
   <data name="SSH public keys" xml:space="preserve">
     <value>SSH 公鑰</value>

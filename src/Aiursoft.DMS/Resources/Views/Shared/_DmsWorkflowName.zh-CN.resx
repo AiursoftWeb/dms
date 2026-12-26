@@ -40,10 +40,10 @@
     <value>启用机器</value>
   </data>
   <data name="Flush Clean Traffic blocklists" xml:space="preserve">
-    <value>刷新 Clean Traffic 黑名单</value>
+    <value>清空 Clean Traffic 黑名单</value>
   </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
-    <value>刷新 bcache 脏回写数据</value>
+    <value>将 bcache 脏数据写回磁盘</value>
   </data>
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>检查 Clean Traffic 状态</value>

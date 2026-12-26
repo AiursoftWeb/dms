@@ -19,7 +19,7 @@
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
       <data name="Add New Roles" xml:space="preserve">
-    <value>Adicionar Novos Papéis</value>
+    <value>Adicionar Novas Funções</value>
   </data>
   <data name="Add New Users" xml:space="preserve">
     <value>Adicionar Novos Usuários</value>
@@ -43,7 +43,7 @@
     <value>Permite atribuir ou remover funções para qualquer usuário.</value>
   </data>
   <data name="Allows deciding your own {0} requests when you also have approval permission for their risk level." xml:space="preserve">
-    <value>Permite decidir seus próprios solicitações do {0} quando você também tiver permissão de aprovação para o nível de risco delas.</value>
+    <value>Permite decidir suas próprias solicitações do {0} quando você também tiver permissão de aprovação para o nível de risco delas.</value>
   </data>
   <data name="Allows modification of role names and their assigned permissions." xml:space="preserve">
     <value>Permite a modificação dos nomes das funções e de suas permissões atribuídas.</value>
@@ -67,7 +67,7 @@
     <value>Permite solicitar fluxos de trabalho de risco muito alto em qualquer máquina.</value>
   </data>
   <data name="Allows running Open workflows. Their {0} requests are approved automatically." xml:space="preserve">
-    <value>Permite executar fluxos de trabalho abertos. Seus solicitações do {0} são aprovados automaticamente.</value>
+    <value>Permite executar fluxos de trabalho abertos. Suas solicitações do {0} são aprovadas automaticamente.</value>
   </data>
   <data name="Allows the permanent deletion of roles." xml:space="preserve">
     <value>Permite a exclusão permanente de funções.</value>

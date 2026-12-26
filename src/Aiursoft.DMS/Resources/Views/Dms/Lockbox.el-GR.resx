@@ -28,10 +28,10 @@
     <value>Επιπλέον αναβαθμίσεις σε ένα σχέδιο που θα αφαιρούσε πακέτα</value>
   </data>
   <data name="Anti-spoofing verification:" xml:space="preserve">
-    <value>Πολλήληψη αντισυμμετοχής:</value>
+    <value>Επαλήθευση κατά της πλαστογράφησης:</value>
   </data>
   <data name="Approve" xml:space="preserve">
-    <value>Ενέκριση</value>
+    <value>Έγκριση</value>
   </data>
   <data name="Approved" xml:space="preserve">
     <value>Εγκρίθηκε</value>
@@ -46,7 +46,7 @@
     <value>Αναγνωριστικός κώδικας εγκρίτη</value>
   </data>
   <data name="Authoritative Execution Contract:" xml:space="preserve">
-    <value>Συμβατικό Έκδοση Εκτέλεσης:</value>
+    <value>Έγκυρη Σύμβαση Εκτέλεσης:</value>
   </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>Αυτόματη έγκριση</value>
@@ -103,7 +103,7 @@
     <value>Λήγει στις</value>
   </data>
   <data name="Frozen input files" xml:space="preserve">
-    <value>Κρυωμένα αρχεία εισόδου</value>
+    <value>Παγωμένα αρχεία εισόδου</value>
   </data>
   <data name="High risk" xml:space="preserve">
     <value>Υψηλός κίνδυνος</value>
@@ -157,7 +157,7 @@
     <value>Puller</value>
   </data>
   <data name="Raw Input JSON" xml:space="preserve">
-    <value>Μεταβλητό JSON Εισόδου</value>
+    <value>Ακατέργαστο JSON εισόδου</value>
   </data>
   <data name="Reconstructed from the saved input and target machines." xml:space="preserve">
     <value>Επανακατασκευασμένο από τα αποθηκευμένα δεδομένα εισόδου και τους στόχους των μηχανών.</value>
@@ -178,7 +178,7 @@
     <value>Εξετάστε το ακριβές περιεχόμενο που υποβλήθηκε για εκτέλεση.</value>
   </data>
   <data name="Reviewers must verify that the applicant&apos;s stated reason strictly matches the authoritative Workflow definition, Target Machines, and Frozen Input parameters below. Do not approve based on this text alone." xml:space="preserve">
-    <value>Οι αναθεωρητές πρέπει να επιβεβαιώσουν ότι ο λόγος που δηλώνει ο αιτών ταιριάζει αυστηρά με τον επίσημο ορισμό της ροής εργασίας, τους Στόχους Μηχανικών και τις Παγιδευμένες Παραμέτρους Εισόδου παρακάτω. Μην εγκρίνετε με βάση μόνο αυτό το κείμενο.</value>
+    <value>Οι ελεγκτές πρέπει να επιβεβαιώσουν ότι ο λόγος που δηλώνει ο αιτών αντιστοιχεί αυστηρά στον έγκυρο ορισμό της ροής εργασίας, τις Μηχανές-Στόχους και τις Παγωμένες Παραμέτρους Εισόδου παρακάτω. Μην εγκρίνετε με βάση μόνο αυτό το κείμενο.</value>
   </data>
   <data name="Risk" xml:space="preserve">
     <value>Κίνδυνος</value>
@@ -244,7 +244,7 @@
     <value>Ποιος μπορεί να εγκρίνει</value>
   </data>
   <data name="Withdrawn" xml:space="preserve">
-    <value>Εκτεθεί</value>
+    <value>Αποσύρθηκε</value>
   </data>
   <data name="Workflow" xml:space="preserve">
     <value>Ροή εργασίας</value>

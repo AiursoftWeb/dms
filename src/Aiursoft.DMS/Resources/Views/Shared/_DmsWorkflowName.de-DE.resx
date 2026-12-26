@@ -103,7 +103,7 @@
     <value>Clean-Traffic-Blocklisten aktualisieren</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
-    <value>Bilder mit Box Puller aktualisieren</value>
+    <value>Images mit Box Puller aktualisieren</value>
   </data>
   <data name="Remove unused APT packages" xml:space="preserve">
     <value>Unbenutzte APT-Pakete entfernen</value>
@@ -136,7 +136,7 @@
     <value>StatHub Client deinstallieren</value>
   </data>
   <data name="Unmark Mailcow junk sender" xml:space="preserve">
-    <value>Mailcow-Quellabsender als Spam kennzeichnen aufheben</value>
+    <value>Spam-Markierung für Mailcow-Absender aufheben</value>
   </data>
   <data name="Update Box secret metadata" xml:space="preserve">
     <value>Box-Secret-Metadaten aktualisieren</value>

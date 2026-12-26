@@ -43,7 +43,7 @@
     <value>Pilihan Contoh</value>
   </data>
   <data name="Dummy Number" xml:space="preserve">
-    <value>Nomor Palsu</value>
+    <value>Angka Contoh</value>
   </data>
   <data name="Enter a JSON policy with a version and the machine IDs where it should run daily. Applying it closes SSH when no active lease exists." xml:space="preserve">
     <value>Masukkan kebijakan JSON dengan versi dan ID mesin tempat kebijakan tersebut harus dijalankan setiap hari. Penerapannya akan menutup SSH jika tidak ada sewa aktif yang ada.</value>

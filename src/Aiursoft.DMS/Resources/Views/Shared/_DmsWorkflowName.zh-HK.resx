@@ -88,13 +88,13 @@
     <value>預覽 APT 套件變更</value>
   </data>
   <data name="Prune stopped Docker containers" xml:space="preserve">
-    <value>清除已停止嘅 Docker 容器</value>
+    <value>清除已停止的 Docker 容器</value>
   </data>
   <data name="Prune unused Docker build cache" xml:space="preserve">
     <value>清理未使用的 Docker 建置快取</value>
   </data>
   <data name="Prune unused Docker images" xml:space="preserve">
-    <value>清理未使用嘅 Docker 映像</value>
+    <value>清理未使用的 Docker 映像</value>
   </data>
   <data name="Refresh APT package indexes" xml:space="preserve">
     <value>重新整理 APT 套件索引</value>
@@ -109,7 +109,7 @@
     <value>移除不再需要的 APT 套件</value>
   </data>
   <data name="Run a command in Docker" xml:space="preserve">
-    <value>喺 Docker 入面執行指令</value>
+    <value>在 Docker 中執行指令</value>
   </data>
   <data name="Run an uploaded script" xml:space="preserve">
     <value>執行已上傳的腳本</value>
@@ -118,7 +118,7 @@
     <value>排程 Box 密鑰過期稽核</value>
   </data>
   <data name="Set Box secret" xml:space="preserve">
-    <value>設定 Box 秘密</value>
+    <value>設定 Box 機密</value>
   </data>
   <data name="Test IP against Clean Traffic blocklist" xml:space="preserve">
     <value>測試 IP 是否列於 Clean Traffic 封鎖清單</value>

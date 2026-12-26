@@ -43,7 +43,7 @@
     <value>Clean Traffic 차단 목록 초기화</value>
   </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
-    <value>bcache의 디렉티 쓰기백 데이터를 플러시합니다</value>
+    <value>bcache의 더티 라이트백(dirty writeback) 데이터 플러시</value>
   </data>
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Clean Traffic 상태 검사</value>
@@ -82,7 +82,7 @@
     <value>상위 디렉터리 디스크 사용량 측정</value>
   </data>
   <data name="Open an SSH lease" xml:space="preserve">
-    <value>SSH 리즈 열기</value>
+    <value>SSH 리스 열기</value>
   </data>
   <data name="Preview APT package changes" xml:space="preserve">
     <value>APT 패키지 변경 사항 미리보기</value>

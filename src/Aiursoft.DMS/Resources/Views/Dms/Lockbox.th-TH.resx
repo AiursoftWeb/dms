@@ -118,10 +118,10 @@
     <value>รหัสประจำตัว</value>
   </data>
   <data name="Image" xml:space="preserve">
-    <value>ภาพ</value>
+    <value>อิมเมจ</value>
   </data>
   <data name="Image scope" xml:space="preserve">
-    <value>ขอบเขตของภาพ</value>
+    <value>ขอบเขตอิมเมจ</value>
   </data>
   <data name="Install" xml:space="preserve">
     <value>ติดตั้ง</value>

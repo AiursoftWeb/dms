@@ -49,7 +49,7 @@
     <value>ID de l&apos;approbateur</value>
   </data>
   <data name="Authoritative Execution Contract:" xml:space="preserve">
-    <value>Contrat d&apos;exécution autoritaire :</value>
+    <value>Contrat d'exécution faisant foi :</value>
   </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>Approbation automatique</value>
@@ -181,7 +181,7 @@
     <value>Vérifiez le contenu exact soumis à l&apos;exécution.</value>
   </data>
   <data name="Reviewers must verify that the applicant&apos;s stated reason strictly matches the authoritative Workflow definition, Target Machines, and Frozen Input parameters below. Do not approve based on this text alone." xml:space="preserve">
-    <value>Les examinateurs doivent vérifier que la raison déclarée par le demandeur correspond strictement à la définition autoritaire du Workflow, aux Machines Cibles et aux paramètres d&apos;Entrée Gelée ci-dessous. N&apos;approuvez pas sur la base de ce texte seul.</value>
+    <value>Les examinateurs doivent vérifier que le motif indiqué par le demandeur correspond strictement à la définition du flux de travail faisant foi, aux machines cibles et aux paramètres d'entrée figés ci-dessous. N'approuvez pas uniquement sur la base de ce texte.</value>
   </data>
   <data name="Risk" xml:space="preserve">
     <value>Risque</value>
@@ -274,13 +274,13 @@
     <value>Raison de la demande {0}</value>
   </data>
   <data name="{0} request time" xml:space="preserve">
-    <value>{0} heure de demande</value>
+    <value>Heure de la demande {0}</value>
   </data>
   <data name="{0} requester" xml:space="preserve">
     <value>Demandeur {0}</value>
   </data>
   <data name="{0} requester ID" xml:space="preserve">
-    <value>{0} ID du demandeur</value>
+    <value>ID du demandeur {0}</value>
   </data>
 
 </root>

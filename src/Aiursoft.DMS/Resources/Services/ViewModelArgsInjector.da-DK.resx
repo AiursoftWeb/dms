@@ -49,7 +49,7 @@
     <value>Artifact</value>
   </data>
   <data name="Background Jobs" xml:space="preserve">
-    <value>Baggrundstasks</value>
+    <value>Baggrundsjob</value>
   </data>
   <data name="Bad Request" xml:space="preserve">
     <value>Forkert anmodning</value>
@@ -187,7 +187,7 @@
     <value>Opråb API-nøgle</value>
   </data>
   <data name="Role Details" xml:space="preserve">
-    <value>Roledetaljer</value>
+    <value>Rolledetaljer</value>
   </data>
   <data name="Roles" xml:space="preserve">
     <value>Roller</value>

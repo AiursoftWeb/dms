@@ -76,7 +76,7 @@
     <value>Готово к моему рассмотрению</value>
   </data>
   <data name="Requester" xml:space="preserve">
-    <value>Запрошивший</value>
+    <value>Заявитель</value>
   </data>
   <data name="Review" xml:space="preserve">
     <value>Рассмотреть</value>

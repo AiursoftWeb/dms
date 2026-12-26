@@ -88,7 +88,7 @@
     <value>DMS CLI के साथ साइन इन करें (अनुशंसित)</value>
   </data>
   <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
-    <value>सेิร์ฟर नीति के अनुसार आपके खाते के लिए स्टैटिक पर्सनल API कीज अक्षम हैं। DMS CLI के साथ साइन इन करने के लिए SSH पब्लिक कीज का उपयोग करें, और जब आपको रिकॉर्ड की आवश्यकता न रहे तो इस की को रिवोक करें।</value>
+    <value>सर्वर नीति के अनुसार आपके खाते के लिए स्टैटिक पर्सनल API कुंजियाँ अक्षम हैं। DMS CLI के साथ साइन इन करने के लिए SSH पब्लिक कुंजियों का उपयोग करें, और जब आपको रिकॉर्ड की आवश्यकता न रहे तो इस कुंजी को रद्द कर दें।</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>सोर्स कंट्रोल में क्रेडेंशियल्स को कम्मिट करने के बजाय, की को एक मास्क्ड CI सीक्रेट के रूप में स्टोर करें।</value>

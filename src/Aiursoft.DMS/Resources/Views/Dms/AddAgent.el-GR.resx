@@ -46,7 +46,7 @@
     <value>Εάν η εγγραφή είναι εκκρεμής, μοιραστείτε το ID {0} της με κάποιον που μπορεί να εγκρίνει ροές εργασίας Medium. Για να εγκρίνετε τον ίδιο σας τον αίτημα, χρειάζεστε επίσης άδεια αυτοεγκρίσεων.</value>
   </data>
   <data name="Install a DMS Agent to let this Controller manage a Linux machine." xml:space="preserve">
-    <value>Εγκαταστήστε έναν DMS Agent για να επιτρέψετε σε αυτόν τον Controller να διαχειρίζεται ένα μηχάνιο Linux.</value>
+    <value>Εγκαταστήστε έναν DMS Agent για να επιτρέψετε σε αυτόν τον Controller να διαχειρίζεται ένα μηχάνημα Linux.</value>
   </data>
   <data name="Machine requirements" xml:space="preserve">
     <value>Απαιτήσεις μηχανής</value>
