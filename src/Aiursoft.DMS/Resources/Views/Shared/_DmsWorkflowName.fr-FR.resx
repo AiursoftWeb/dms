@@ -43,7 +43,7 @@
     <value>Vider les listes de blocage Clean Traffic</value>
   </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
-    <value>Vider les données modifiées (dirty) en attente d'écriture bcache</value>
+    <value>Vider les données modifiées (dirty) en attente d&apos;écriture bcache</value>
   </data>
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>Inspecter l&apos;état de Clean Traffic</value>

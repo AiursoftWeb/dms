@@ -67,7 +67,7 @@
     <value>Permet de demander des flux de travail à très haut risque sur n&apos;importe quelle machine.</value>
   </data>
   <data name="Allows running Open workflows. Their {0} requests are approved automatically." xml:space="preserve">
-    <value>Permet l'exécution des flux de travail ouverts. Leurs demandes {0} sont approuvées automatiquement.</value>
+    <value>Permet l&apos;exécution des flux de travail ouverts. Leurs demandes {0} sont approuvées automatiquement.</value>
   </data>
   <data name="Allows the permanent deletion of roles." xml:space="preserve">
     <value>Permet la suppression définitive des rôles.</value>
