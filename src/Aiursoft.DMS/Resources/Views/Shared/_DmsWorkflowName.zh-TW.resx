@@ -43,7 +43,7 @@
     <value>清除 Clean Traffic 封鎖清單</value>
   </data>
   <data name="Flush bcache dirty writeback data" xml:space="preserve">
-    <value>清除 bcache 髒資料寫回</value>
+    <value>將 bcache 髒資料寫回磁碟</value>
   </data>
   <data name="Inspect Clean Traffic status" xml:space="preserve">
     <value>檢視 Clean Traffic 狀態</value>

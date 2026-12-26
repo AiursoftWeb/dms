@@ -199,7 +199,7 @@
     <value>SSH-Öffentlicher Schlüssel hinzugefügt</value>
   </data>
   <data name="SSH public keys" xml:space="preserve">
-    <value>SSH-öffentliche Schlüssel</value>
+    <value>Öffentliche SSH-Schlüssel</value>
   </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>DMS CLI einrichten</value>

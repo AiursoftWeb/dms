@@ -133,7 +133,7 @@
     <value>الموافقة تلقائيًا على سير عمل المخاطر العالية جدًا</value>
   </data>
   <data name="Automatically approves requested high-risk workflows. Request permission is also required." xml:space="preserve">
-    <value>يتمت الموافقة تلقائيًا على عمليات سير العمل عالية الخطورة المطلوبة. يتطلب الأمر أيضًا إذن الطلب.</value>
+    <value>تتم الموافقة تلقائيًا على عمليات سير العمل عالية الخطورة المطلوبة. يُشترط أيضًا إذن الطلب.</value>
   </data>
   <data name="Automatically approves requested low-risk workflows. Request permission is also required." xml:space="preserve">
     <value>يقوم بالموافقة تلقائيًا على مسارات العمل المطلوبة ذات المخاطر المنخفضة. يتطلب الأمر أيضًا إذن الطلب.</value>
@@ -142,7 +142,7 @@
     <value>يسمح بالموافقة تلقائيًا على سير العمل المطلوبة ذات المخاطر المتوسطة. يُشترط أيضًا إذن الطلب.</value>
   </data>
   <data name="Automatically approves requested safe workflows. Request permission is also required." xml:space="preserve">
-    <value>يُقرّب تلقائيًا عمليات العمل الآمنة المطلوبة. كما هو مطلوب إذن الطلب.</value>
+    <value>يعتمد تلقائيًا سير العمل الآمنة المطلوبة. يُشترط أيضًا إذن الطلب.</value>
   </data>
   <data name="Automatically approves requested very-high-risk workflows. Request permission is also required." xml:space="preserve">
     <value>يسمح بالموافقة التلقائية على عمليات سير العمل عالية الخطورة جدًا المطلوبة. يتطلب ذلك أيضًا إذن الطلب.</value>
@@ -175,7 +175,7 @@
     <value>إدارة الوصول إلى DMS</value>
   </data>
   <data name="Manage Global Settings" xml:space="preserve">
-    <value>إدارة الإعدادات العالمية</value>
+    <value>إدارة الإعدادات العامة</value>
   </data>
   <data name="Manage inventory, enrollment keys and Agent identities. Workflow permissions are configured on roles." xml:space="preserve">
     <value>إدارة المخزون ومفاتيح التسجيل وهويات الوكيل. يتم تكوين أذونات سير العمل على الأدوار.</value>

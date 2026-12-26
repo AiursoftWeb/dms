@@ -178,7 +178,7 @@
     <value>Revise o conteúdo exato enviado para execução.</value>
   </data>
   <data name="Reviewers must verify that the applicant&apos;s stated reason strictly matches the authoritative Workflow definition, Target Machines, and Frozen Input parameters below. Do not approve based on this text alone." xml:space="preserve">
-    <value>Os revisores devem verificar que o motivo declarado pelo solicitante corresponde estritamente à definição autoritativa do Workflow, às Mquinas de Destino e aos Parâmetros de Entrada Congelados abaixo. Não aprove com base apenas neste texto.</value>
+    <value>Os revisores devem verificar se o motivo declarado pelo solicitante corresponde estritamente à definição de Workflow oficial, às Máquinas de Destino e aos parâmetros de Entrada Congelada abaixo. Não aprove com base apenas neste texto.</value>
   </data>
   <data name="Risk" xml:space="preserve">
     <value>Risco</value>

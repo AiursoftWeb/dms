@@ -103,7 +103,7 @@
     <value>รีเฟรชรายการบล็อกของ Clean Traffic</value>
   </data>
   <data name="Refresh images with Box Puller" xml:space="preserve">
-    <value>รีเฟรชภาพด้วย Box Puller</value>
+    <value>รีเฟรชอิมเมจด้วย Box Puller</value>
   </data>
   <data name="Remove unused APT packages" xml:space="preserve">
     <value>ลบแพ็กเกจ APT ที่ไม่ได้ใช้งาน</value>
@@ -112,7 +112,7 @@
     <value>เรียกใช้คำสั่งใน Docker</value>
   </data>
   <data name="Run an uploaded script" xml:space="preserve">
-    <value>สคริปต์ที่อัปโหลดแล้ว</value>
+    <value>รันสคริปต์ที่อัปโหลด</value>
   </data>
   <data name="Scheduled Box secret expiration audit" xml:space="preserve">
     <value>การตรวจสอบกำหนดวันหมดอายุของคีย์ลับ Box แบบกำหนดเวลา</value>

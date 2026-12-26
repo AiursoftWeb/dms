@@ -40,7 +40,7 @@
     <value>Artifikat</value>
   </data>
   <data name="Background Jobs" xml:space="preserve">
-    <value>Pozadinske poslove</value>
+    <value>Pozadinski poslovi</value>
   </data>
   <data name="Bad Request" xml:space="preserve">
     <value>Neispravni zahtjev</value>
@@ -79,13 +79,13 @@
     <value>Nadzorna ploča</value>
   </data>
   <data name="Delete Account" xml:space="preserve">
-    <value>Brisanje računa</value>
+    <value>Obriši račun</value>
   </data>
   <data name="Delete Role" xml:space="preserve">
     <value>Obriši ulogu</value>
   </data>
   <data name="Delete User" xml:space="preserve">
-    <value>Brisanje korisnika</value>
+    <value>Briši korisnika</value>
   </data>
   <data name="Directory" xml:space="preserve">
     <value>Direktorij</value>
@@ -103,16 +103,16 @@
     <value>Greška</value>
   </data>
   <data name="Features" xml:space="preserve">
-    <value>Mogućnosti</value>
+    <value>Funkcionalnosti</value>
   </data>
   <data name="Global Settings" xml:space="preserve">
-    <value>Globalna postavka</value>
+    <value>Globalne postavke</value>
   </data>
   <data name="Home" xml:space="preserve">
     <value>Početna</value>
   </data>
   <data name="Index" xml:space="preserve">
-    <value>Indeks</value>
+    <value>Početna</value>
   </data>
   <data name="Info" xml:space="preserve">
     <value>Info</value>
@@ -130,7 +130,7 @@
     <value>Prijava</value>
   </data>
   <data name="Login to get access to all features." xml:space="preserve">
-    <value>Prijavite se da biste pristupili svim funkcijama.</value>
+    <value>Prijavite se za pristup svim funkcijama.</value>
   </data>
   <data name="Machines" xml:space="preserve">
     <value>Machines</value>
@@ -154,7 +154,7 @@
     <value>Operacije</value>
   </data>
   <data name="Permission Details" xml:space="preserve">
-    <value>Detalji dozvole</value>
+    <value>Detalji dopuštenja</value>
   </data>
   <data name="Permissions" xml:space="preserve">
     <value>Dozvole</value>

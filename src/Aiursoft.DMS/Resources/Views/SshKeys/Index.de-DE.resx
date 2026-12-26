@@ -19,7 +19,7 @@
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
       <data name="Add SSH public key" xml:space="preserve">
-    <value>SSH-Öffentlichen Schlüssel hinzufügen</value>
+    <value>Öffentlichen SSH-Schlüssel hinzufügen</value>
   </data>
   <data name="Challenge expires at" xml:space="preserve">
     <value>Herausforderung läuft ab am</value>
@@ -37,7 +37,7 @@
     <value>Name</value>
   </data>
   <data name="No verified SSH public keys yet." xml:space="preserve">
-    <value>Noch keine verifizierten SSH-Öffentlichenschlüssel.</value>
+    <value>Noch keine verifizierten öffentlichen SSH-Schlüssel.</value>
   </data>
   <data name="OpenSSH public key" xml:space="preserve">
     <value>OpenSSH-öffentlicher Schlüssel</value>
@@ -55,7 +55,7 @@
     <value>Führen Sie dies auf Ihrem Computer aus und ersetzen Sie KEY_PATH durch den Pfad zu Ihrem Schlüssel. Fügen Sie die resultierende SSH-Signatur unten ein.</value>
   </data>
   <data name="SSH public keys" xml:space="preserve">
-    <value>SSH-Öffentliche Schlüssel</value>
+    <value>Öffentliche SSH-Schlüssel</value>
   </data>
   <data name="SSH signature" xml:space="preserve">
     <value>SSH-Signatur</value>

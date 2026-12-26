@@ -22,16 +22,16 @@
     <value>1. 取得加入金鑰</value>
   </data>
   <data name="2. Install the Agent on the machine" xml:space="preserve">
-    <value>2. 喺部機上安裝 Agent</value>
+    <value>2. 在目標機器上安裝 Agent</value>
   </data>
   <data name="3. Approve the registration and check the connection" xml:space="preserve">
     <value>3. 批准註冊並檢查連線</value>
   </data>
   <data name="Add a machine" xml:space="preserve">
-    <value>新增一臺機器</value>
+    <value>新增機器</value>
   </data>
   <data name="After approval, the Agent connects automatically. Return to Machines and check that its status is Online." xml:space="preserve">
-    <value>批准後，Agent 會自動連線。返回機器頁面，確認其狀態為「上線」。</value>
+    <value>批准後，Agent 會自動連線。返回「機器」頁面，確認其狀態為「線上」。</value>
   </data>
   <data name="Ask an administrator for a join key for this Controller. Administrators with Manage DMS access and permission to request Medium workflows can create one from their DMS CLI." xml:space="preserve">
     <value>請向管理員索取此 Controller 的加入金鑰。擁有管理 DMS 權限及申請 Medium 工作流權限的管理員，可透過其 DMS CLI 建立一個。</value>
@@ -55,7 +55,7 @@
     <value>我的核准</value>
   </data>
   <data name="On the machine you want to manage, open Bash, replace the join key placeholder with your key, and run the command." xml:space="preserve">
-    <value>喺你想管理嘅機器上，開啟 Bash，將加入金鑰佔位符替換成你嘅金鑰，然後執行該命令。</value>
+    <value>在您欲管理的機器上開啟 Bash，將加入金鑰佔位符替換為您的金鑰，然後執行該指令。</value>
   </data>
   <data name="Outbound access to this Controller" xml:space="preserve">
     <value>對該 Controller 的出站存取</value>
@@ -64,7 +64,7 @@
     <value>設定 DMS CLI</value>
   </data>
   <data name="The .NET 10 SDK, or an APT source that provides dotnet10" xml:space="preserve">
-    <value>.NET 10 SDK，或提供 dotnet10 嘅 APT 來源</value>
+    <value>.NET 10 SDK，或提供 dotnet10 的 APT 來源</value>
   </data>
   <data name="The installer downloads the Agent from this Controller, starts it as a systemd service, and prints the {0} ID for registration." xml:space="preserve">
     <value>安裝程式會從此 Controller 下載 Agent，將其作為 systemd 服務啟動，並顯示用於註冊的 {0} ID。</value>

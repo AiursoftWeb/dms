@@ -31,7 +31,7 @@
     <value>Todas las máquinas habilitadas en el momento del envío</value>
   </data>
   <data name="Anti-spoofing verification:" xml:space="preserve">
-    <value>Verificación antievasión:</value>
+    <value>Verificación antisuplantación:</value>
   </data>
   <data name="Approve" xml:space="preserve">
     <value>Aprobar</value>
@@ -103,7 +103,7 @@
     <value>Caducado</value>
   </data>
   <data name="Expires at" xml:space="preserve">
-    <value>Expira a las</value>
+    <value>Caduca el</value>
   </data>
   <data name="Frozen input files" xml:space="preserve">
     <value>Archivos de entrada congelados</value>
@@ -268,7 +268,7 @@
     <value>ID de {0}</value>
   </data>
   <data name="{0} request identifiers and raw payload" xml:space="preserve">
-    <value>{0} identificadores de solicitud y carga útil en bruto</value>
+    <value>Identificadores de la solicitud de {0} y carga útil sin procesar</value>
   </data>
   <data name="{0} request reason" xml:space="preserve">
     <value>Motivo de la solicitud de {0}</value>

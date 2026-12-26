@@ -145,7 +145,7 @@
     <value>自动批准已请求的安全工作流。同时还需具备请求权限。</value>
   </data>
   <data name="Automatically approves requested very-high-risk workflows. Request permission is also required." xml:space="preserve">
-    <value>自动批准已请求的特高风险工作流。还需要请求权限。</value>
+    <value>自动批准已请求的极高风险工作流。同时还需要申请权限。</value>
   </data>
   <data name="Create clusters, configure cluster grants and manage Agent identities." xml:space="preserve">
     <value>创建集群，配置集群授权并管理 Agent 身份。</value>
@@ -211,7 +211,7 @@
     <value>请求极高风险工作流</value>
   </data>
   <data name="Run open workflows" xml:space="preserve">
-    <value>运行放开工作流</value>
+    <value>运行开放工作流</value>
   </data>
   <data name="View Background Jobs" xml:space="preserve">
     <value>查看后台任务</value>

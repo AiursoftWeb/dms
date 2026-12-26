@@ -100,16 +100,16 @@
     <value>Έγκριση ροών εργασίας υψηλού κινδύνου</value>
   </data>
   <data name="Approve low-risk workflows" xml:space="preserve">
-    <value>Ενέκριση ροών χαμηλού κινδύνου</value>
+    <value>Έγκριση ροών εργασίας χαμηλού κινδύνου</value>
   </data>
   <data name="Approve medium-risk workflows" xml:space="preserve">
     <value>Έγκριση ροών εργασίας μεσαίου κινδύνου</value>
   </data>
   <data name="Approve own {0} requests" xml:space="preserve">
-    <value>Ενέκριση δικών σας αιτήσεων {0} ροής εργασιών</value>
+    <value>Έγκριση ιδίων αιτημάτων {0}</value>
   </data>
   <data name="Approve safe workflows" xml:space="preserve">
-    <value>Ενέκριση ασφαλών ροών εργασιών</value>
+    <value>Έγκριση ασφαλών ροών εργασίας</value>
   </data>
   <data name="Approve very-high-risk workflows" xml:space="preserve">
     <value>Έγκριση ροών εργασίας πολύ υψηλού κινδύνου</value>
@@ -184,7 +184,7 @@
     <value>Ανάγνωση λειτουργιών DMS</value>
   </data>
   <data name="Read Permissions" xml:space="preserve">
-    <value>Διαβάστε Δικαιώματα</value>
+    <value>Ανάγνωση Δικαιωμάτων</value>
   </data>
   <data name="Read Roles" xml:space="preserve">
     <value>Ανάγνωση Ρόλων</value>
@@ -217,7 +217,7 @@
     <value>Προβολή Εργασιών Παρασκηνίου</value>
   </data>
   <data name="View System Context" xml:space="preserve">
-    <value>Προβολή Συστημικού Περιεχομένου</value>
+    <value>Προβολή Πλαισίου Συστήματος</value>
   </data>
 
 </root>

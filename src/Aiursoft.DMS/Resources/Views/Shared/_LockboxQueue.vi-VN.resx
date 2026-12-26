@@ -85,7 +85,7 @@
     <value>Quy trình an toàn</value>
   </data>
   <data name="Search {0} requests" xml:space="preserve">
-    <value>Tìm kiếm {0} yêu cầu</value>
+    <value>Tìm kiếm yêu cầu {0}</value>
   </data>
   <data name="See all pending {0} requests" xml:space="preserve">
     <value>Xem tất cả các yêu cầu {0} đang chờ xử lý</value>

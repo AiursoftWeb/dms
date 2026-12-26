@@ -28,7 +28,7 @@
     <value>Terkonfigurasi</value>
   </data>
   <data name="Configured - enter a new value to replace" xml:space="preserve">
-    <value>Terkonfigurasi - masukkan nilai baru untuk mengganti</value>
+    <value>Terkonfigurasi - masukkan nilai baru untuk menggantikan</value>
   </data>
   <data name="Description" xml:space="preserve">
     <value>Deskripsi</value>
@@ -49,7 +49,7 @@
     <value>Kelola pengaturan aplikasi global. Pengaturan yang ditimpa konfigurasi bersifat hanya baca.</value>
   </data>
   <data name="Not configured" xml:space="preserve">
-    <value>Tidak dikonfigurasi</value>
+    <value>Belum dikonfigurasi</value>
   </data>
   <data name="Reset" xml:space="preserve">
     <value>Reset</value>

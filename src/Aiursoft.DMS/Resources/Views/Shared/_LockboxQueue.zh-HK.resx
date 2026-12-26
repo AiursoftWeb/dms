@@ -61,13 +61,13 @@
     <value>下一頁</value>
   </data>
   <data name="No {0} requests are waiting for your review." xml:space="preserve">
-    <value>沒有 {0} 個請求正在等待您審閱。</value>
+    <value>沒有等待您審批的 {0} 請求。</value>
   </data>
   <data name="No {0} requests match these filters." xml:space="preserve">
-    <value>沒有符合這些篩選條件嘅 {0} 請求。</value>
+    <value>沒有符合這些篩選條件的 {0} 請求。</value>
   </data>
   <data name="Open workflow" xml:space="preserve">
-    <value>開啟工作流程</value>
+    <value>開放工作流程</value>
   </data>
   <data name="Previous" xml:space="preserve">
     <value>上一頁</value>
@@ -97,7 +97,7 @@
     <value>僅今天</value>
   </data>
   <data name="Very high risk" xml:space="preserve">
-    <value>極高风险</value>
+    <value>極高風險</value>
   </data>
   <data name="View {0} request" xml:space="preserve">
     <value>查看 {0} 請求</value>
@@ -112,7 +112,7 @@
     <value>{0}/{1} 部機器已成功完成</value>
   </data>
   <data name="{0} request pages" xml:space="preserve">
-    <value>{0} 個申請頁面</value>
+    <value>{0} 請求分頁</value>
   </data>
 
 </root>

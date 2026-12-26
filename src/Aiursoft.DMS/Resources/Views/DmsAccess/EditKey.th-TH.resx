@@ -46,7 +46,7 @@
     <value>เวลาหมดอายุ</value>
   </data>
   <data name="Expiration is required and cannot exceed 100 years from now." xml:space="preserve">
-    <value>กำหนดวันหมดอายุเป็น必填 และไม่สามารถเกิน 100 ปีจากปัจจุบัน</value>
+    <value>จำเป็นต้องระบุวันหมดอายุ และไม่สามารถเกิน 100 ปีนับจากปัจจุบัน</value>
   </data>
   <data name="Friendly Name" xml:space="preserve">
     <value>ชื่อแสดง</value>

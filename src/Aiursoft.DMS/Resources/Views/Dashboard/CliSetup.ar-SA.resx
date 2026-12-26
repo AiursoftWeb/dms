@@ -76,7 +76,7 @@
     <value>شغّل أمر تسجيل الدخول، والصق مفتاح API الشخصي عند الاستعلام المخفي، ثم اضغط على Enter.</value>
   </data>
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
-    <value>شغّل هذه الأوامر على جهازك للاتصال بهذا وحدة تحكم DMS.</value>
+    <value>شغّل هذه الأوامر على جهازك للاتصال بوحدة تحكم DMS هذه.</value>
   </data>
   <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
     <value>اضبط متغيرات البيئة DMS_SERVER وDMS_SSH_IDENTITY لتجاوز عنوان وحدة التحكم المحفوظ أو مسار المفتاح.</value>

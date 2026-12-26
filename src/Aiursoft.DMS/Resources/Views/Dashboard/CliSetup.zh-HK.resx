@@ -34,16 +34,16 @@
     <value>4. 驗證連線</value>
   </data>
   <data name="Add and verify your SSH public key (or hardware security key such as a YubiKey). The private key stays on your computer." xml:space="preserve">
-    <value>新增並驗證你的 SSH 公鑰（或 YubiKey 等硬體安全鑰）。私鑰會保留喺你部電腦入面。</value>
+    <value>新增並驗證您的 SSH 公鑰（或 YubiKey 等硬體安全金鑰）。私鑰將保留在您的電腦本機。</value>
   </data>
   <data name="Back to DMS" xml:space="preserve">
     <value>返回 DMS</value>
   </data>
   <data name="Check which account and permissions the CLI is using." xml:space="preserve">
-    <value>檢查 CLI 使用嘅帳號同權限。</value>
+    <value>檢查 CLI 所使用的帳戶及權限。</value>
   </data>
   <data name="Existing DMS_SERVER and DMS_API_KEY environment variables override your saved login. Clear them to use the saved settings." xml:space="preserve">
-    <value>現有的 DMS_SERVER 同 DMS_API_KEY 環境變數會覆蓋你儲存嘅登入資料。清除佢哋就可以使用已儲存嘅設定。</value>
+    <value>現有的 DMS_SERVER 及 DMS_API_KEY 環境變數會覆寫您已儲存的登入資料。請清除它們以使用已儲存的設定。</value>
   </data>
   <data name="Give the key a name and copy it as soon as it appears. DMS displays it only once." xml:space="preserve">
     <value>為金鑰命名，並在其出現後立即複製。DMS 只會顯示一次。</value>
@@ -70,25 +70,25 @@
     <value>執行傳統 API 金鑰登入指令，在隱藏提示符號處貼上個人 API 金鑰，然後按 Enter。</value>
   </data>
   <data name="Run the login command below. Add --identity &lt;path&gt; if your key is not at ~/.ssh/id_ed25519." xml:space="preserve">
-    <value>執行以下登入指令。如果金鑰唔喺 ~/.ssh/id_ed25519，請加入 --identity &lt;path&gt;。</value>
+    <value>執行以下登入指令。若您的金鑰並非位於 ~/.ssh/id_ed25519，請加上 --identity &lt;path&gt;。</value>
   </data>
   <data name="Run the login command, paste the personal API key at the hidden prompt, and press Enter." xml:space="preserve">
     <value>執行登入指令，將個人 API 金鑰貼上至隱藏提示處，然後按 Enter。</value>
   </data>
   <data name="Run these commands on your computer to connect to this DMS Controller." xml:space="preserve">
-    <value>喺你部電腦執行呢啲指令，以連接呢個 DMS Controller。</value>
+    <value>在您的電腦上執行以下指令，以連接至此 DMS Controller。</value>
   </data>
   <data name="Set DMS_SERVER and DMS_SSH_IDENTITY environment variables to override your saved Controller address or key path." xml:space="preserve">
-    <value>設定 DMS_SERVER 同 DMS_SSH_IDENTITY 環境變數，以覆蓋你儲存嘅 Controller 位址或者金鑰路徑。</value>
+    <value>設定 DMS_SERVER 及 DMS_SSH_IDENTITY 環境變數，以覆寫已儲存的 Controller 位址或金鑰路徑。</value>
   </data>
   <data name="Set up DMS CLI" xml:space="preserve">
     <value>設定 DMS CLI</value>
   </data>
   <data name="The CLI caches short-lived SSH sessions locally and renews them with your SSH key when they expire." xml:space="preserve">
-    <value>CLI 會喺本地快取短期 SSH 連線，並喺過期時用你嘅 SSH 金鑰更新佢哋。</value>
+    <value>CLI 會在本機快取短期 SSH 工作階段，並於過期時使用您的 SSH 金鑰自動續期。</value>
   </data>
   <data name="The CLI saves this address and your personal API key on your computer." xml:space="preserve">
-    <value>CLI 會將此地址及你嘅個人 API 金鑰儲存喺你嘅電腦上。</value>
+    <value>CLI 會將此位址及您的個人 API 金鑰儲存於您的電腦本機。</value>
   </data>
   <data name="This Controller" xml:space="preserve">
     <value>此控制器</value>

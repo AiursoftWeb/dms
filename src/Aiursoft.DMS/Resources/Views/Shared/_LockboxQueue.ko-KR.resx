@@ -61,7 +61,7 @@
     <value>다음</value>
   </data>
   <data name="No {0} requests are waiting for your review." xml:space="preserve">
-    <value>{0} 요청이 검토 대기 중입니다.</value>
+    <value>검토 대기 중인 {0} 요청이 없습니다.</value>
   </data>
   <data name="No {0} requests match these filters." xml:space="preserve">
     <value>{0} 요청이 이 필터와 일치하지 않습니다.</value>

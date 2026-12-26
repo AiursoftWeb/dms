@@ -43,7 +43,7 @@
     <value>Bash、curl、systemd 和 sudo 访问权限</value>
   </data>
   <data name="If registration is pending, share its {0} ID with someone who can approve Medium workflows. To approve your own request, you also need self-approval permission." xml:space="preserve">
-    <value>如果注册处于待定状态，请将其 {0} ID 分享给能够批准 Medium 工作流的人员。若要批准您自己的请求，您还需要自我批准权限。</value>
+    <value>如果注册处于待定状态，请将其 {0} ID 分享给能够审批中风险工作流的人员。若要批准您自己的请求，您还需要审批自己的 Lockbox 请求权限。</value>
   </data>
   <data name="Install a DMS Agent to let this Controller manage a Linux machine." xml:space="preserve">
     <value>安装 DMS Agent，以便此 Controller 管理一台 Linux 机器。</value>

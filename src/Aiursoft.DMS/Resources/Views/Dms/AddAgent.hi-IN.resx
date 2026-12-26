@@ -43,7 +43,7 @@
     <value>Bash, curl, systemd और sudo पहुँच</value>
   </data>
   <data name="If registration is pending, share its {0} ID with someone who can approve Medium workflows. To approve your own request, you also need self-approval permission." xml:space="preserve">
-    <value>यदि पंजीकरण लंबित है, तो इसे किसी ऐसे व्यक्ति के साथ साझा करें जो मीडियम वर्कफ्लो को स्वीकृत कर सकता है। अपने स्वयं के अनुरोध को स्वीकृत करने के लिए, आपको स्वयं-स्वीकृति की अनुमति की भी आवश्यकता है।</value>
+    <value>यदि पंजीकरण लंबित है, तो इसकी {0} ID किसी ऐसे व्यक्ति के साथ साझा करें जो मीडियम वर्कफ़्लो स्वीकृत कर सकता है। अपने स्वयं के अनुरोध को स्वीकृत करने के लिए, आपको स्व-स्वीकृति अनुमति की भी आवश्यकता होगी।</value>
   </data>
   <data name="Install a DMS Agent to let this Controller manage a Linux machine." xml:space="preserve">
     <value>इस कंट्रोलर को एक लिनक्स मशीन प्रबंधित करने के लिए DMS एजेंट इंस्टॉल करें।</value>

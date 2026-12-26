@@ -100,7 +100,7 @@
     <value>경로</value>
   </data>
   <data name="Pending: {0}" xml:space="preserve">
-    <value>보류됨: {0}</value>
+    <value>대기 중: {0}</value>
   </data>
   <data name="Process Architecture" xml:space="preserve">
     <value>프로세스 아키텍처</value>
@@ -139,7 +139,7 @@
     <value>행 수</value>
   </data>
   <data name="Scheme" xml:space="preserve">
-    <value>스키마</value>
+    <value>스킴</value>
   </data>
   <data name="Server &amp; Process Information" xml:space="preserve">
     <value>서버 및 프로세스 정보</value>

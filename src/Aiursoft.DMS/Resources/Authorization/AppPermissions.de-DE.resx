@@ -202,7 +202,7 @@
     <value>Niedrigrisikoprozesse anfordern</value>
   </data>
   <data name="Request medium-risk workflows" xml:space="preserve">
-    <value>Mittelfristige Workflows anfordern</value>
+    <value>Workflows mit mittlerem Risiko anfordern</value>
   </data>
   <data name="Request safe workflows" xml:space="preserve">
     <value>Sichere Workflows anfordern</value>

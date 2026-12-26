@@ -202,7 +202,7 @@
     <value>تعريف سير العمل، وأجهزة الهدف، ومعاملات الإدخال أدناه مجمّدة وصريحة. إنها تمثل بالضبط ما سينفَّذ عند الاعتماد.</value>
   </data>
   <data name="The current Agent package changed again. Review it before submitting." xml:space="preserve">
-    <value>تغيّر حزمة الوكيل الحالية مرة أخرى. راجعها قبل الإرسال.</value>
+    <value>تغيّرت حزمة الوكيل الحالية مرة أخرى. راجعها قبل الإرسال.</value>
   </data>
   <data name="The original Agent package is available again. Review the original request." xml:space="preserve">
     <value>حزمة Agent الأصلية متاحة مرة أخرى. راجع الطلب الأصلي.</value>

@@ -52,10 +52,10 @@
     <value>即將過期</value>
   </data>
   <data name="Install the CLI globally, run legacy API key login, and paste your personal API key at the hidden prompt." xml:space="preserve">
-    <value>全域安裝 CLI，執行舊版 API 金鑰登入，並喺隱藏提示輸入個人 API 金鑰。</value>
+    <value>全域安裝 CLI，執行舊版 API 金鑰登入，並在隱藏提示處貼上您的個人 API 金鑰。</value>
   </data>
   <data name="Install the CLI globally, run login, and paste your personal API key at the hidden prompt." xml:space="preserve">
-    <value>全域安裝 CLI，執行登入，然後喺隱藏提示輸入個人 API 金鑰。</value>
+    <value>全域安裝 CLI，執行登入，並在隱藏提示處貼上您的個人 API 金鑰。</value>
   </data>
   <data name="Key Prefix" xml:space="preserve">
     <value>金鑰前綴</value>
@@ -88,7 +88,7 @@
     <value>使用 DMS CLI 登入（建議）</value>
   </data>
   <data name="Static personal API keys are disabled for your account by server policy. Use SSH public keys to sign in with the DMS CLI, and revoke this key when you no longer need the record." xml:space="preserve">
-    <value>根據伺服器政策，您嘅帳戶已停用靜態個人 API 金鑰。請使用 SSH 公鑰透過 DMS CLI 登入，並喺唔再需要該記錄時撤銷呢個金鑰。</value>
+    <value>根據伺服器政策，您的帳戶已停用靜態個人 API 金鑰。請使用 SSH 公鑰透過 DMS CLI 登入，並於不再需要該記錄時撤銷此金鑰。</value>
   </data>
   <data name="Store the key as a masked CI secret instead of committing credentials to source control." xml:space="preserve">
     <value>請將金鑰儲存為遮蓋式的 CI 秘密，而不是將憑證提交至版本控制。</value>
@@ -103,7 +103,7 @@
     <value>總調用次數</value>
   </data>
   <data name="Use in CI / Environment Variables" xml:space="preserve">
-    <value>喺 CI / 環境變數入面使用</value>
+    <value>在 CI / 環境變數中使用</value>
   </data>
   <data name="Use this key to authenticate the DMS CLI or HTTP API requests with your current account permissions." xml:space="preserve">
     <value>使用此金鑰以您目前帳戶權限驗證 DMS CLI 或 HTTP API 請求。</value>

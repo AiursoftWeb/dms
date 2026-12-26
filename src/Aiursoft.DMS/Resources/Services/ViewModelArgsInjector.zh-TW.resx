@@ -58,7 +58,7 @@
     <value>錯誤的請求</value>
   </data>
   <data name="Box secrets" xml:space="preserve">
-    <value>Box 秘密</value>
+    <value>Box 機密</value>
   </data>
   <data name="Change Avatar" xml:space="preserve">
     <value>變更大頭貼</value>
@@ -181,7 +181,7 @@
     <value>個人檔案</value>
   </data>
   <data name="Profile Settings" xml:space="preserve">
-    <value>檔案設定</value>
+    <value>個人資料設定</value>
   </data>
   <data name="Register" xml:space="preserve">
     <value>註冊</value>

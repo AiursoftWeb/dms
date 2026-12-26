@@ -49,7 +49,7 @@
     <value>Genehmiger-ID</value>
   </data>
   <data name="Authoritative Execution Contract:" xml:space="preserve">
-    <value>Authoritativer Ausführungsvertrag:</value>
+    <value>Maßgeblicher Ausführungsvertrag:</value>
   </data>
   <data name="Automatic approval" xml:space="preserve">
     <value>Automatische Genehmigung</value>
@@ -121,7 +121,7 @@
     <value>Image</value>
   </data>
   <data name="Image scope" xml:space="preserve">
-    <value>Bildbereich</value>
+    <value>Image-Bereich</value>
   </data>
   <data name="Install" xml:space="preserve">
     <value>Installieren</value>

@@ -97,7 +97,7 @@
     <value>Позволяет просматривать список ролей и назначенные им разрешения.</value>
   </data>
   <data name="Approve high-risk workflows" xml:space="preserve">
-    <value>Утверждение высоконадежных рабочих процессов</value>
+    <value>Утверждение рабочих процессов высокого риска</value>
   </data>
   <data name="Approve low-risk workflows" xml:space="preserve">
     <value>Утверждать рабочие процессы с низким уровнем риска</value>
@@ -118,7 +118,7 @@
     <value>Назначение ролей пользователям</value>
   </data>
   <data name="Automatically approve high-risk workflows" xml:space="preserve">
-    <value>Автоматически утверждать высоконадежные рабочие процессы</value>
+    <value>Автоматически утверждать рабочие процессы высокого риска</value>
   </data>
   <data name="Automatically approve low-risk workflows" xml:space="preserve">
     <value>Автоматически одобрять процессы с низким уровнем риска</value>

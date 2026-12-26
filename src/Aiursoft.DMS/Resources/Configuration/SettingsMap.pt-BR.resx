@@ -46,7 +46,7 @@
     <value>Número de Teste</value>
   </data>
   <data name="Enter a JSON policy with a version and the machine IDs where it should run daily. Applying it closes SSH when no active lease exists." xml:space="preserve">
-    <value>Insira uma política JSON com uma versão e os IDs das máquinas onde ela deve ser executada diariamente. A aplicação dela fecha o SSH quando não existe um aluguel ativo.</value>
+    <value>Insira uma política JSON com uma versão e os IDs das máquinas onde ela deve ser executada diariamente. A aplicação fecha o SSH quando não existe um lease ativo.</value>
   </data>
   <data name="ICP Number" xml:space="preserve">
     <value>Número do ICP</value>

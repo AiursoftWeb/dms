@@ -22,10 +22,10 @@
     <value>Opis dopuštenja</value>
   </data>
   <data name="Permission Key" xml:space="preserve">
-    <value>Ključ dozvole</value>
+    <value>Ključ dopuštenja</value>
   </data>
   <data name="Permission Name" xml:space="preserve">
-    <value>Naziv dopuštenja</value>
+    <value>Naziv dozvole</value>
   </data>
   <data name="Role Count" xml:space="preserve">
     <value>Broj uloga</value>

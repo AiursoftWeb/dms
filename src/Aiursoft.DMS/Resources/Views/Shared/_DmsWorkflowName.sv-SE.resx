@@ -64,7 +64,7 @@
     <value>Inspektera bcache-topologi och parametrar</value>
   </data>
   <data name="Inspect systemd unit configuration" xml:space="preserve">
-    <value>Inspекterar systemd-enhetens konfiguration</value>
+    <value>Inspekterar systemd-enhetens konfiguration</value>
   </data>
   <data name="Install or upgrade Clean Traffic" xml:space="preserve">
     <value>Installera eller uppgradera Clean Traffic</value>

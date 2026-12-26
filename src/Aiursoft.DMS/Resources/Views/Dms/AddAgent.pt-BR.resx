@@ -46,7 +46,7 @@
     <value>Se o registro estiver pendente, compartilhe seu ID {0} com alguém que possa aprovar fluxos de trabalho Medium. Para aprovar sua própria solicitação, você também precisa da permissão de autoaprovação.</value>
   </data>
   <data name="Install a DMS Agent to let this Controller manage a Linux machine." xml:space="preserve">
-    <value>Instale um Agente DMS para permitir que este Controlador gerencie um mecanismo Linux.</value>
+    <value>Instale um Agent DMS para permitir que este Controller gerencie uma máquina Linux.</value>
   </data>
   <data name="Machine requirements" xml:space="preserve">
     <value>Requisitos da máquina</value>

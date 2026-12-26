@@ -40,7 +40,7 @@
     <value>지속 시간</value>
   </data>
   <data name="Established OpenSSH connections" xml:space="preserve">
-    <value>確立된 OpenSSH 연결</value>
+    <value>연결된 OpenSSH 세션</value>
   </data>
   <data name="Execution identifiers and trigger" xml:space="preserve">
     <value>실행 식별자 및 트리거</value>
@@ -154,7 +154,7 @@
     <value>워크플로 ID</value>
   </data>
   <data name="Workflow history" xml:space="preserve">
-    <value>워크플로历史记录</value>
+    <value>워크플로 기록</value>
   </data>
   <data name="{0} request" xml:space="preserve">
     <value>{0} 요청</value>

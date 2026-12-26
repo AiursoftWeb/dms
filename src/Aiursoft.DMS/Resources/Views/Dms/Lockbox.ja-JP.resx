@@ -157,7 +157,7 @@
     <value>パラメータ</value>
   </data>
   <data name="Puller" xml:space="preserve">
-    <value>プルラー</value>
+    <value>Puller</value>
   </data>
   <data name="Raw Input JSON" xml:space="preserve">
     <value>生の入力 JSON</value>
@@ -274,7 +274,7 @@
     <value>{0} ID</value>
   </data>
   <data name="{0} request identifiers and raw payload" xml:space="preserve">
-    <value>{0}件のリクエスト識別子と生ペイロード</value>
+    <value>{0} リクエスト識別子と生ペイロード</value>
   </data>
   <data name="{0} request reason" xml:space="preserve">
     <value>{0} のリクエスト理由</value>

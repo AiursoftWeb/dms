@@ -43,13 +43,13 @@
     <value>Compruebe qué cuenta y permisos está utilizando la CLI.</value>
   </data>
   <data name="Existing DMS_SERVER and DMS_API_KEY environment variables override your saved login. Clear them to use the saved settings." xml:space="preserve">
-    <value>Las variables de entorno DMS_SERVER y DMS_API_KEY existentes tienen prioridad sobre tu inicio de sesión guardado. Elimínalas para utilizar la configuración guardada.</value>
+    <value>Las variables de entorno DMS_SERVER y DMS_API_KEY existentes prevalecen sobre su inicio de sesión guardado. Elimínelas para utilizar la configuración guardada.</value>
   </data>
   <data name="Give the key a name and copy it as soon as it appears. DMS displays it only once." xml:space="preserve">
     <value>Asigne un nombre a la clave y cópiela en cuanto aparezca. DMS solo la muestra una vez.</value>
   </data>
   <data name="If the CLI is already installed, update it with the command below." xml:space="preserve">
-    <value>Si la CLI ya está instalada, actualízela con el siguiente comando.</value>
+    <value>Si la CLI ya está instalada, actualícela con el siguiente comando.</value>
   </data>
   <data name="If you have permission to run Open workflows, try listing the machines with the CLI." xml:space="preserve">
     <value>Si tiene permiso para ejecutar flujos de trabajo abiertos, pruebe a listar las máquinas con la CLI.</value>

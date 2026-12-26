@@ -100,7 +100,7 @@
     <value>Sökväg</value>
   </data>
   <data name="Pending: {0}" xml:space="preserve">
-    <value>Pågående: {0}</value>
+    <value>Väntande: {0}</value>
   </data>
   <data name="Process Architecture" xml:space="preserve">
     <value>Processarkitektur</value>

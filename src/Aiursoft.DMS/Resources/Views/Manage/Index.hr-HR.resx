@@ -34,22 +34,22 @@
     <value>Promijenite svoj profil</value>
   </data>
   <data name="Danger Zone" xml:space="preserve">
-    <value>Opasna zona</value>
+    <value>Zona opasnosti</value>
   </data>
   <data name="Delete your account" xml:space="preserve">
     <value>Izbrišite svoj račun</value>
   </data>
   <data name="Delete your account data" xml:space="preserve">
-    <value>Obrišite podatke o svom računu</value>
+    <value>Izbrišite podatke svog računa</value>
   </data>
   <data name="Success!" xml:space="preserve">
-    <value>Uspjeh!</value>
+    <value>Uspješno!</value>
   </data>
   <data name="You can&apos;t change your password because local authentication is disabled. Please edit your profile from the" xml:space="preserve">
-    <value>Ne možete promijeniti svoju lozinku jer je lokalna autentikacija onemogućena. Molimo vas da uredite svoj profil putem</value>
+    <value>Ne možete promijeniti lozinku jer je lokalna autentifikacija onemogućena. Molimo vas da uredite svoj profil putem</value>
   </data>
   <data name="auth provider" xml:space="preserve">
-    <value>autentifikacijski pružatelj</value>
+    <value>pružatelja autentifikacije</value>
   </data>
 
 </root>

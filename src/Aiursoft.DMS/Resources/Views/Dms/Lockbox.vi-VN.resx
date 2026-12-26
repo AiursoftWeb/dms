@@ -118,10 +118,10 @@
     <value>ID</value>
   </data>
   <data name="Image" xml:space="preserve">
-    <value>Ảnh</value>
+    <value>Image</value>
   </data>
   <data name="Image scope" xml:space="preserve">
-    <value>Phạm vi ảnh</value>
+    <value>Phạm vi image</value>
   </data>
   <data name="Install" xml:space="preserve">
     <value>Cài đặt</value>

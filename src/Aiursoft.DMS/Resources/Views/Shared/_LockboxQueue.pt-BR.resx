@@ -22,7 +22,7 @@
     <value>Todos os usuários</value>
   </data>
   <data name="All {0} requests" xml:space="preserve">
-    <value>Todos os {0} pedidos</value>
+    <value>Todas as solicitações do {0}</value>
   </data>
   <data name="Apply filters" xml:space="preserve">
     <value>Aplicar filtros</value>

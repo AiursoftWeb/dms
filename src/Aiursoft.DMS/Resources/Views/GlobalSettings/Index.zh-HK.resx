@@ -25,7 +25,7 @@
     <value>關閉</value>
   </data>
   <data name="Configured" xml:space="preserve">
-    <value>已配置</value>
+    <value>已設定</value>
   </data>
   <data name="Configured - enter a new value to replace" xml:space="preserve">
     <value>已設定 - 輸入新值以取代</value>
@@ -40,7 +40,7 @@
     <value>啟用</value>
   </data>
   <data name="Enter secret" xml:space="preserve">
-    <value>輸入機密</value>
+    <value>輸入密鑰</value>
   </data>
   <data name="Global Settings" xml:space="preserve">
     <value>全域設定</value>

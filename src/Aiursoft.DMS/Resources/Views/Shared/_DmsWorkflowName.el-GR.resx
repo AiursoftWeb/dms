@@ -28,7 +28,7 @@
     <value>Απαγόρευση IP/CIDR στο Clean Traffic</value>
   </data>
   <data name="Check SSH lease" xml:space="preserve">
-    <value>Έλεγχος ενοίκιας SSH</value>
+    <value>Έλεγχος μίσθωσης SSH</value>
   </data>
   <data name="Disable SSH access" xml:space="preserve">
     <value>Απενεργοποίηση πρόσβασης SSH</value>
@@ -91,7 +91,7 @@
     <value>Αφαίρεση σταματημένων containers Docker</value>
   </data>
   <data name="Prune unused Docker build cache" xml:space="preserve">
-    <value>Καθαρισμός μη χρησιμοποιούμενης μετάνοιας δοκιμής Docker</value>
+    <value>Καθαρισμός μη χρησιμοποιούμενης προσωρινής μνήμης δόμησης (build cache) Docker</value>
   </data>
   <data name="Prune unused Docker images" xml:space="preserve">
     <value>Αφαίρεση μη χρησιμοποιούμενων εικόνων Docker</value>

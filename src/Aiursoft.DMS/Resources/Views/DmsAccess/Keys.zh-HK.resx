@@ -67,7 +67,7 @@
     <value>建立新金鑰</value>
   </data>
   <data name="Create Your First Key" xml:space="preserve">
-    <value>建立你嘅第一個金鑰</value>
+    <value>建立您的第一個金鑰</value>
   </data>
   <data name="Create a personal API key to authenticate the DMS CLI, automation scripts, or Lockbox clients using your current permissions." xml:space="preserve">
     <value>建立個人 API 金鑰，以使用您目前的權限驗證 DMS CLI、自動化腳本或 Lockbox 客戶端。</value>
@@ -106,7 +106,7 @@
     <value>管理 SSH 公鑰</value>
   </data>
   <data name="Manage personal credentials for the DMS CLI, Lockbox mobile client, and HTTP API." xml:space="preserve">
-    <value>管理 DMS CLI、Lockbox 流動用戶端及 HTTP API 嘅個人憑證。</value>
+    <value>管理 DMS CLI、Lockbox 流動用戶端及 HTTP API 的個人憑證。</value>
   </data>
   <data name="Most Calls" xml:space="preserve">
     <value>最多呼叫次數</value>
@@ -127,7 +127,7 @@
     <value>下一頁</value>
   </data>
   <data name="No API keys match your current filter." xml:space="preserve">
-    <value>冇 API 金鑰符合你而家嘅篩選條件。</value>
+    <value>沒有符合目前篩選條件的 API 金鑰。</value>
   </data>
   <data name="Previous" xml:space="preserve">
     <value>上一頁</value>
