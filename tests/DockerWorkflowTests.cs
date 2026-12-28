@@ -47,7 +47,7 @@ public class DockerWorkflowTests
         var result = MachineWorkflows.DockerPs.ReadResult(await docker.RunAsync(new DockerPsWorkflow(new DockerPsInput(true, "bot.worker-1"), docker.Executable)));
         Assert.AreEqual("container listing", result.Output.Trim());
         CollectionAssert.AreEqual(new[] { "--host", "unix:///var/run/docker.sock", "ps", "--no-trunc", "--format",
-            "table {{.Names}}\t{{.Status}}\t{{.ID}}\t{{.Image}}", "--all", "--filter", @"name=bot\.worker-1" }, docker.Arguments());
+            "table {{.Names}}\t{{.Status}}\t{{.ID}}\t{{.Label \"com.docker.swarm.service.name\"}}\t{{.Image}}", "--all", "--filter", @"name=bot\.worker-1" }, docker.Arguments());
     }
 
     [TestMethod]

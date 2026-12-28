@@ -718,7 +718,7 @@ public static partial class DmsCommandApp
             Description = "Grace period in seconds before Docker force-stops the container."
         };
         return StandardCommand("stop",
-            "Gracefully stop a standalone container.",
+            "Gracefully stop a standalone container (for Swarm services use 'dms machine swarm service stop').",
             OperationsWorkflows.DockerStop,
             p => new ContainerActionInput(p.GetValue(container)!, p.GetValue(timeoutSeconds)),
             container,
@@ -730,7 +730,7 @@ public static partial class DmsCommandApp
         var container = new Option<string>("--container")
             { Required = true, Description = "Full Docker container ID from dms machine docker ps." };
         return StandardCommand("start",
-            "Start an existing standalone container.",
+            "Start an existing standalone container (for Swarm services use 'dms machine swarm service start').",
             OperationsWorkflows.DockerStart,
             p => new DockerContainerInput(p.GetValue(container)!),
             container);
@@ -746,7 +746,7 @@ public static partial class DmsCommandApp
             Description = "Grace period in seconds for stopping the container before restart."
         };
         return StandardCommand("restart",
-            "Restart a standalone container.",
+            "Restart a standalone container (for Swarm services use 'dms machine swarm service rolling-restart').",
             OperationsWorkflows.DockerRestart,
             p => new ContainerActionInput(p.GetValue(container)!, p.GetValue(timeoutSeconds)),
             container,
