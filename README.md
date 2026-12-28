@@ -50,7 +50,7 @@ Remove the CLI:
 dotnet tool uninstall --global Aiursoft.DMS.Client
 ```
 
-Run `dms --help` to explore commands.
+Ensure `~/.dotnet/tools` is on your `PATH` (add `export PATH="$HOME/.dotnet/tools:$PATH"` to `~/.bashrc` on Ubuntu/AnduinOS if `dms` is not found), then run `dms --help` to explore commands.
 
 The machine Agent is also available as a .NET tool starting with `Aiursoft.DMS.Agent` 1.1.1:
 
@@ -61,13 +61,22 @@ dms-agent --help
 
 For managed servers, use the [one-time Agent installer](https://github.com/aiursoftweb/dms/blob/master/docs/cli-and-agent.md#install-and-join-an-agent). On Ubuntu and AnduinOS, it prepares `dotnet10` through APT, installs the Tool package supplied by the Controller and registers the systemd service. The tool also supports foreground development; see the same guide for `join` and `run`.
 
-Run the interactive login, follow its link to create a personal API key, then check your identity:
+Register and verify your SSH public key under **Settings → Personal → SSH public keys**, then sign in with SSH signature authentication (default) and check your identity:
 
 ```sh
-dms login
+dms login --identity ~/.ssh/id_ed25519
 dms access whoami
 dms machine list
 ```
+
+If you use a FIDO2/YubiKey resident key loaded via `ssh-add -K` (with no key files in `~/.ssh/`), export its public key for `ssh-agent` signing or download the resident key handle (`cd ~/.ssh && ssh-keygen -K`), and optionally set `DMS_SSH_IDENTITY` in `~/.bashrc`:
+
+```sh
+ssh-add -L > ~/.ssh/id_ecdsa_sk.pub
+dms login --identity ~/.ssh/id_ecdsa_sk.pub
+```
+
+Use `dms login --legacy-api-key` only when signing in with a legacy personal API key.
 
 Trace commands default to plain log output. Other commands with `--output-format` default to tables. Use `--output-format json` or `csv` for structured output. Identity and administrative inspection queries do not create Lockboxes. `machine list` requires **Run open workflows**, automatically approves its Lockbox and prints the inventory. See [CLI and Agent setup](https://github.com/aiursoftweb/dms/blob/master/docs/cli-and-agent.md) for PATH configuration, authentication, approvals and operation examples.
 
