@@ -85,7 +85,15 @@ dms access whoami
 
 The Controller must enable [SSH signature authentication](ssh-signature-authentication.md), and the public key must already be registered and verified on its SSH public keys page.
 
-`--identity` is optional. Identity resolution order is: explicit `--identity`, then `DMS_SSH_IDENTITY`, then the previously selected identity cached for this Controller, then `~/.ssh/id_ed25519`. For ssh-agent, pass the matching public key file and load its private identity into your agent beforehand. The CLI delegates signing and PIN/touch prompts to a recent OpenSSH `ssh-keygen` supporting `-Y sign`; it does not read or upload private key contents. The CLI reads the matching `.pub` file (or uses `ssh-keygen -y` to derive the public key when it is absent) and sends only the public key for server-side lookup. A unique verified, unrevoked registration is selected automatically; possession is still proved by signing the challenge. If the key has multiple verified registrations, explicitly select your registration with `--ssh-key-id <verified-registration-id>`. No account list is returned. An optional registration ID is also checked against the supplied public key. It is distinct from the `--key-id` used by temporary SSH lease commands.
+`--identity` is optional. Identity resolution order is: explicit `--identity`, then `DMS_SSH_IDENTITY`, then the previously selected identity cached for this Controller, then `~/.ssh/id_ed25519`. For ssh-agent, pass the matching public key file and load its private identity into your agent beforehand. For example, when using a FIDO2/YubiKey resident key loaded with `ssh-add -K` (which keeps the identity in `ssh-agent` without writing files to `~/.ssh/`), export the `.pub` file or download the resident key handle (`cd ~/.ssh && ssh-keygen -K`):
+
+```sh
+ssh-add -K
+ssh-add -L > ~/.ssh/id_ecdsa_sk.pub
+dms login --identity ~/.ssh/id_ecdsa_sk.pub
+```
+
+You can also persist `export DMS_SSH_IDENTITY="$HOME/.ssh/id_ecdsa_sk.pub"` (alongside `export PATH="$HOME/.dotnet/tools:$PATH"`) in `~/.bashrc` so subsequent `dms login` calls do not need `--identity`. The CLI delegates signing and PIN/touch prompts to a recent OpenSSH `ssh-keygen` supporting `-Y sign`; it does not read or upload private key contents. The CLI reads the matching `.pub` file (or uses `ssh-keygen -y` to derive the public key when it is absent) and sends only the public key for server-side lookup. A unique verified, unrevoked registration is selected automatically; possession is still proved by signing the challenge. If the key has multiple verified registrations, explicitly select your registration with `--ssh-key-id <verified-registration-id>`. No account list is returned. An optional registration ID is also checked against the supplied public key. It is distinct from the `--key-id` used by temporary SSH lease commands.
 
 The CLI stores the short Bearer token, expiry, endpoint, registration ID and identity path in `~/.DMS/ssh-session.json`, separately from `auth.json`. Unix cache files are owner-readable/writable only; protect the user profile with appropriate ACLs on Windows. Treat this cache as a credential, never commit or share it. Deleting it removes the local SSH session. No SSH private key is copied into the cache.
 
