@@ -38,6 +38,10 @@ public static partial class DockerOperations
         value.GetProperty("Config").TryGetProperty("Labels", out var labels) && labels.ValueKind == JsonValueKind.Object
         && labels.TryGetProperty("com.docker.swarm.service.id", out var service) ? service.GetString() : null;
 
+    public static string? SwarmServiceName(JsonElement value) =>
+        value.GetProperty("Config").TryGetProperty("Labels", out var labels) && labels.ValueKind == JsonValueKind.Object
+        && labels.TryGetProperty("com.docker.swarm.service.name", out var service) ? service.GetString() : null;
+
     public static async Task<OperationResult> InspectAsync(MachineWorkflowContext context, DockerContainerInput input, AgentEnvironment agent, CancellationToken token)
     {
         input.Validate(); var value = await ReadContainerAsync(context, input.Container, agent, token);
@@ -395,7 +399,15 @@ public static partial class DockerOperations
     private static async Task<OperationResult> ChangeAsync(MachineWorkflowContext context, string container, string action, int timeout, AgentEnvironment agent, CancellationToken token)
     {
         var before = await ReadContainerAsync(context, container, agent, token);
-        if (SwarmService(before) != null) throw new ArgumentException("This container is a Swarm task. Use its service lifecycle workflow so Swarm does not replace the stopped task.");
+        if (SwarmService(before) != null)
+        {
+            var swarmAction = action == "restart" ? "rolling-restart" : action;
+            var serviceName = SwarmServiceName(before);
+            var hint = string.IsNullOrWhiteSpace(serviceName)
+                ? $"Use 'dms machine swarm service {swarmAction}' instead."
+                : $"Use 'dms machine swarm service {swarmAction} --service {serviceName}' instead.";
+            throw new ArgumentException($"This container is a Swarm task. {hint}");
+        }
         List<string> args = [action]; if (action != "start") args.AddRange(["--timeout", timeout.ToString(CultureInfo.InvariantCulture)]); args.Add(container);
         await OperationOutput.CommandAsync(context, agent, "docker", Arguments(args.ToArray()), token, change: true, seconds: timeout + 30);
         var after = await ReadContainerAsync(context, container, agent, token);

@@ -12,7 +12,7 @@ public sealed class DockerPsWorkflow(DockerPsInput input, string dockerExecutabl
     {
         input.Validate();
         List<string> arguments = ["--host", "unix:///var/run/docker.sock", "ps", "--no-trunc",
-            "--format", "table {{.Names}}\t{{.Status}}\t{{.ID}}\t{{.Image}}"];
+            "--format", "table {{.Names}}\t{{.Status}}\t{{.ID}}\t{{.Label \"com.docker.swarm.service.name\"}}\t{{.Image}}"];
         if (input.All) arguments.Add("--all");
         if (input.GrepName != null) arguments.AddRange(["--filter", $"name={Regex.Escape(input.GrepName)}"]);
         // Return small listings inline and fall back to complete trace streaming on large hosts.
