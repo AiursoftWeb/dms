@@ -10,6 +10,11 @@ public sealed class DisableSshWorkflow(EmptyInput input, AgentEnvironment enviro
     private static readonly string[] SshUnits = ["ssh.socket", "ssh.service"];
     private static readonly string[] ListeningSockets = ["-Hltnp"];
     private static readonly string[] EstablishedSockets = ["-Htnp", "state", "established"];
+    private static readonly HashSet<string> EphemeralUserSessionFuseTypes = new(StringComparer.Ordinal)
+    {
+        "fuse.gvfsd-fuse",
+        "fuse.portal"
+    };
 
     public override Task<OperationResult> ExecuteAsync(MachineWorkflowContext context, EmptyInput value, CancellationToken token) =>
         RevokeAsync(context, environment, null, token);
@@ -134,7 +139,7 @@ public sealed class DisableSshWorkflow(EmptyInput input, AgentEnvironment enviro
                 if (lease.Ipv4Rule) await RemoveFirewallRuleAsync(host, "iptables", lease, token);
                 if (lease.Ipv6Rule) await RemoveFirewallRuleAsync(host, "ip6tables", lease, token);
                 step = "remove lease sudo authorization, account and home";
-                await RemoveAccountAsync(host, lease, accountExists, token);
+                await RemoveAccountAsync(context, host, lease, accountExists, token);
                 if (lease.BootId != null)
                 {
                     step = "remove the temporary SSH configuration and public key";
@@ -276,6 +281,7 @@ public sealed class DisableSshWorkflow(EmptyInput input, AgentEnvironment enviro
         }
         if (HasSessions(sessions.Output, lease.UserId))
             await RunAsync(host, "loginctl", ["terminate-user", lease.UserId], token);
+        await TryStopUserManagerAsync(host, lease.UserId, token);
         await RunAsync(host, "pkill", ["--signal", "KILL", "--uid", lease.UserId], token, allowNoMatches: true);
         for (var attempt = 0; attempt < 20; attempt++)
         {
@@ -284,6 +290,24 @@ public sealed class DisableSshWorkflow(EmptyInput input, AgentEnvironment enviro
             await Task.Delay(100, token);
         }
         throw new IOException("The lease still has a login session.");
+    }
+
+    private static async Task TryStopUserManagerAsync(OperationHost host, string uid, CancellationToken token)
+    {
+        try
+        {
+            await host.RunAsync(new NativeCommand("systemctl",
+                ["stop", $"user@{uid}.service", $"user-runtime-dir@{uid}.service"], TimeoutSeconds: 10), token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Fall through to SIGKILL and explicit ephemeral FUSE cleanup if the user manager
+            // refuses to stop cleanly within the grace period.
+        }
     }
 
     private static bool HasSessions(string output, string uid) => output.Split('\n')
@@ -307,16 +331,22 @@ public sealed class DisableSshWorkflow(EmptyInput input, AgentEnvironment enviro
             throw new IOException($"The lease firewall rule is still present in {tool}.");
     }
 
-    private static async Task RemoveAccountAsync(OperationHost host, SshLease lease, bool accountExists, CancellationToken token)
+    private readonly record struct HomeMount(string MountPoint, string? FileSystemType);
+
+    private static async Task RemoveAccountAsync(MachineWorkflowContext context, OperationHost host, SshLease lease,
+        bool accountExists, CancellationToken token)
     {
         var home = new DirectoryInfo(host.FilePath(lease.Home));
-        var mounts = await host.ReadAsync("/proc/self/mountinfo", token);
-        if (home.LinkTarget != null || home.Parent?.LinkTarget != null || mounts.Split('\n').Any(line =>
-                line.Split(' ') is [_, _, _, _, var path, ..] &&
-                (path == lease.Home || path.StartsWith(lease.Home + "/", StringComparison.Ordinal))))
+        if (home.LinkTarget != null || home.Parent?.LinkTarget != null)
             throw new IOException("The lease home is a symbolic link or contains a mount.");
         if (File.Exists(home.FullName))
             throw new IOException("The lease home is not a directory.");
+
+        await UnmountEphemeralUserSessionMountsAsync(context, host, lease, token);
+
+        var remainingMounts = ReadHomeMounts(await host.ReadAsync("/proc/self/mountinfo", token), lease.Home);
+        if (remainingMounts.Length > 0)
+            throw new IOException("The lease home is a symbolic link or contains a mount.");
 
         var sudo = new FileInfo(host.FilePath("/etc/sudoers.d/" + lease.FirewallTag));
         if (sudo.Exists || sudo.LinkTarget != null) sudo.Delete();
@@ -326,6 +356,82 @@ public sealed class DisableSshWorkflow(EmptyInput input, AgentEnvironment enviro
         if (await VerifyAccountAsync(host, lease, token) || Directory.Exists(home.FullName) ||
             File.Exists(sudo.FullName))
             throw new IOException("An account, home or sudo grant belonging to the lease remains.");
+    }
+
+    private static async Task UnmountEphemeralUserSessionMountsAsync(MachineWorkflowContext context,
+        OperationHost host, SshLease lease, CancellationToken token)
+    {
+        var mounts = ReadHomeMounts(await host.ReadAsync("/proc/self/mountinfo", token), lease.Home);
+        if (mounts.Length == 0) return;
+
+        if (mounts.Any(mount => !IsSafeEphemeralUserSessionMount(host, lease.Home, mount)))
+            throw new IOException("The lease home is a symbolic link or contains a mount.");
+
+        foreach (var mount in mounts
+                     .DistinctBy(m => m.MountPoint, StringComparer.Ordinal)
+                     .OrderByDescending(m => m.MountPoint.Length))
+        {
+            await context.TraceAsync($"Unmounting ephemeral user-session FUSE mount {mount.MountPoint} ({mount.FileSystemType}).");
+            var result = await host.RunAsync(new NativeCommand("umount", ["--", mount.MountPoint], TimeoutSeconds: 20), token);
+            if (result.ExitCode != 0)
+            {
+                await context.TraceAsync($"Standard unmount of {mount.MountPoint} returned {result.ExitCode}; retrying lazy unmount.");
+                await RunAsync(host, "umount", ["-l", "--", mount.MountPoint], token);
+            }
+        }
+    }
+
+    private static HomeMount[] ReadHomeMounts(string mountInfo, string leaseHome)
+    {
+        var prefix = leaseHome + "/";
+        var matches = new List<HomeMount>();
+        foreach (var line in mountInfo.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var fields = line.Split(' ');
+            if (fields.Length < 5) continue;
+            var path = UnescapeMountPath(fields[4]);
+            if (path != leaseHome && !path.StartsWith(prefix, StringComparison.Ordinal))
+                continue;
+            var separator = fields.Length > 6 ? Array.IndexOf(fields, "-", 6) : -1;
+            var fsType = separator >= 6 && separator + 1 < fields.Length ? fields[separator + 1] : null;
+            matches.Add(new HomeMount(path, fsType));
+        }
+        return matches.ToArray();
+    }
+
+    private static string UnescapeMountPath(string path) => path
+        .Replace("\\040", " ", StringComparison.Ordinal)
+        .Replace("\\011", "\t", StringComparison.Ordinal)
+        .Replace("\\012", "\n", StringComparison.Ordinal)
+        .Replace("\\134", "\\", StringComparison.Ordinal);
+
+    private static bool IsSafeEphemeralUserSessionMount(OperationHost host, string leaseHome, HomeMount mount)
+    {
+        var prefix = leaseHome + "/";
+        if (!mount.MountPoint.StartsWith(prefix, StringComparison.Ordinal) || mount.MountPoint.EndsWith('/'))
+            return false;
+        if (mount.FileSystemType == null || !EphemeralUserSessionFuseTypes.Contains(mount.FileSystemType))
+            return false;
+
+        var relative = mount.MountPoint[prefix.Length..];
+        if (string.IsNullOrEmpty(relative) || relative.Contains("//", StringComparison.Ordinal))
+            return false;
+
+        var segments = relative.Split('/');
+        if (segments.Length == 0 || segments.Any(s => string.IsNullOrEmpty(s) || s is "." or ".."))
+            return false;
+
+        // Verify no intermediate directory between leaseHome and the mount point is a symlink.
+        // We intentionally do not stat the mount point itself because a dead FUSE endpoint can fail with ENOTCONN.
+        var current = leaseHome;
+        for (var i = 0; i < segments.Length - 1; i++)
+        {
+            current = current + "/" + segments[i];
+            var directory = new DirectoryInfo(host.FilePath(current));
+            if (directory.LinkTarget != null)
+                return false;
+        }
+        return true;
     }
 
     internal static async Task<NativeResult> RunAsync(OperationHost host, string tool, string[] args,

@@ -245,6 +245,121 @@ public class DisableSshWorkflowTests
             item.Message.Contains("previous UFW state was restored", StringComparison.Ordinal)));
     }
 
+    [TestMethod]
+    public async Task DisableStopsUserManagerBeforeSigkillAndUnmountsEphemeralFuseMounts()
+    {
+        if (!OperatingSystem.IsLinux()) Assert.Inconclusive("SSH disable runs on Linux.");
+        using var fixture = new Fixture();
+        var lease = Guid.NewGuid();
+        var home = fixture.SeedLeaseWithAccount(lease);
+        Directory.CreateDirectory(fixture.HostPath(home + "/.gvfs"));
+        Directory.CreateDirectory(fixture.HostPath(home + "/.cache/doc"));
+        fixture.SetMountInfo(
+            $"226 247 0:69 / {home}/.gvfs rw,nosuid,nodev,relatime shared:712 - fuse.gvfsd-fuse gvfsd-fuse rw,user_id=2400,group_id=2400\n" +
+            $"227 247 0:70 / {home}/.cache/doc rw,nosuid,nodev,relatime shared:713 - fuse.portal portal rw,user_id=2400,group_id=2400\n");
+
+        await fixture.RunAsync(Guid.NewGuid());
+
+        Assert.IsTrue(fixture.State().GetProperty("Healthy").GetBoolean());
+        Assert.AreEqual(JsonValueKind.Null, fixture.State().GetProperty("Lease").ValueKind);
+        Assert.IsFalse(Directory.Exists(fixture.HostPath(home)));
+
+        var stopManagerIndex = fixture.RecordedCommands.FindIndex(cmd =>
+            cmd == "systemctl stop user@2400.service user-runtime-dir@2400.service");
+        var pkillIndex = fixture.RecordedCommands.FindIndex(cmd => cmd == "pkill --signal KILL --uid 2400");
+        Assert.IsGreaterThanOrEqualTo(0, stopManagerIndex, "Expected user manager stop before SIGKILL.");
+        Assert.IsGreaterThan(stopManagerIndex, pkillIndex, "Expected user manager stop to run before SIGKILL.");
+
+        CollectionAssert.AreEqual(
+            new[] { $"umount -- {home}/.cache/doc", $"umount -- {home}/.gvfs" },
+            fixture.RecordedCommands.Where(cmd => cmd.StartsWith("umount ", StringComparison.Ordinal)).ToArray());
+    }
+
+    [TestMethod]
+    public async Task DisableFallsBackToLazyUnmountWhenEphemeralFuseMountIsBusy()
+    {
+        if (!OperatingSystem.IsLinux()) Assert.Inconclusive("SSH disable runs on Linux.");
+        using var fixture = new Fixture { FailStandardUmount = true };
+        var lease = Guid.NewGuid();
+        var home = fixture.SeedLeaseWithAccount(lease);
+        Directory.CreateDirectory(fixture.HostPath(home + "/.gvfs"));
+        fixture.SetMountInfo(
+            $"226 247 0:69 / {home}/.gvfs rw,nosuid,nodev,relatime shared:712 - fuse.gvfsd-fuse gvfsd-fuse rw,user_id=2400,group_id=2400\n");
+
+        await fixture.RunAsync(Guid.NewGuid());
+
+        Assert.IsTrue(fixture.State().GetProperty("Healthy").GetBoolean());
+        Assert.IsFalse(Directory.Exists(fixture.HostPath(home)));
+        CollectionAssert.AreEqual(
+            new[] { $"umount -- {home}/.gvfs", $"umount -l -- {home}/.gvfs" },
+            fixture.RecordedCommands.Where(cmd => cmd.StartsWith("umount ", StringComparison.Ordinal)).ToArray());
+    }
+
+    [TestMethod]
+    public async Task DisableRefusesUnexpectedMountsOrSymlinkedMountParentsWithoutUnmounting()
+    {
+        if (!OperatingSystem.IsLinux()) Assert.Inconclusive("SSH disable runs on Linux.");
+
+        // 1. Unexpected filesystem type inside the lease home (even alongside an ephemeral FUSE mount).
+        using (var fixture = new Fixture())
+        {
+            var lease = Guid.NewGuid();
+            var home = fixture.SeedLeaseWithAccount(lease);
+            Directory.CreateDirectory(fixture.HostPath(home + "/.gvfs"));
+            Directory.CreateDirectory(fixture.HostPath(home + "/data"));
+            fixture.SetMountInfo(
+                $"226 247 0:69 / {home}/.gvfs rw,nosuid,nodev shared:712 - fuse.gvfsd-fuse gvfsd-fuse rw\n" +
+                $"228 247 259:5 /var {home}/data rw,noatime master:1 - ext4 /dev/nvme0n1p1 rw\n");
+
+            await Assert.ThrowsAsync<WorkflowNeedsVerificationException>(() => fixture.RunAsync(Guid.NewGuid()));
+            Assert.IsFalse(fixture.RecordedCommands.Any(cmd => cmd.StartsWith("umount ", StringComparison.Ordinal)));
+            Assert.IsTrue(Directory.Exists(fixture.HostPath(home)));
+        }
+
+        // 2. Mount directly on the lease home root itself (even with an ephemeral FUSE type).
+        using (var fixture = new Fixture())
+        {
+            var lease = Guid.NewGuid();
+            var home = fixture.SeedLeaseWithAccount(lease);
+            fixture.SetMountInfo($"229 247 0:70 / {home} rw shared:714 - fuse.portal portal rw\n");
+
+            await Assert.ThrowsAsync<WorkflowNeedsVerificationException>(() => fixture.RunAsync(Guid.NewGuid()));
+            Assert.IsFalse(fixture.RecordedCommands.Any(cmd => cmd.StartsWith("umount ", StringComparison.Ordinal)));
+            Assert.IsTrue(Directory.Exists(fixture.HostPath(home)));
+        }
+
+        // 3. Intermediate directory between lease home and mount point is a symlink.
+        using (var fixture = new Fixture())
+        {
+            var lease = Guid.NewGuid();
+            var home = fixture.SeedLeaseWithAccount(lease);
+            var outside = fixture.HostPath("/tmp-outside-target");
+            Directory.CreateDirectory(outside);
+            Directory.CreateSymbolicLink(fixture.HostPath(home + "/.cache"), outside);
+            fixture.SetMountInfo($"230 247 0:70 / {home}/.cache/doc rw shared:715 - fuse.portal portal rw\n");
+
+            await Assert.ThrowsAsync<WorkflowNeedsVerificationException>(() => fixture.RunAsync(Guid.NewGuid()));
+            Assert.IsFalse(fixture.RecordedCommands.Any(cmd => cmd.StartsWith("umount ", StringComparison.Ordinal)));
+            Assert.IsTrue(Directory.Exists(fixture.HostPath(home)));
+        }
+    }
+
+    [TestMethod]
+    public async Task DisableFailsIfMountStillRemainsAfterUnmount()
+    {
+        if (!OperatingSystem.IsLinux()) Assert.Inconclusive("SSH disable runs on Linux.");
+        using var fixture = new Fixture { KeepMountAfterUnmount = true };
+        var lease = Guid.NewGuid();
+        var home = fixture.SeedLeaseWithAccount(lease);
+        Directory.CreateDirectory(fixture.HostPath(home + "/.gvfs"));
+        fixture.SetMountInfo(
+            $"226 247 0:69 / {home}/.gvfs rw,nosuid,nodev shared:712 - fuse.gvfsd-fuse gvfsd-fuse rw\n");
+
+        await Assert.ThrowsAsync<WorkflowNeedsVerificationException>(() => fixture.RunAsync(Guid.NewGuid()));
+        Assert.IsTrue(Directory.Exists(fixture.HostPath(home)));
+        Assert.IsFalse(fixture.RecordedCommands.Any(cmd => cmd.StartsWith("userdel ", StringComparison.Ordinal)));
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("dms-ssh-test-");
@@ -258,10 +373,29 @@ public class DisableSshWorkflowTests
         public bool BlockPolicyReadAfterUfwChange { get; set; }
         private bool _policyBlocked;
         public bool FailFirewall { get; set; }
+        public bool FailStandardUmount { get; set; }
+        public bool KeepMountAfterUnmount { get; set; }
+        public List<string> RecordedCommands { get; } = [];
         public string RemainingListener { get; init; } = "";
         public string RemainingConnection { get; init; } = "";
         public System.Collections.Concurrent.ConcurrentQueue<WorkflowEvent> Events { get; } = new();
         private string StatePath => Path.Combine(_root.FullName, "var/lib/aiursoft-dms-ssh/state.json");
+        private string MountInfoPath => Path.Combine(_root.FullName, "proc/self/mountinfo");
+        private string PasswdPath => Path.Combine(_root.FullName, "etc/passwd");
+
+        public string HostPath(string path) => Path.Combine(_root.FullName, path.TrimStart('/'));
+
+        public void SetMountInfo(string content) => File.WriteAllText(MountInfoPath, content);
+
+        public string SeedLeaseWithAccount(Guid id, DateTimeOffset? expires = null)
+        {
+            SeedLease(id, expires);
+            var user = "dms-tmp-user-" + id.ToString("N")[..16];
+            var home = "/home/" + user;
+            Directory.CreateDirectory(HostPath(home));
+            File.WriteAllText(PasswdPath, $"{user}:x:2400:2400::{home}:/bin/bash\n");
+            return home;
+        }
 
         public Fixture()
         {
@@ -346,6 +480,7 @@ public class DisableSshWorkflowTests
 
         private async Task<NativeResult> NativeAsync(NativeCommand command, CancellationToken token)
         {
+            RecordedCommands.Add($"{command.Executable} {string.Join(' ', command.Arguments)}");
             switch (command.Executable)
             {
                 case "id":
@@ -376,6 +511,28 @@ public class DisableSshWorkflowTests
                 case "useradd":
                 case "loginctl":
                     return new NativeResult(0, "", "");
+                case "userdel":
+                {
+                    var user = command.Arguments[^1];
+                    var remaining = File.ReadAllLines(PasswdPath)
+                        .Where(line => !line.StartsWith(user + ":", StringComparison.Ordinal));
+                    File.WriteAllLines(PasswdPath, remaining);
+                    return new NativeResult(0, "", "");
+                }
+                case "umount":
+                {
+                    var isLazy = command.Arguments.Contains("-l");
+                    if (!isLazy && FailStandardUmount)
+                        return new NativeResult(32, "", "umount: target is busy.");
+                    var target = command.Arguments[^1];
+                    if (!KeepMountAfterUnmount)
+                    {
+                        var remaining = File.ReadAllLines(MountInfoPath)
+                            .Where(line => !(line.Split(' ') is [_, _, _, _, var path, ..] && path == target));
+                        File.WriteAllLines(MountInfoPath, remaining);
+                    }
+                    return new NativeResult(0, "", "");
+                }
                 case "pkill":
                     return new NativeResult(1, "", "");
                 case "dpkg-query" when command.Arguments[^1] == "ufw":
