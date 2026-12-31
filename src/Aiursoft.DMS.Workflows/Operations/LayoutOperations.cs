@@ -23,15 +23,17 @@ public static class LayoutOperations
             : $"Collecting filesystem inode usage scoped to path {JsonSerializer.Serialize(input.Path)}. {FilesystemUsageDiagnostics.Scope}";
         await context.TraceAsync(scopeMessage);
 
+        // GNU coreutils df rejects -i/--inodes when combined with --output=...; requesting
+        // itotal,iused,iavail,ipcent via --output already queries inode counts directly.
         string[] arguments = input.Path == null
             ? [
-                "--inodes", "--local",
+                "--local",
                 "--exclude-type=overlay", "--exclude-type=tmpfs", "--exclude-type=devtmpfs",
                 "--exclude-type=squashfs", "--exclude-type=efivarfs",
                 "--output=source,fstype,itotal,iused,iavail,ipcent,target"
             ]
             : [
-                "--inodes", "--output=source,fstype,itotal,iused,iavail,ipcent,target", "--", input.Path
+                "--output=source,fstype,itotal,iused,iavail,ipcent,target", "--", input.Path
             ];
 
         var result = await OperationOutput.CommandAsync(context, agent, "df", arguments, token, allowedExitCodes: [0, 1]);

@@ -110,4 +110,18 @@ public class DiskUsageTests
     [TestMethod]
     public void FilesystemSumCannotSilentlyOverflow() =>
         Assert.Throws<OverflowException>(() => MachineDiskUsageWorkflow.Parse($"Size Used Avail\n{long.MaxValue} 0 0\n1 0 0\n", Guid.NewGuid()));
+
+    [TestMethod]
+    public async Task MachineDiskUsageExecutesRealDf()
+    {
+        var events = new ConcurrentQueue<WorkflowEvent>();
+        var id = Guid.NewGuid();
+        var raw = await new MachineWorkflowContext(id, null, e => { events.Enqueue(e); return Task.CompletedTask; })
+            .RunAsync(new MachineDiskUsageWorkflow(new EmptyInput()), CancellationToken.None);
+        var parsed = MachineWorkflows.DiskUsage.ReadResult(raw);
+        Assert.IsGreaterThanOrEqualTo(1, parsed.Filesystems);
+        Assert.IsGreaterThan(0L, parsed.TotalBytes);
+        Assert.IsFalse(parsed.Partial);
+        Assert.AreEqual(RunState.Succeeded, events.Last(e => !e.IsTrace && e.WorkflowId == id).State);
+    }
 }
