@@ -229,7 +229,7 @@ public sealed class SshKeyLifecycleAndCliBrowserTests : SshCliBrowserTestBase
 
             await Page.Locator("#name").FillAsync("Browser E2E Laptop");
             await Page.Locator("#publicKey").FillAsync(publicKey);
-            await Page.Locator("form button[type=submit]").ClickAsync();
+            await Page.Locator("main form button[type=submit]").ClickAsync();
             await Expect(Page).ToHaveURLAsync(new Regex("/SshKeys/Verify/[0-9a-f-]+$", RegexOptions.IgnoreCase));
 
             var verifyMatch = Regex.Match(Page.Url, @"/SshKeys/Verify/([0-9a-f-]+)$", RegexOptions.IgnoreCase);
@@ -415,7 +415,7 @@ public sealed class PersonalApiKeyGlobalDisableBrowserTests : SshCliBrowserTestB
             await NavigateOkAsync("/DmsAccess/Keys");
             await Page.Locator($"a[href='/DmsAccess/DeleteKey/{legacyKeyId:D}']").ClickAsync();
             await Expect(Page).ToHaveURLAsync(new Regex($"/DmsAccess/DeleteKey/{legacyKeyId:D}$", RegexOptions.IgnoreCase));
-            await Page.Locator("form button[type=submit]").ClickAsync();
+            await Page.Locator("main form button[type=submit]").ClickAsync();
             await Expect(Page).ToHaveURLAsync(new Regex("/DmsAccess/Keys$", RegexOptions.IgnoreCase));
             await Expect(Page.Locator(".alert-success")).ToBeVisibleAsync();
             await Expect(Page.Locator("a[href='/DmsAccess/CreateKey']")).ToHaveCountAsync(0);
@@ -518,7 +518,7 @@ public sealed class PersonalApiKeyRoleDisableBrowserTests : SshCliBrowserTestBas
 
             await Page.Locator("#Name").FillAsync("Member Legacy Key");
             await Page.Locator("#ExpirationDays").SelectOptionAsync("7");
-            await Page.Locator("form button[type=submit]").ClickAsync();
+            await Page.Locator("main form button[type=submit]").ClickAsync();
             await Expect(Page).ToHaveURLAsync(new Regex("/DmsAccess/KeyUsage/[0-9a-f-]+$", RegexOptions.IgnoreCase));
 
             var rawMemberKey = (await Page.Locator("#new-api-key").TextContentAsync())?.Trim() ?? string.Empty;
