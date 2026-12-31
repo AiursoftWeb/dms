@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Aiursoft.DMS.Services.Dms;
 
 public sealed class LockboxPages(TemplateDbContext db, AccessService access, WorkflowService workflows,
-    DmsArtifactAccess artifacts, AgentReleaseStore releases, MachineSshOverview sshOverview)
+    WorkflowCatalog catalog, DmsArtifactAccess artifacts, AgentReleaseStore releases, MachineSshOverview sshOverview)
 {
     public async Task<LockboxQueueViewModel> ListAsync(string actor, bool ownRequests, string? scope, string? query,
         int page, string? notice = null, string? requesterId = null, bool todayOnly = false)
@@ -103,7 +103,7 @@ public sealed class LockboxPages(TemplateDbContext db, AccessService access, Wor
                 row.Targets.Take(3).Select(id => machines.GetValueOrDefault(id, id.ToString())).ToList(),
                 row.Targets.Length, canReview && !row.RequiresResubmission && row.Item.Decision == DecisionState.Pending &&
                     DmsPermissions.CanDecide(principal, row.Item.Risk, row.Item.RequesterId == actor) &&
-                        !(row.Item.RequesterId == actor && BoxSecretTransfers.RequiresIndependentApproval(row.Item.Definition)),
+                        !(row.Item.RequesterId == actor && catalog.FindPolicy(row.Item.Definition)?.RequireIndependentApproval == true),
                 executions.GetValueOrDefault(row.Item.Id), row.RequiresResubmission,
                 row.Item.WorkflowId is { } root && completedUpgrades.TryGetValue(root, out var completed) ? completed : null)).ToList(),
             OwnRequests = ownRequests, Scope = scope, Search = search,
@@ -134,9 +134,10 @@ public sealed class LockboxPages(TemplateDbContext db, AccessService access, Wor
             : null;
         var needsResubmission = upgrade?.RequiresResubmission == true;
         var aptPlanUnavailable = aptPlans != null && aptPlans.Count != snapshot.Targets.Count;
+        var policy = catalog.FindPolicy(item.Definition);
         var canDecide = canViewOperations && item.Decision == DecisionState.Pending && !needsResubmission && !aptPlanUnavailable &&
             DmsPermissions.CanDecide(principal, item.Risk, ownRequest) &&
-            !(ownRequest && BoxSecretTransfers.RequiresIndependentApproval(item.Definition));
+            !(ownRequest && policy?.RequireIndependentApproval == true);
         var names = await MachineNamesAsync(snapshot.Targets);
         SshLeaseReadiness? sshReadiness = null;
         string? sshBaselineFailure = null;
@@ -166,6 +167,7 @@ public sealed class LockboxPages(TemplateDbContext db, AccessService access, Wor
             PendingSshLeaseReadiness = sshReadiness, SshBaselineFailureMachine = sshBaselineFailure,
             Notice = needsResubmission && notice == AgentReleaseStore.ChangedMessage ? null : notice,
             InputArtifacts = canViewOperations ? artifacts.Inputs(item) : [],
+            ShowArtifactPreview = policy?.ShowLockboxArtifactPreview == true,
             CanWithdraw = item.Decision == DecisionState.Pending && ownRequest,
             CanDecide = canDecide,
             AgentUpgrade = upgrade,

@@ -16,6 +16,7 @@ public static class SoapWorkflows
         "machine.soap.query", WorkflowMetadata.Risk(typeof(SoapWorkflows), nameof(Query)),
         ValidateInput: input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
     [WorkflowRisk(RiskLevel.High)]
+    [WorkflowApprovalPolicy(AllowAutoApprove = false)]
     public static readonly MachineWorkflowDefinition<SoapCallInput, SoapCallResult> CallTest = new(
         "machine.soap.call-test", WorkflowMetadata.Risk(typeof(SoapWorkflows), nameof(CallTest)),
         ValidateInput: input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };

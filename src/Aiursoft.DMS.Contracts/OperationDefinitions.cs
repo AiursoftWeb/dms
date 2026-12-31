@@ -80,6 +80,7 @@ public static class OperationsWorkflows
         new("machine.filesystem.ls", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemLs)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Measure top directory disk usage")]
     public static readonly MachineWorkflowDefinition<FilesystemDuTopInput, OperationResult> FilesystemDuTop =
         new("machine.filesystem.du-top",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemDuTop)),
@@ -97,6 +98,7 @@ public static class OperationsWorkflows
         new("machine.filesystem.cat", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemCat)), ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.VeryHigh)]
+    [WorkflowApprovalPolicy(RequireIndependentApproval = true)]
     public static readonly MachineWorkflowDefinition<TextFileInput, OperationResult> FilesystemCatAsRoot =
         new("machine.filesystem.cat-as-root", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemCatAsRoot)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
@@ -109,6 +111,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.VeryHigh)]
+    [WorkflowApprovalPolicy(RequireIndependentApproval = true)]
     public static readonly MachineWorkflowDefinition<TextFileInput, OperationResult> FilesystemTailAsRoot =
         new("machine.filesystem.tail-as-root",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemTailAsRoot)),
@@ -124,6 +127,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.VeryHigh)]
+    [WorkflowApprovalPolicy(RequireIndependentApproval = true)]
     public static readonly MachineWorkflowDefinition<ExportPathInput, OperationResult> FilesystemDownloadAsRoot =
         new("machine.filesystem.download-as-root",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemDownloadAsRoot)),
@@ -212,6 +216,7 @@ public static class OperationsWorkflows
 
     // Use the v2 default for expanded bcache topology, full sysfs details, and artifact export.
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Inspect bcache topology and parameters")]
     public static readonly MachineWorkflowDefinition<BcacheInfoInput, OperationResult> LayoutBcacheInfo =
         new("machine.layout.bcache-info",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutBcacheInfo)),
@@ -227,6 +232,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Tune bcache runtime parameters")]
     public static readonly MachineWorkflowDefinition<BcacheTuneInput, OperationResult> LayoutBcacheTune =
         new("machine.layout.bcache-tune",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutBcacheTune)),
@@ -235,6 +241,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Flush bcache dirty writeback data")]
     public static readonly MachineWorkflowDefinition<BcacheFlushInput, OperationResult> LayoutBcacheFlush =
         new("machine.layout.bcache-flush",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutBcacheFlush)),
@@ -356,6 +363,7 @@ public static class OperationsWorkflows
         new("machine.docker.restart", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerRestart)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Inspect Docker storage usage")]
     public static readonly MachineWorkflowDefinition<DockerSystemDfInput, OperationResult> DockerSystemDf =
         new("machine.docker.system-df",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerSystemDf)),
@@ -364,6 +372,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Prune unused Docker images")]
     public static readonly MachineWorkflowDefinition<DockerImagePruneInput, OperationResult> DockerImagePrune =
         new("machine.docker.image.prune",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerImagePrune)),
@@ -372,6 +381,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Prune unused Docker build cache")]
     public static readonly MachineWorkflowDefinition<DockerBuilderPruneInput, OperationResult> DockerBuilderPrune =
         new("machine.docker.builder.prune",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerBuilderPrune)),
@@ -380,6 +390,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Prune stopped Docker containers")]
     public static readonly MachineWorkflowDefinition<DockerContainerPruneInput, OperationResult> DockerContainerPrune =
         new("machine.docker.container.prune",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerContainerPrune)),
@@ -396,6 +407,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.VeryHigh)]
+    [WorkflowApprovalPolicy(RequireIndependentApproval = true)]
     public static readonly MachineWorkflowDefinition<ContainerExportInput, OperationResult> DockerFilesystemExportAsRoot =
         new("machine.docker.filesystem.export-as-root",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DockerFilesystemExportAsRoot)),
@@ -516,6 +528,7 @@ public static class OperationsWorkflows
         new("machine.systemctl.list", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemctlList)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Inspect systemd unit configuration")]
     public static readonly MachineWorkflowDefinition<SystemctlCatInput, OperationResult> SystemctlCat =
         new("machine.systemctl.cat",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemctlCat)),
@@ -544,6 +557,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Vacuum systemd journal logs")]
     public static readonly MachineWorkflowDefinition<JournalVacuumInput, OperationResult> SystemJournalVacuum =
         new("machine.system.journal-vacuum",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemJournalVacuum)),
@@ -569,20 +583,24 @@ public static class OperationsWorkflows
         new("machine.apt.upgrade", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(AptUpgrade)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Refresh APT package indexes")]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> AptUpdate =
         new("machine.apt.update", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(AptUpdate)), "1", PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Preview APT package changes")]
     public static readonly MachineWorkflowDefinition<AptPlanInput, AptPlanResult> AptPlan =
         new("machine.apt.plan", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(AptPlan)),
             "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Upgrade available APT packages")]
     public static readonly MachineWorkflowDefinition<AptApplyInput, OperationResult> AptUpgradeAll =
         new("machine.apt.upgrade-all", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(AptUpgradeAll)),
             "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Remove unused APT packages")]
     public static readonly MachineWorkflowDefinition<AptApplyInput, OperationResult> AptAutoremove =
         new("machine.apt.autoremove", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(AptAutoremove)),
             "1", ValidateInput: input => input.Validate(), PublicEntry: true);
@@ -596,6 +614,8 @@ public static class OperationsWorkflows
         new("machine.system.poweroff", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemPoweroff)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.High)]
+    [LockboxArtifactPreview]
+    [WorkflowDisplay("Run an uploaded script")]
     public static readonly MachineWorkflowDefinition<ScriptInput, OperationResult> SystemExecuteScript =
         new("machine.system.execute-script",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemExecuteScript)),
@@ -636,6 +656,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    [LockboxArtifactPreview]
     public static readonly MachineWorkflowDefinition<DatabaseSqlInput, OperationResult> DatabaseQuerySql =
         new("machine.database.query-sql",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DatabaseQuerySql)),
@@ -643,6 +664,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.High)]
+    [LockboxArtifactPreview]
     public static readonly MachineWorkflowDefinition<DatabaseSqlInput, OperationResult> DatabaseExecuteSql =
         new("machine.database.execute-sql",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DatabaseExecuteSql)),
@@ -736,11 +758,13 @@ public static class OperationsWorkflows
         new("machine.security.fail2ban-status", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SecurityFail2banStatus)), "1", PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Disable SSH access")]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> SshDisable =
         new("machine.ssh.disable", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SshDisable)), "1", PublicEntry: true)
         { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.VeryHigh)]
+    [WorkflowDisplay("Open an SSH lease")]
     public static readonly MachineWorkflowDefinition<SshOpenInput, OperationResult> SshOpen =
         new("machine.ssh.temp-allow-ssh", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SshOpen)), "1",
             ValidateInput: input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
@@ -751,6 +775,8 @@ public static class OperationsWorkflows
             ValidateInput: input => input.Validate());
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [ExcludeFromDefaultHistory]
+    [WorkflowDisplay("Check SSH lease")]
     public static readonly MachineWorkflowDefinition<SshLeaseCheckInput, SshLeaseCheckResult> SshCheckLease =
         new("internal.ssh.check-lease", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SshCheckLease)), "1");
 
@@ -779,6 +805,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Inspect Mailcow Sieve rules")]
     public static readonly MachineWorkflowDefinition<MailcowSieveGetInput, OperationResult> MailcowSieveGet =
         new("machine.mailcow.sieve-get",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowSieveGet)),
@@ -788,6 +815,7 @@ public static class OperationsWorkflows
         { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Inspect Mailcow sender messages")]
     public static readonly MachineWorkflowDefinition<MailcowInspectSenderInput, OperationResult> MailcowInspectSender =
         new("machine.mailcow.inspect-sender",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowInspectSender)),
@@ -797,6 +825,7 @@ public static class OperationsWorkflows
         { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Mark Mailcow sender as junk")]
     public static readonly MachineWorkflowDefinition<MailcowMarkAsJunkInput, OperationResult> MailcowMarkAsJunk =
         new("machine.mailcow.mark-as-junk",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowMarkAsJunk)),
@@ -806,6 +835,7 @@ public static class OperationsWorkflows
         { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Unmark Mailcow junk sender")]
     public static readonly MachineWorkflowDefinition<MailcowUnmarkJunkInput, OperationResult> MailcowUnmarkJunk =
         new("machine.mailcow.unmark-junk",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowUnmarkJunk)),
@@ -815,6 +845,7 @@ public static class OperationsWorkflows
         { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Upsert Mailcow folder routing rule")]
     public static readonly MachineWorkflowDefinition<MailcowFolderRuleInput, OperationResult> MailcowFolderRule =
         new("machine.mailcow.folder-rule",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(MailcowFolderRule)),
@@ -824,6 +855,7 @@ public static class OperationsWorkflows
         { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Inspect Clean Traffic status")]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> CleanTrafficStatus =
         new("machine.clean-traffic.status",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficStatus)),
@@ -831,6 +863,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("List Clean Traffic blocklist entries")]
     public static readonly MachineWorkflowDefinition<CleanTrafficListInput, OperationResult> CleanTrafficList =
         new("machine.clean-traffic.list",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficList)),
@@ -839,6 +872,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Test IP against Clean Traffic blocklist")]
     public static readonly MachineWorkflowDefinition<CleanTrafficTestInput, OperationResult> CleanTrafficTest =
         new("machine.clean-traffic.test",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficTest)),
@@ -847,6 +881,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Ban IP/CIDR in Clean Traffic")]
     public static readonly MachineWorkflowDefinition<CleanTrafficBanInput, OperationResult> CleanTrafficBan =
         new("machine.clean-traffic.ban",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficBan)),
@@ -855,6 +890,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.High)]
+    [WorkflowDisplay("Unban IP/CIDR in Clean Traffic")]
     public static readonly MachineWorkflowDefinition<CleanTrafficUnbanInput, OperationResult> CleanTrafficUnban =
         new("machine.clean-traffic.unban",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficUnban)),
@@ -863,6 +899,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Refresh Clean Traffic blocklists")]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> CleanTrafficRefresh =
         new("machine.clean-traffic.refresh",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficRefresh)),
@@ -870,6 +907,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.High)]
+    [WorkflowDisplay("Flush Clean Traffic blocklists")]
     public static readonly MachineWorkflowDefinition<CleanTrafficFlushInput, OperationResult> CleanTrafficFlush =
         new("machine.clean-traffic.flush",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficFlush)),
@@ -879,6 +917,7 @@ public static class OperationsWorkflows
         { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.High)]
+    [WorkflowDisplay("Install or upgrade Clean Traffic")]
     public static readonly MachineWorkflowDefinition<CleanTrafficInstallInput, OperationResult> CleanTrafficInstall =
         new("machine.clean-traffic.install",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficInstall)),
@@ -887,6 +926,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.High)]
+    [WorkflowDisplay("Uninstall Clean Traffic")]
     public static readonly MachineWorkflowDefinition<CleanTrafficUninstallInput, OperationResult> CleanTrafficUninstall =
         new("machine.clean-traffic.uninstall",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(CleanTrafficUninstall)),
@@ -896,6 +936,7 @@ public static class OperationsWorkflows
         { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Inspect StatHub Client status")]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> StatHubStatus =
         new("machine.stathub.status",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(StatHubStatus)),
@@ -903,6 +944,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.High)]
+    [WorkflowDisplay("Install or upgrade StatHub Client")]
     public static readonly MachineWorkflowDefinition<StatHubInstallInput, OperationResult> StatHubInstall =
         new("machine.stathub.install",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(StatHubInstall)),
@@ -911,6 +953,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.High)]
+    [WorkflowDisplay("Uninstall StatHub Client")]
     public static readonly MachineWorkflowDefinition<StatHubUninstallInput, OperationResult> StatHubUninstall =
         new("machine.stathub.uninstall",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(StatHubUninstall)),

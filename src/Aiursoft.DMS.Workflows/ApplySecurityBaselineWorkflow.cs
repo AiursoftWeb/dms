@@ -5,6 +5,7 @@ using Aiursoft.DMS.Workflows.Operations;
 namespace Aiursoft.DMS.Workflows;
 
 [WorkflowRisk(RiskLevel.High)]
+[WorkflowDisplay("Apply security baseline")]
 [RunCron("0 3 * * *", ReconcileAfterInterruption = true)]
 public sealed class ApplySecurityBaselineWorkflow : MachineWorkflow
 {

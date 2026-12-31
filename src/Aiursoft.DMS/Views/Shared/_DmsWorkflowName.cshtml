@@ -1,54 +1,10 @@
-@using Aiursoft.DMS.Contracts
+@using Aiursoft.DMS.Services.Dms
+@inject WorkflowCatalog Catalog
 @model string
 @{
-    var label = Model switch
-    {
-        WorkflowNames.DisableMachine => @Localizer["Disable machine"].Value,
-        WorkflowNames.EnableMachine => @Localizer["Enable machine"].Value,
-        WorkflowNames.PullerForceUpdate => @Localizer["Refresh images with Box Puller"].Value,
-        WorkflowNames.ApplySecurityBaseline => @Localizer["Apply security baseline"].Value,
-        WorkflowNames.AgentUpgrade => @Localizer["Upgrade DMS Agent"].Value,
-        WorkflowNames.BoxAuditSecretExpiry => @Localizer["Audit Box secret expiration"].Value,
-        WorkflowNames.ScheduledBoxSecretExpiryAudit => @Localizer["Scheduled Box secret expiration audit"].Value,
-        var name when name == MachineWorkflows.BoxSetSecret.Name => @Localizer["Set Box secret"].Value,
-        var name when name == MachineWorkflows.BoxSetSecretMetadata.Name => @Localizer["Update Box secret metadata"].Value,
-        var name when name == MachineWorkflows.DockerExec.Name => @Localizer["Run a command in Docker"].Value,
-        var name when name == OperationsWorkflows.SshCheckLease.Name => @Localizer["Check SSH lease"].Value,
-        var name when name == OperationsWorkflows.SshOpen.Name => @Localizer["Open an SSH lease"].Value,
-        var name when name == OperationsWorkflows.SshDisable.Name => @Localizer["Disable SSH access"].Value,
-        var name when name == OperationsWorkflows.SystemExecuteScript.Name => @Localizer["Run an uploaded script"].Value,
-        var name when name == OperationsWorkflows.AptUpdate.Name => @Localizer["Refresh APT package indexes"].Value,
-        var name when name == OperationsWorkflows.AptPlan.Name => @Localizer["Preview APT package changes"].Value,
-        var name when name == OperationsWorkflows.AptUpgradeAll.Name => @Localizer["Upgrade available APT packages"].Value,
-        var name when name == OperationsWorkflows.AptAutoremove.Name => @Localizer["Remove unused APT packages"].Value,
-        var name when name == OperationsWorkflows.DockerSystemDf.Name => @Localizer["Inspect Docker storage usage"].Value,
-        var name when name == OperationsWorkflows.DockerImagePrune.Name => @Localizer["Prune unused Docker images"].Value,
-        var name when name == OperationsWorkflows.DockerBuilderPrune.Name => @Localizer["Prune unused Docker build cache"].Value,
-        var name when name == OperationsWorkflows.DockerContainerPrune.Name => @Localizer["Prune stopped Docker containers"].Value,
-        var name when name == OperationsWorkflows.SystemJournalVacuum.Name => @Localizer["Vacuum systemd journal logs"].Value,
-        var name when name == OperationsWorkflows.SystemctlCat.Name => @Localizer["Inspect systemd unit configuration"].Value,
-        var name when name == OperationsWorkflows.FilesystemDuTop.Name => @Localizer["Measure top directory disk usage"].Value,
-        var name when name == OperationsWorkflows.LayoutBcacheInfo.Name => @Localizer["Inspect bcache topology and parameters"].Value,
-        var name when name == OperationsWorkflows.LayoutBcacheTune.Name => @Localizer["Tune bcache runtime parameters"].Value,
-        var name when name == OperationsWorkflows.LayoutBcacheFlush.Name => @Localizer["Flush bcache dirty writeback data"].Value,
-        var name when name == OperationsWorkflows.MailcowSieveGet.Name => @Localizer["Inspect Mailcow Sieve rules"].Value,
-        var name when name == OperationsWorkflows.MailcowInspectSender.Name => @Localizer["Inspect Mailcow sender messages"].Value,
-        var name when name == OperationsWorkflows.MailcowMarkAsJunk.Name => @Localizer["Mark Mailcow sender as junk"].Value,
-        var name when name == OperationsWorkflows.MailcowUnmarkJunk.Name => @Localizer["Unmark Mailcow junk sender"].Value,
-        var name when name == OperationsWorkflows.MailcowFolderRule.Name => @Localizer["Upsert Mailcow folder routing rule"].Value,
-        var name when name == OperationsWorkflows.CleanTrafficStatus.Name => @Localizer["Inspect Clean Traffic status"].Value,
-        var name when name == OperationsWorkflows.CleanTrafficList.Name => @Localizer["List Clean Traffic blocklist entries"].Value,
-        var name when name == OperationsWorkflows.CleanTrafficTest.Name => @Localizer["Test IP against Clean Traffic blocklist"].Value,
-        var name when name == OperationsWorkflows.CleanTrafficBan.Name => @Localizer["Ban IP/CIDR in Clean Traffic"].Value,
-        var name when name == OperationsWorkflows.CleanTrafficUnban.Name => @Localizer["Unban IP/CIDR in Clean Traffic"].Value,
-        var name when name == OperationsWorkflows.CleanTrafficRefresh.Name => @Localizer["Refresh Clean Traffic blocklists"].Value,
-        var name when name == OperationsWorkflows.CleanTrafficFlush.Name => @Localizer["Flush Clean Traffic blocklists"].Value,
-        var name when name == OperationsWorkflows.CleanTrafficInstall.Name => @Localizer["Install or upgrade Clean Traffic"].Value,
-        var name when name == OperationsWorkflows.CleanTrafficUninstall.Name => @Localizer["Uninstall Clean Traffic"].Value,
-        var name when name == OperationsWorkflows.StatHubStatus.Name => @Localizer["Inspect StatHub Client status"].Value,
-        var name when name == OperationsWorkflows.StatHubInstall.Name => @Localizer["Install or upgrade StatHub Client"].Value,
-        var name when name == OperationsWorkflows.StatHubUninstall.Name => @Localizer["Uninstall StatHub Client"].Value,
-        _ => Model
-    };
+    var title = Catalog.FindPolicy(Model)?.DisplayName;
+#pragma warning disable DL0001
+    var label = title != null ? Localizer[title].Value : Model;
+#pragma warning restore DL0001
 }
 @label

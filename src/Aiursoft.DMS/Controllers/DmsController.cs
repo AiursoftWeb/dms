@@ -18,7 +18,7 @@ namespace Aiursoft.DMS.Controllers;
 
 [Authorize(Policy = AppPermissionNames.CanReadDmsOperations)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class DmsController(TemplateDbContext db, AccessService access, WorkflowService workflows, TraceDatabase traces, WorkflowInvestigation investigation,
+public class DmsController(TemplateDbContext db, AccessService access, WorkflowService workflows, WorkflowCatalog workflowCatalog, TraceDatabase traces, WorkflowInvestigation investigation,
     DmsArtifactAccess artifacts, DmsArtifactStore artifactStore, LockboxPages lockboxPages, MachineSshOverview sshOverview,
     BoxSecretAuditOverview boxSecretOverview, IOptions<BoxSecretAlertOptions> boxSecretAlertOptions) : Controller
 {
@@ -83,9 +83,10 @@ public class DmsController(TemplateDbContext db, AccessService access, WorkflowS
                 run.ParentId == null && run.Origin == WorkflowOrigin.Automatic)
             .OrderByDescending(run => run.CreatedAt).ThenByDescending(run => run.Id)
             .NotCacheable().FirstOrDefaultAsync();
+        var excludedHeartbeats = workflowCatalog.ExcludedFromDefaultHistory();
         var recentRuns = await db.WorkflowRuns.AsNoTracking()
             .Where(run => run.MachineId == id && (run.Origin == WorkflowOrigin.Manual ||
-                (run.Definition != WorkflowNames.AgentStatus && run.Definition != OperationsWorkflows.SshCheckLease.Name)))
+                !excludedHeartbeats.Contains(run.Definition)))
             .OrderByDescending(run => run.CreatedAt).ThenByDescending(run => run.Id)
             .Take(10)
             .NotCacheable()
@@ -325,8 +326,8 @@ public class DmsController(TemplateDbContext db, AccessService access, WorkflowS
         }
         if (excludeHeartbeats)
         {
-            query = query.Where(run => run.Origin == WorkflowOrigin.Manual ||
-                (run.Definition != WorkflowNames.AgentStatus && run.Definition != OperationsWorkflows.SshCheckLease.Name));
+            var excludedHeartbeats = workflowCatalog.ExcludedFromDefaultHistory();
+            query = query.Where(run => run.Origin == WorkflowOrigin.Manual || !excludedHeartbeats.Contains(run.Definition));
         }
         if (!string.IsNullOrWhiteSpace(definition))
         {
