@@ -178,4 +178,22 @@ public class ClusterDiskUsageTests : TestBase
             MachineWorkflows.DiskUsage.Request(new EmptyInput(), "Internal helper", setup.Machines)))).StatusCode);
         Assert.AreEqual(0, await db.Lockboxes.CountAsync(l => l.RequesterId == setup.User));
     }
+
+    [TestMethod]
+    public async Task PartialMachineResultPropagatesWarningToClusterDiskUsage()
+    {
+        var setup = await ArrangeAsync();
+        var box = await SubmitAsync(setup.User, setup.Approver);
+        var first = await ChildAsync(box.WorkflowId!.Value, 1);
+        await CompleteAsync(first, RunState.Succeeded, new DiskUsageResult(first.Id, 1000, 400, 600, 1));
+        var second = await ChildAsync(box.WorkflowId.Value, 2);
+        await CompleteAsync(second, RunState.Warning, new DiskUsageResult(second.Id, 2000, 900, 1100, 1, Partial: true, DuplicateMountsSkipped: 2));
+        var parent = await WaitAsync(box.WorkflowId.Value, r => r.State.Terminal());
+        Assert.AreEqual(RunState.Warning, parent.State, parent.Result);
+        var result = ClusterWorkflows.DiskUsage.ReadResult(parent.Result);
+        Assert.AreEqual(2, result.MachineCount);
+        Assert.AreEqual(3000L, result.TotalBytes);
+        Assert.IsTrue(result.Machines.Single(m => m.Usage.WorkflowId == second.Id).Usage.Partial);
+        Assert.AreEqual(2, result.Machines.Single(m => m.Usage.WorkflowId == second.Id).Usage.DuplicateMountsSkipped);
+    }
 }

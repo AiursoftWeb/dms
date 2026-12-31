@@ -164,7 +164,10 @@ public sealed class ProcessWorkflow(
     string executable,
     IReadOnlyList<string> arguments,
     bool captureOutput = false,
-    bool failOnOutputLimit = true) : MachineWorkflow
+    bool failOnOutputLimit = true,
+    IReadOnlyCollection<int>? partialExitCodes = null,
+    Func<string, bool>? isValidPartialStdoutLine = null,
+    Action<string>? onStdoutLine = null) : MachineWorkflow
 {
     private const int MaxCapturedStreamCharacters = 8192;
     private const int MaxSerializedResultLength = 24000;
@@ -197,8 +200,8 @@ public sealed class ProcessWorkflow(
         using var registration = token.Register(static state => Kill((Process)state!), process);
         var output = _input.CaptureOutput ? new StringBuilder() : null;
         var errorOutput = _input.CaptureOutput ? new StringBuilder() : null;
-        var stdoutTask = Drain(process.StandardOutput, "stdout", process, context, output, failOnOutputLimit);
-        var stderrTask = Drain(process.StandardError, "stderr", process, context, errorOutput, failOnOutputLimit);
+        var stdoutTask = Drain(process.StandardOutput, "stdout", process, context, output, failOnOutputLimit, isValidPartialStdoutLine, onStdoutLine);
+        var stderrTask = Drain(process.StandardError, "stderr", process, context, errorOutput, failOnOutputLimit, null, null);
         await Task.WhenAll(stdoutTask, stderrTask, process.WaitForExitAsync(CancellationToken.None));
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
@@ -206,8 +209,18 @@ public sealed class ProcessWorkflow(
         token.ThrowIfCancellationRequested();
         if (process.ExitCode != 0)
         {
-            await context.TraceAsync("The process did not confirm success. Already emitted stdout/stderr remains in this workflow trace; stdout may contain useful partial results and must not be treated as a complete inventory.", "error");
-            throw new InvalidOperationException($"Process exited with code {process.ExitCode}.");
+            var acceptedPartial = partialExitCodes != null
+                && partialExitCodes.Contains(process.ExitCode)
+                && stdout.ValidPartialLines > 0;
+            if (acceptedPartial)
+            {
+                await context.WarningAsync($"Process exited with code {process.ExitCode} after emitting {stdout.ValidPartialLines} valid partial stdout row(s). Retained stdout and stderr in this workflow trace; treat output as partial evidence rather than a complete inventory.");
+            }
+            else
+            {
+                await context.TraceAsync("The process did not confirm success. Already emitted stdout/stderr remains in this workflow trace; stdout may contain useful partial results and must not be treated as a complete inventory.", "error");
+                throw new InvalidOperationException($"Process exited with code {process.ExitCode}.");
+            }
         }
         if (!_input.CaptureOutput) return JsonSerializer.Serialize(new { process.ExitCode });
         if (stdout.Overflowed || stderr.Overflowed)
@@ -231,16 +244,28 @@ public sealed class ProcessWorkflow(
         catch (InvalidOperationException) { } // The process may have exited while cancellation was delivered.
     }
 
-    private readonly record struct DrainOutcome(long Characters, bool Overflowed);
+    private readonly record struct DrainOutcome(long Characters, bool Overflowed, int ValidPartialLines);
 
     private const int MaxTraceChunkCharacters = 4096;
+    private const int MaxObservedLineLength = 4096;
 
-    private static async Task<DrainOutcome> Drain(StreamReader reader, string source, Process process, MachineWorkflowContext context, StringBuilder? captured, bool failOnOutputLimit)
+    private static async Task<DrainOutcome> Drain(
+        StreamReader reader,
+        string source,
+        Process process,
+        MachineWorkflowContext context,
+        StringBuilder? captured,
+        bool failOnOutputLimit,
+        Func<string, bool>? isValidPartialLine,
+        Action<string>? onLine)
     {
         var buffer = new char[MaxTraceChunkCharacters];
         var pending = new StringBuilder();
+        var observeLines = isValidPartialLine != null || onLine != null;
+        var lineBuffer = observeLines ? new StringBuilder() : null;
         long characters = 0;
         var overflowed = false;
+        var validPartialLines = 0;
         int read;
         try
         {
@@ -249,6 +274,10 @@ public sealed class ProcessWorkflow(
                 pending.Append(buffer, 0, read);
                 await FlushPendingTraceAsync(pending, source, context, flushRemainder: false);
                 characters += read;
+                if (observeLines)
+                {
+                    ObserveChunkLines(buffer.AsSpan(0, read), lineBuffer!, isValidPartialLine, onLine, ref validPartialLines);
+                }
                 if (captured == null || overflowed) continue;
                 if (captured.Length + read > MaxCapturedStreamCharacters)
                 {
@@ -264,9 +293,39 @@ public sealed class ProcessWorkflow(
                 captured.Append(buffer, 0, read);
             }
             await FlushPendingTraceAsync(pending, source, context, flushRemainder: true);
+            if (observeLines && lineBuffer!.Length > 0)
+            {
+                var line = lineBuffer.ToString().TrimEnd('\r');
+                onLine?.Invoke(line);
+                if (isValidPartialLine?.Invoke(line) == true) validPartialLines++;
+                lineBuffer.Clear();
+            }
         }
         catch { Kill(process); throw; }
-        return new DrainOutcome(characters, overflowed);
+        return new DrainOutcome(characters, overflowed, validPartialLines);
+    }
+
+    private static void ObserveChunkLines(
+        ReadOnlySpan<char> chunk,
+        StringBuilder lineBuffer,
+        Func<string, bool>? isValidPartialLine,
+        Action<string>? onLine,
+        ref int validPartialLines)
+    {
+        foreach (var ch in chunk)
+        {
+            if (ch == '\n')
+            {
+                var line = lineBuffer.ToString().TrimEnd('\r');
+                lineBuffer.Clear();
+                onLine?.Invoke(line);
+                if (isValidPartialLine?.Invoke(line) == true) validPartialLines++;
+            }
+            else if (lineBuffer.Length < MaxObservedLineLength)
+            {
+                lineBuffer.Append(ch);
+            }
+        }
     }
 
     private static async Task FlushPendingTraceAsync(StringBuilder pending, string source, MachineWorkflowContext context, bool flushRemainder)

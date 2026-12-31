@@ -55,13 +55,14 @@ public static class FilesystemOperations
         CancellationToken token)
     {
         input.Validate();
+        var timeoutSeconds = input.EffectiveTimeoutSeconds;
         var result = await OperationOutput.CommandAsync(context,
             agent,
             "/usr/bin/nice",
             [
                 "-n", "19",
                 "/usr/bin/ionice", "-c", "3",
-                "/usr/bin/timeout", "--kill-after=5s", "60s",
+                "/usr/bin/timeout", "--kill-after=5s", $"{timeoutSeconds.ToString(CultureInfo.InvariantCulture)}s",
                 "/usr/bin/du",
                 "--one-file-system", "--no-dereference", "--block-size=1",
                 "--max-depth=" + input.Depth.ToString(CultureInfo.InvariantCulture),
@@ -69,7 +70,11 @@ public static class FilesystemOperations
             ],
             token,
             traceOutput: false,
-            seconds: 75);
+            seconds: timeoutSeconds + 15,
+            allowedExitCodes: [0, 1, 124]);
+
+        if (!string.IsNullOrWhiteSpace(result.Error))
+            await OperationOutput.TraceTextAsync(context, result.Error, "stderr");
 
         List<(long Bytes, string Path)> parsed = [];
         foreach (var rawLine in result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
@@ -81,6 +86,18 @@ public static class FilesystemOperations
             var entryPath = rawLine[(tab + 1)..];
             if (entryPath.Length == 0) continue;
             parsed.Add((bytes, entryPath));
+        }
+
+        var timedOut = result.ExitCode == 124;
+        var partial = result.ExitCode != 0;
+
+        if (partial && parsed.Count == 0)
+        {
+            var failReason = timedOut
+                ? $"du reached its {timeoutSeconds}-second scan limit (exit_code=124) before emitting any usable byte rows."
+                : $"du exited with code {result.ExitCode} and emitted no usable byte rows.";
+            await context.TraceAsync($"{failReason} Inspect stderr and retry with a narrower --path.", "error");
+            throw new IOException(failReason);
         }
 
         var sorted = parsed
@@ -100,6 +117,18 @@ public static class FilesystemOperations
             }
         }
 
+        var partialReason = !partial
+            ? null
+            : timedOut
+                ? $"Scan reached the {timeoutSeconds}-second timeout (exit_code=124); output is partial."
+                : $"du exited with code {result.ExitCode} (inaccessible mount, permission denied, or files changed during live scan); output is partial.";
+
+        if (partial)
+        {
+            await context.WarningAsync(
+                $"Directory usage under '{input.Path}' returned partial results ({sorted.Length} entries): {partialReason} Inspect stderr and retry a narrower --path or larger --timeout-seconds if needed.");
+        }
+
         var truncated = sorted.Length > input.Limit;
         if (truncated)
         {
@@ -111,9 +140,10 @@ public static class FilesystemOperations
             .Select(e => new { e.Path, e.Bytes, HumanSize = FormatBytes(e.Bytes) })
             .ToArray();
 
+        var scopePrefix = partial ? "Partial directory usage collected" : "Directory usage collected";
         var summary = rootBytes.HasValue
-            ? $"Directory usage collected for '{input.Path}' ({FormatBytes(rootBytes.Value)}); returned top {topEntries.Length} of {sorted.Length} entries."
-            : $"Directory usage collected for '{input.Path}'; returned top {topEntries.Length} of {sorted.Length} entries.";
+            ? $"{scopePrefix} for '{input.Path}' ({FormatBytes(rootBytes.Value)}); returned top {topEntries.Length} of {sorted.Length} entries."
+            : $"{scopePrefix} for '{input.Path}'; returned top {topEntries.Length} of {sorted.Length} entries.";
 
         return await OperationOutput.ReportAsync(context,
             summary,
@@ -122,13 +152,20 @@ public static class FilesystemOperations
                 input.Path,
                 input.Depth,
                 input.Limit,
+                TimeoutSeconds = timeoutSeconds,
+                result.ExitCode,
+                Partial = partial,
+                TimedOut = timedOut,
+                PartialReason = partialReason,
+                StderrPresent = !string.IsNullOrWhiteSpace(result.Error),
+                AccountingNote = FilesystemUsageDiagnostics.DuAccountingNote,
                 RootBytes = rootBytes,
                 RootHumanSize = rootBytes.HasValue ? FormatBytes(rootBytes.Value) : null,
                 TotalEntriesObserved = sorted.Length,
                 Truncated = truncated,
                 Entries = topEntries
             },
-            !truncated);
+            !truncated && !partial);
     }
 
     internal static string FormatBytes(long bytes)

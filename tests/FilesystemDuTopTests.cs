@@ -47,6 +47,10 @@ public class FilesystemDuTopTests
             OperationsWorkflows.FilesystemDuTop.Serialize(new FilesystemDuTopInput("/var", Limit: 0)));
         Assert.Throws<ArgumentException>(() =>
             OperationsWorkflows.FilesystemDuTop.Serialize(new FilesystemDuTopInput("/var", Limit: 201)));
+        Assert.Throws<ArgumentException>(() =>
+            OperationsWorkflows.FilesystemDuTop.Serialize(new FilesystemDuTopInput("/var", TimeoutSeconds: 4)));
+        Assert.Throws<ArgumentException>(() =>
+            OperationsWorkflows.FilesystemDuTop.Serialize(new FilesystemDuTopInput("/var", TimeoutSeconds: 301)));
         Assert.Throws<JsonException>(() =>
             OperationsWorkflows.FilesystemDuTop.ReadInput("{\"Path\":\"/var\",\"FollowSymlinks\":true}"));
     }
@@ -102,6 +106,45 @@ public class FilesystemDuTopTests
     }
 
     [TestMethod]
+    [DataRow(1, "du: cannot access '/var/lib/clickhouse/tmp_merge': No such file or directory", false)]
+    [DataRow(124, "timeout: sending signal TERM", true)]
+    public async Task FilesystemDuTopWarnsAndRetainsPartialEntriesAndStderrOnPartialExit(
+        int exitCode,
+        string stderrText,
+        bool expectedTimedOut)
+    {
+        const string partialOutput =
+            "5880000000\t/var/lib/clickhouse/data\n" +
+            "6000000000\t/var/lib/clickhouse\n";
+
+        List<NativeCommand> commands = [];
+        var host = new OperationHost(native: (cmd, _) =>
+        {
+            commands.Add(cmd);
+            return Task.FromResult(new NativeResult(exitCode, partialOutput, stderrText + "\n"));
+        });
+
+        var (result, events) = await RunAsync(
+            new FilesystemDuTopInput("/var/lib/clickhouse", Depth: 1, Limit: 10, TimeoutSeconds: 120),
+            host);
+
+        Assert.IsFalse(result.Complete);
+        Assert.AreEqual(RunState.Warning, events.Last(e => !e.IsTrace).State);
+        Assert.HasCount(1, commands);
+        CollectionAssert.Contains(commands[0].Arguments.ToArray(), "120s");
+        Assert.AreEqual(135, commands[0].TimeoutSeconds);
+
+        var facts = result.Facts!.Value;
+        Assert.AreEqual(exitCode, facts.GetProperty("ExitCode").GetInt32());
+        Assert.IsTrue(facts.GetProperty("Partial").GetBoolean());
+        Assert.AreEqual(expectedTimedOut, facts.GetProperty("TimedOut").GetBoolean());
+        Assert.IsTrue(facts.GetProperty("StderrPresent").GetBoolean());
+        StringAssert.Contains(facts.GetProperty("AccountingNote").GetString(), "Btrfs");
+        Assert.AreEqual(2, facts.GetProperty("Entries").GetArrayLength());
+        Assert.IsTrue(events.Any(e => e.IsTrace && e.Source == "stderr" && e.Message.Contains(stderrText, StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public async Task FilesystemDuTopFailsCleanlyOnTimeoutOrError()
     {
         var host = new OperationHost(native: (_, _) =>
@@ -121,8 +164,21 @@ public class FilesystemDuTopTests
         StringAssert.Contains(duTopHelp.StdOut, "--path");
         StringAssert.Contains(duTopHelp.StdOut, "--depth");
         StringAssert.Contains(duTopHelp.StdOut, "--limit");
+        StringAssert.Contains(duTopHelp.StdOut, "--timeout-seconds");
         StringAssert.Contains(duTopHelp.StdOut, "--wait");
         StringAssert.Contains(duTopHelp.StdOut, "--wait-timeout");
+
+        var duHelp = await cli.TestRunAsync(["machine", "filesystem", "du", "--help"]);
+        Assert.AreEqual(0, duHelp.ProgramReturn, duHelp.StdErr);
+        StringAssert.Contains(duHelp.StdOut, "--timeout-seconds");
+
+        var dfHelp = await cli.TestRunAsync(["machine", "layout", "df", "--help"]);
+        Assert.AreEqual(0, dfHelp.ProgramReturn, dfHelp.StdErr);
+        StringAssert.Contains(dfHelp.StdOut, "--path");
+
+        var inodesHelp = await cli.TestRunAsync(["machine", "layout", "inodes", "--help"]);
+        Assert.AreEqual(0, inodesHelp.ProgramReturn, inodesHelp.StdErr);
+        StringAssert.Contains(inodesHelp.StdOut, "--path");
 
         var systemDfHelp = await cli.TestRunAsync(["machine", "docker", "system-df", "--help"]);
         Assert.AreEqual(0, systemDfHelp.ProgramReturn, systemDfHelp.StdErr);

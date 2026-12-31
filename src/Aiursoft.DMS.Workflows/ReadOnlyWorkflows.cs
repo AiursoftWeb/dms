@@ -43,19 +43,83 @@ public sealed class ListBlockDevicesWorkflow : MachineWorkflow
     }
 }
 
-public sealed class DiskFreeWorkflow : MachineWorkflow
+public sealed class DiskFreeWorkflow(
+    FilesystemScopeInput? input = null,
+    Func<string, IReadOnlyList<string>, IReadOnlyCollection<int>, Func<string, bool>, Action<string>, ProcessWorkflow>? processFactory = null) : MachineWorkflow
 {
+    private static readonly int[] PartialExitCodes = [1];
+    private readonly FilesystemScopeInput _input = input ?? new FilesystemScopeInput();
+
     public override string Name => WorkflowNames.DiskFree;
+    public override string Input => MachineWorkflows.DiskFree.Serialize(_input);
+
     public override async Task<string> ExecuteAsync(MachineWorkflowContext context, CancellationToken token)
     {
-        await context.TraceAsync(FilesystemUsageDiagnostics.Scope);
+        _input.Validate();
+        var scopeText = _input.Path == null
+            ? FilesystemUsageDiagnostics.Scope
+            : $"Collecting filesystem usage scoped to path {JsonSerializer.Serialize(_input.Path)}. {FilesystemUsageDiagnostics.Scope}";
+        await context.TraceAsync(scopeText);
+
+        var rowCount = 0;
+        var btrfsRows = 0;
+        var seenSources = new HashSet<string>(StringComparer.Ordinal);
+        var uniqueCount = 0;
+        void OnLine(string line)
+        {
+            if (!FilesystemUsageDiagnostics.IsValidDfByteRow(line)) return;
+            rowCount++;
+            if (FilesystemUsageDiagnostics.TryParseDfSourceAndType(line, out var source, out var fsType))
+            {
+                if (string.Equals(fsType, "btrfs", StringComparison.OrdinalIgnoreCase)) btrfsRows++;
+                if (!FilesystemUsageDiagnostics.ShouldDeduplicateBackingSource(source, fsType)
+                    || seenSources.Add($"{source}\0{fsType}"))
+                {
+                    uniqueCount++;
+                }
+            }
+            else
+            {
+                uniqueCount++;
+            }
+        }
+
+        string[] arguments = _input.Path == null
+            ? [
+                "--block-size=1", "--output=source,fstype,size,used,avail,pcent,target", "--local",
+                "--exclude-type=overlay", "--exclude-type=tmpfs", "--exclude-type=devtmpfs",
+                "--exclude-type=squashfs", "--exclude-type=efivarfs"
+            ]
+            : [
+                "--block-size=1", "--output=source,fstype,size,used,avail,pcent,target", "--", _input.Path
+            ];
+
+        var process = processFactory != null
+            ? processFactory("/usr/bin/df", arguments, PartialExitCodes, FilesystemUsageDiagnostics.IsValidDfByteRow, OnLine)
+            : new ProcessWorkflow(
+                "/usr/bin/df",
+                arguments,
+                partialExitCodes: PartialExitCodes,
+                isValidPartialStdoutLine: FilesystemUsageDiagnostics.IsValidDfByteRow,
+                onStdoutLine: OnLine);
+
         try
         {
-            var result = await context.CallAsync(new ProcessWorkflow("/usr/bin/df",
-                ["--block-size=1", "--output=source,fstype,size,used,avail,pcent,target", "--local",
-                    "--exclude-type=overlay", "--exclude-type=tmpfs", "--exclude-type=devtmpfs", "--exclude-type=squashfs", "--exclude-type=efivarfs"]), token);
-            await context.TraceAsync("Local filesystem byte usage collected; capacity rows are in the process subworkflow trace.");
-            return result;
+            var rawResult = await context.CallAsync(process, token);
+            var parsed = JsonSerializer.Deserialize<ProcessResult>(rawResult)!;
+            var accountingNote = FilesystemUsageDiagnostics.BuildBtrfsAndDuplicateNote(rowCount, uniqueCount, btrfsRows);
+            if (!string.IsNullOrEmpty(accountingNote))
+                await context.TraceAsync(accountingNote);
+
+            if (parsed.ExitCode != 0)
+            {
+                await context.WarningAsync(
+                    $"df exited with code {parsed.ExitCode} after emitting {rowCount} readable filesystem row(s). {FilesystemUsageDiagnostics.Failure}");
+                return rawResult;
+            }
+
+            await context.TraceAsync($"Local filesystem byte usage collected ({rowCount} row(s), {uniqueCount} unique filesystem(s)); capacity rows are in the process subworkflow trace.");
+            return rawResult;
         }
         catch (ChildWorkflowException exception)
         {

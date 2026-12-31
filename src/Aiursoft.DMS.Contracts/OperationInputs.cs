@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Aiursoft.DMS.Contracts;
@@ -86,13 +87,22 @@ public sealed record ListPathInput(string Path, int Limit = 200, int Depth = 1) 
     }
 }
 
-public sealed record FilesystemDuTopInput(string Path, int Depth = 1, int Limit = 30) : IOperationInput
+public sealed record FilesystemDuTopInput(
+    string Path,
+    int Depth = 1,
+    int Limit = 30,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? TimeoutSeconds = null) : IOperationInput
 {
+    [JsonIgnore]
+    public int EffectiveTimeoutSeconds => TimeoutSeconds ?? 60;
+
     public void Validate()
     {
         OperationValidation.Path(Path);
         if (Depth is < 0 or > 6) throw new ArgumentException("Depth must be 0 to 6.");
         OperationValidation.Limit(Limit, 200);
+        if (TimeoutSeconds is < 5 or > 300) throw new ArgumentException("TimeoutSeconds must be between 5 and 300.");
     }
 }
 

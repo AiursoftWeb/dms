@@ -69,7 +69,7 @@ public sealed partial class MachineWorkflowRegistry
         Register(MachineWorkflows.Restart, (input, _) => new RestartServiceWorkflow(input.Service));
         Register(MachineWorkflows.ServiceStatus, (input, _) => new ServiceStatusWorkflow(input.Service));
         Register(MachineWorkflows.ListBlockDevices, (_, _) => new ListBlockDevicesWorkflow());
-        Register(MachineWorkflows.DiskFree, (_, _) => new DiskFreeWorkflow());
+        Register(MachineWorkflows.DiskFree, (input, _) => new DiskFreeWorkflow(input));
         Register(MachineWorkflows.AgentUpgrade, (input, agent) => new AgentUpgradeWorkflow(input, agent));
         Register(MachineWorkflows.AgentStatus, (_, agent) => new AgentStatusWorkflow(agent.InstallationId, agent.Version, agent.ActiveTasks, agent.PendingEvents));
         RegisterAttributed(typeof(MachineWorkflow).Assembly.GetTypes().Where(t =>

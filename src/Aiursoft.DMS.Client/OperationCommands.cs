@@ -34,13 +34,16 @@ public static partial class DmsCommandApp
             { DefaultValueFactory = _ => 1, Description = "Maximum directory depth to measure (0 to 6)." };
         var limit = new Option<int>("--limit")
             { DefaultValueFactory = _ => 30, Description = "Maximum largest entries to return (1 to 200)." };
+        var timeoutSeconds = new Option<int?>("--timeout-seconds")
+            { DefaultValueFactory = _ => null, Description = "Optional scan timeout in seconds, 5 to 300 (default 60)." };
         return StandardCommand("du-top",
             "Measure directory disk usage and return the largest entries sorted descending in structured output.",
             OperationsWorkflows.FilesystemDuTop,
-            p => new FilesystemDuTopInput(p.GetValue(path)!, p.GetValue(depth), p.GetValue(limit)),
+            p => new FilesystemDuTopInput(p.GetValue(path)!, p.GetValue(depth), p.GetValue(limit), p.GetValue(timeoutSeconds)),
             path,
             depth,
-            limit);
+            limit,
+            timeoutSeconds);
     }
 
     private static ActionCommand NewFilesystemStatCommand()
@@ -308,10 +311,16 @@ public static partial class DmsCommandApp
 
     private static ActionCommand NewLayoutInodesCommand()
     {
+        var path = new Option<string?>("--path")
+        {
+            DefaultValueFactory = _ => null,
+            Description = "Optional absolute path to scope inode query to one filesystem mount (avoids unrelated unreachable mounts)."
+        };
         return StandardCommand("inodes",
             "Show used and available inodes on mounted filesystems.",
             OperationsWorkflows.LayoutInodes,
-            _ => new EmptyInput());
+            p => new FilesystemScopeInput(p.GetValue(path)),
+            path);
     }
 
     private static ActionCommand NewLayoutOpenDeletedCommand()
