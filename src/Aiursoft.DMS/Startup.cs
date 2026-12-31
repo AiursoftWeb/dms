@@ -127,6 +127,15 @@ public class Startup : IWebStartup
         services.AddScoped<Services.Dms.IBoxSecretAlertClient, Services.Dms.AlertCenterBoxSecretClient>();
         services.AddScoped<Services.Dms.BoxSecretAlertSynchronizer>();
         services.AddHostedService<Services.Dms.BoxSecretAlertSyncService>();
+        services.AddSingleton<Services.Dms.AuthentikSecurityDriftAlertSyncSignal>();
+        services.AddSingleton<Services.Dms.AuthentikSecurityDriftAlertSyncGate>();
+        services.AddScoped<Services.Dms.AuthentikSecurityDriftOverview>();
+        services.AddOptions<Services.Dms.AuthentikSecurityDriftOptions>().BindConfiguration("Dms:AuthentikSecurityDriftAlerts")
+            .Validate(options => options.IsValid(), "Configure valid Authentik security drift baseline and AlertCenter settings.")
+            .ValidateOnStart();
+        services.AddScoped<Services.Dms.IAuthentikDriftAlertClient, Services.Dms.AlertCenterAuthentikDriftClient>();
+        services.AddScoped<Services.Dms.AuthentikSecurityDriftAlertSynchronizer>();
+        services.AddHostedService<Services.Dms.AuthentikSecurityDriftAlertSyncService>();
 
         // Services
         services.AddMemoryCache();

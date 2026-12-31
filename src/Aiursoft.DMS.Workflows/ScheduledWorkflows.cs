@@ -77,3 +77,22 @@ public sealed class ScheduledBoxSecretExpiryAuditWorkflow : MachineWorkflow
         return JsonSerializer.Serialize(result);
     }
 }
+
+// Every 15 minutes read-only external Authentik security drift audit (Kanban #1684 Phase 2).
+[WorkflowRisk(RiskLevel.Low)]
+[WorkflowDisplay("Scheduled Authentik security drift audit")]
+[ExcludeFromDefaultHistory]
+[RunCron("*/15 * * * *", RunOnStartup = true)]
+public sealed class ScheduledAuthentikSecurityDriftAuditWorkflow : MachineWorkflow
+{
+    public override string Name => WorkflowNames.ScheduledAuthentikSecurityDriftAudit;
+    public override string Version => "1";
+
+    public override async Task<string> ExecuteAsync(MachineWorkflowContext context, CancellationToken token)
+    {
+        await context.TraceAsync("Scheduled Authentik security drift audit started.");
+        var result = await context.CallAsync(MachineWorkflows.AuthentikAuditSecurityDrift, new EmptyInput(), token);
+        await context.TraceAsync("Scheduled Authentik security drift audit completed.");
+        return JsonSerializer.Serialize(result);
+    }
+}

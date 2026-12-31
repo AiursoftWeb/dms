@@ -93,7 +93,9 @@ public sealed class WorkflowAttributeContractTests
             new[]
             {
                 WorkflowNames.AgentStatus,
-                OperationsWorkflows.SshCheckLease.Name
+                OperationsWorkflows.SshCheckLease.Name,
+                WorkflowNames.AuthentikAuditSecurityDrift,
+                WorkflowNames.ScheduledAuthentikSecurityDriftAudit
             },
             catalog.ExcludedFromDefaultHistory());
 
@@ -166,6 +168,8 @@ public sealed class WorkflowAttributeContractTests
             [WorkflowNames.AgentUpgrade] = "Upgrade DMS Agent",
             [WorkflowNames.BoxAuditSecretExpiry] = "Audit Box secret expiration",
             [WorkflowNames.ScheduledBoxSecretExpiryAudit] = "Scheduled Box secret expiration audit",
+            [WorkflowNames.AuthentikAuditSecurityDrift] = "Audit Authentik security drift",
+            [WorkflowNames.ScheduledAuthentikSecurityDriftAudit] = "Scheduled Authentik security drift audit",
             [MachineWorkflows.BoxSetSecret.Name] = "Set Box secret",
             [MachineWorkflows.BoxSetSecretMetadata.Name] = "Update Box secret metadata",
             [MachineWorkflows.DockerExec.Name] = "Run a command in Docker",
