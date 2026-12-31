@@ -38,40 +38,45 @@ public static class ClickHouseWorkflows
     public const string SqlSubmission = "machine.clickhouse.sql";
 
     [WorkflowRisk(RiskLevel.Open)]
+    [DedicatedResultChannel(DedicatedResultChannel.ClickHouse)]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> FindContainer =
         new("machine.clickhouse.find-container", WorkflowMetadata.Risk(typeof(ClickHouseWorkflows), nameof(FindContainer)),
             PublicEntry: true) { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Open)]
+    [DedicatedResultChannel(DedicatedResultChannel.ClickHouse)]
+    [ConfidentialOutput(OutputAccessScope.RequesterOnly, RedactResult = InvestigationResultRedaction.OnSuccessOrWarning)]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> ListDatabases =
         new("machine.clickhouse.list-databases", WorkflowMetadata.Risk(typeof(ClickHouseWorkflows), nameof(ListDatabases)),
             PublicEntry: true) { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Open)]
+    [DedicatedResultChannel(DedicatedResultChannel.ClickHouse)]
+    [ConfidentialOutput(OutputAccessScope.RequesterOnly, RedactResult = InvestigationResultRedaction.OnSuccessOrWarning)]
     public static readonly MachineWorkflowDefinition<ClickHouseDatabaseInput, OperationResult> ListTables =
         new("machine.clickhouse.list-tables", WorkflowMetadata.Risk(typeof(ClickHouseWorkflows), nameof(ListTables)),
             ValidateInput: input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Open)]
+    [DedicatedResultChannel(DedicatedResultChannel.ClickHouse)]
+    [ConfidentialOutput(OutputAccessScope.RequesterOnly, RedactResult = InvestigationResultRedaction.OnSuccessOrWarning)]
     public static readonly MachineWorkflowDefinition<ClickHouseTableInput, OperationResult> DescribeTable =
         new("machine.clickhouse.describe-table", WorkflowMetadata.Risk(typeof(ClickHouseWorkflows), nameof(DescribeTable)),
             ValidateInput: input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.Low)]
+    [DedicatedResultChannel(DedicatedResultChannel.ClickHouse)]
+    [ConfidentialOutput(OutputAccessScope.RequesterOnly, RedactResult = InvestigationResultRedaction.OnSuccessOrWarning)]
     public static readonly MachineWorkflowDefinition<ClickHouseSqlInput, OperationResult> Query =
         new("machine.clickhouse.query", WorkflowMetadata.Risk(typeof(ClickHouseWorkflows), nameof(Query)),
             ValidateInput: input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
 
     [WorkflowRisk(RiskLevel.High)]
+    [DedicatedResultChannel(DedicatedResultChannel.ClickHouse)]
+    [WorkflowApprovalPolicy(AllowAutoApprove = false)]
     public static readonly MachineWorkflowDefinition<ClickHouseSqlInput, OperationResult> Execute =
         new("machine.clickhouse.execute", WorkflowMetadata.Risk(typeof(ClickHouseWorkflows), nameof(Execute)),
             ValidateInput: input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
-
-    public static bool IsClickHouse(string definition) => definition.StartsWith("machine.clickhouse.", StringComparison.Ordinal);
-
-    public static bool HasPrivateResult(string definition) =>
-        definition == ListDatabases.Name || definition == ListTables.Name ||
-        definition == DescribeTable.Name || definition == Query.Name;
 }
 
 public static class ClickHouseSql

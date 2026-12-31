@@ -25,7 +25,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             var grant = DmsPermissions.ForRisk(principal, risk);
             definitions.Add(new WorkflowDefinitionSummary(definition.Name, definition.Version, definition.Location,
                 risk, definition.RequiresTargets, grant.CanRequest,
-                CanAutoApprove(definition.Name, grant.AutoApprove), grant.CanApprove));
+                CanAutoApprove(definition, grant.AutoApprove), grant.CanApprove));
         }
         var selfApproval = DmsPermissions.CanApproveOwn(principal);
         await access.AuditReadAsync(user, "workflow.definitions");
@@ -68,9 +68,8 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             upsert, submission.Reason, [submission.MachineId]), databaseSecretsPayload: canonicalSecrets));
     }
 
-    private static bool CanAutoApprove(string definition, bool autoApprove) => autoApprove &&
-        definition != ClickHouseWorkflows.Execute.Name && definition != SoapWorkflows.CallTest.Name &&
-        !BoxSecretTransfers.RequiresIndependentApproval(definition);
+    private static bool CanAutoApprove(WorkflowDefinition definition, bool autoApprove) =>
+        autoApprove && definition.Policy.AllowAutoApprove;
 
     internal static AgentUpgradeInput ReadRequestedAgentUpgrade(LockboxRequest item) =>
         MachineWorkflows.AgentUpgrade.ReadInput(JsonSerializer.Deserialize<OperationRequest>(item.Parameters)!.Input);
@@ -275,7 +274,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             throw new DmsException(503, "Database secret transfer storage is busy. Try again later.");
         db.Lockboxes.Add(lockbox);
         access.Audit(user, "lockbox.submit", lockbox.Id, $"Risk={risk}; Targets={targets.Count}");
-        if (CanAutoApprove(definition.Name, grant.AutoApprove))
+        if (CanAutoApprove(definition, grant.AutoApprove))
             await ApproveAsync(lockbox, null, risk == RiskLevel.Open
                 ? "Automatic approval by the Open workflow policy."
                 : "Automatic approval by the requester's role permissions.", enrollmentId);
@@ -289,7 +288,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         if (reason == null || reason.Length > 2000) throw new DmsException(400, "Decision reason is too long.");
         var item = await db.Lockboxes.SingleOrDefaultAsync(l => l.Id == id) ?? throw new DmsException(404, "Lockbox not found.");
         var principal = await access.PrincipalAsync(user);
-        if (approve && BoxSecretTransfers.RequiresIndependentApproval(item.Definition) && item.RequesterId == user)
+        if (approve && catalog.FindPolicy(item.Definition)?.RequireIndependentApproval == true && item.RequesterId == user)
             throw new DmsException(403, "Privileged as-root requests and raw Box secret requests require approval from another user.");
         if (!DmsPermissions.CanDecide(principal, item.Risk, item.RequesterId == user))
             throw new DmsException(403, "Approval permission for this risk level is required; your own Lockbox requests also require self-approval permission.");
@@ -512,12 +511,11 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         var principal = await access.RequireViewAsync(user);
         var risks = Enum.GetValues<RiskLevel>().Where(risk => DmsPermissions.CanDecide(principal, risk, ownRequest: false)).ToArray();
         var selfApproval = DmsPermissions.CanApproveOwn(principal);
-        var rawSecret = MachineWorkflows.BoxGetSecretRaw.Name;
+        var independentApproval = catalog.IndependentApprovalDefinitions();
         var now = DateTime.UtcNow;
         var query = db.Lockboxes.AsNoTracking().Where(box => box.Decision == DecisionState.Pending && box.ExpiresAt >= now &&
             risks.Contains(box.Risk) &&
-            (box.RequesterId != user || (selfApproval && box.Definition != rawSecret &&
-                !box.Definition.EndsWith(BoxSecretTransfers.IndependentApprovalSuffix))));
+            (box.RequesterId != user || (selfApproval && !independentApproval.Contains(box.Definition))));
         query = query.Where(CurrentApprovalDefinitions(risks));
         if (releases.ReadAvailable() is { } current)
         {
@@ -563,7 +561,7 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         var own = box.RequesterId == user;
         return principal.HasClaim(AppPermissions.Type, AppPermissionNames.CanReadDmsOperations) &&
             DmsPermissions.CanDecide(principal, box.Risk, own) &&
-            !(own && BoxSecretTransfers.RequiresIndependentApproval(box.Definition));
+            !(own && WorkflowMetadata.FindDeclaredPolicy(box.Definition)?.RequireIndependentApproval == true);
     }
 
     internal static bool RequiresAgentUpgradeResubmission(LockboxRequest box, IReadOnlyList<AgentRelease>? current) =>
@@ -697,10 +695,10 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             .SingleOrDefaultAsync(item => item.Id == id && item.RequesterId == user &&
                 (clickHouse || boxMetadata || item.Risk == RiskLevel.Open), token)
             ?? throw new DmsException(404, "Lockbox result not found.");
-        if (boxMetadata && box.Definition != MachineWorkflows.BoxListSecret.Name &&
-            box.Definition != MachineWorkflows.BoxGetSecretSummary.Name)
+        var channel = catalog.FindPolicy(box.Definition)?.DedicatedResultChannel ?? DedicatedResultChannel.None;
+        if (boxMetadata && channel != DedicatedResultChannel.BoxSecretMetadata)
             throw new DmsException(404, "Box secret metadata result not found.");
-        if (clickHouse && !ClickHouseWorkflows.IsClickHouse(box.Definition))
+        if (clickHouse && channel != DedicatedResultChannel.ClickHouse)
             throw new DmsException(404, "ClickHouse Lockbox result not found.");
         if (!DmsPermissions.ForRisk(principal, box.Risk).CanRequest)
             throw new DmsException(403, "Request permission for this workflow risk level is required.");
@@ -772,11 +770,17 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
         return tree;
     }
 
-    // Dedicated result endpoints enforce ownership for artifact lists and ClickHouse rows.
-    private static string InvestigationResult(WorkflowRun run) =>
-        run.Definition == WorkflowNames.ListArtifacts ||
-        (ClickHouseWorkflows.HasPrivateResult(run.Definition) && run.State is RunState.Succeeded or RunState.Warning)
-            ? string.Empty : run.Result;
+    // Dedicated result endpoints enforce ownership for workflows declaring investigation-result redaction.
+    private string InvestigationResult(WorkflowRun run)
+    {
+        var redaction = catalog.FindPolicy(run.Definition)?.RedactInvestigationResult ?? InvestigationResultRedaction.None;
+        return redaction switch
+        {
+            InvestigationResultRedaction.Always => string.Empty,
+            InvestigationResultRedaction.OnSuccessOrWarning when run.State is RunState.Succeeded or RunState.Warning => string.Empty,
+            _ => run.Result
+        };
+    }
 
     public async Task<IReadOnlyDictionary<string, string>> TraceScopeAsync(string user, Guid id, bool recursive)
     {

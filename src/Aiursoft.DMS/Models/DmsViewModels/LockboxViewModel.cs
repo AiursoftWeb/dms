@@ -12,6 +12,7 @@ public sealed class LockboxViewModel : UiStackLayoutViewModel
     public required LockboxSnapshot Snapshot { get; init; }
     public required IReadOnlyDictionary<Guid, string> MachineNames { get; init; }
     public required IReadOnlyList<ArtifactReference> InputArtifacts { get; init; }
+    public bool ShowArtifactPreview { get; init; }
     public string? Notice { get; init; }
     public bool CanDecide { get; init; }
     public bool CanWithdraw { get; init; }

@@ -30,6 +30,12 @@ internal static class WorkflowJson
 
 public abstract record WorkflowDefinition(string Name, RiskLevel Risk, string Version, bool PublicEntry)
 {
+    private readonly WorkflowPolicy? _policy;
+    public WorkflowPolicy Policy
+    {
+        get => _policy ?? WorkflowMetadata.FindDeclaredPolicy(Name) ?? new WorkflowPolicy(Risk);
+        init => _policy = value;
+    }
     public abstract WorkflowLocation Location { get; }
     public abstract bool RequiresTargets { get; }
     public bool SingleMachineOnly { get; init; }
@@ -101,12 +107,14 @@ public static class MachineWorkflows
     [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<DockerLogsInput, ProcessResult> DockerLogs = new("machine.docker.logs", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DockerLogs)), "1", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.High)]
+    [WorkflowDisplay("Run a command in Docker")]
     public static readonly MachineWorkflowDefinition<DockerExecInput, ProcessResult> DockerExec = new("machine.docker.exec", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DockerExec)), "1", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Medium)]
     public static readonly MachineWorkflowDefinition<DockerContainerInput, ProcessResult> DockerKill = new("machine.docker.kill", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DockerKill)), "1", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Safe)]
     public static readonly MachineWorkflowDefinition<EmptyInput, DiskUsageResult> DiskUsage = new("machine.filesystem.disk-usage", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DiskUsage)), Version: "1");
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Refresh images with Box Puller")]
     public static readonly MachineWorkflowDefinition<PullerForceUpdateInput, PullerForceUpdateResult> PullerForceUpdate = new(WorkflowNames.PullerForceUpdate, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(PullerForceUpdate)), "2", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<EmptyInput, BoxInspectionResult> BoxInspect = new("machine.box.inspect", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxInspect)), "1", PublicEntry: true);
@@ -125,21 +133,27 @@ public static class MachineWorkflows
     [WorkflowRisk(RiskLevel.Medium)]
     public static readonly MachineWorkflowDefinition<BoxDeployStackInput, BoxDeployStackResult> BoxDeployStack = new("machine.box.deploy-stack", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxDeployStack)), "2", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Low)]
+    [DedicatedResultChannel(DedicatedResultChannel.BoxSecretMetadata)]
     public static readonly MachineWorkflowDefinition<EmptyInput, BoxSecretsResult> BoxListSecret =
         new("machine.box.list-secret", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxListSecret)), "1", PublicEntry: true) { SingleMachineOnly = true };
     [WorkflowRisk(RiskLevel.Low)]
+    [DedicatedResultChannel(DedicatedResultChannel.BoxSecretMetadata)]
     public static readonly MachineWorkflowDefinition<BoxSecretInput, BoxSecretSummary> BoxGetSecretSummary =
         new("machine.box.get-secret-summary", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxGetSecretSummary)), "1", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
     [WorkflowRisk(RiskLevel.VeryHigh)]
+    [WorkflowDisplay("Set Box secret")]
     public static readonly MachineWorkflowDefinition<BoxSetSecretInput, BoxSecretResult> BoxSetSecret =
         new("machine.box.set-secret", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxSetSecret)), "2", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Update Box secret metadata")]
     public static readonly MachineWorkflowDefinition<BoxSetSecretMetadataInput, BoxSetSecretMetadataResult> BoxSetSecretMetadata =
         new("machine.box.set-secret-metadata", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxSetSecretMetadata)), "1", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
     [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Audit Box secret expiration")]
     public static readonly MachineWorkflowDefinition<EmptyInput, BoxSecretAuditResult> BoxAuditSecretExpiry =
         new(WorkflowNames.BoxAuditSecretExpiry, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxAuditSecretExpiry)), "1", PublicEntry: true);
     [WorkflowRisk(RiskLevel.VeryHigh)]
+    [WorkflowApprovalPolicy(RequireIndependentApproval = true)]
     public static readonly MachineWorkflowDefinition<BoxSecretInput, BoxSecretResult> BoxGetSecretRaw =
         new("machine.box.get-secret-raw", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxGetSecretRaw)), "1", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
     [WorkflowRisk(RiskLevel.Safe)]
@@ -153,6 +167,7 @@ public static class MachineWorkflows
     [WorkflowRisk(RiskLevel.Safe)]
     public static readonly MachineWorkflowDefinition<EmptyInput, ProcessResult> DiskFree = new(WorkflowNames.DiskFree, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DiskFree)), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Upgrade DMS Agent")]
     public static readonly MachineWorkflowDefinition<AgentUpgradeInput, AgentUpgradeResult> AgentUpgrade = new(WorkflowNames.AgentUpgrade, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(AgentUpgrade)), "1", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<EmptyInput, FrpsStatusResult> FrpsStatus =
@@ -162,6 +177,7 @@ public static class MachineWorkflows
         new("machine.frps.deploy", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(FrpsDeploy)),
             "1", input => input.Validate(), PublicEntry: true) { SingleMachineOnly = true };
     [WorkflowRisk(RiskLevel.Safe)]
+    [ExcludeFromDefaultHistory]
     public static readonly MachineWorkflowDefinition<EmptyInput, AgentStatusResult> AgentStatus = new(WorkflowNames.AgentStatus, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(AgentStatus)), PublicEntry: true);
 }
 
@@ -172,6 +188,7 @@ public static class ClusterWorkflows
     [WorkflowRisk(RiskLevel.Open)]
     public static readonly ClusterWorkflowDefinition<EmptyInput, List<MachineSummary>> GetMachines = new(WorkflowNames.ListMachines, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(GetMachines)), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Open)]
+    [ConfidentialOutput(OutputAccessScope.RequesterOnly, RedactResult = InvestigationResultRedaction.Always)]
     public static readonly ClusterWorkflowDefinition<ArtifactListInput, List<ArtifactListItem>> ListArtifacts =
         new(WorkflowNames.ListArtifacts, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(ListArtifacts)),
             ValidateInput: input => input.Validate(), PublicEntry: true);
@@ -180,10 +197,12 @@ public static class ClusterWorkflows
         new(WorkflowNames.AddMachine, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(AddMachine)),
             ValidateInput: input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Disable machine")]
     public static readonly ClusterWorkflowDefinition<DisableMachineInput, DisableMachineResult> DisableMachine =
         new(WorkflowNames.DisableMachine, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(DisableMachine)),
             "1", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Medium)]
+    [WorkflowDisplay("Enable machine")]
     public static readonly ClusterWorkflowDefinition<EnableMachineInput, EnableMachineResult> EnableMachine =
         new(WorkflowNames.EnableMachine, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(EnableMachine)),
             "1", input => input.Validate(), PublicEntry: true);

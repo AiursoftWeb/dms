@@ -1130,7 +1130,7 @@ public static partial class DmsCommandApp
                     : $"Lockbox {receipt.LockboxId} has no approved execution. Check its status before submitting a new request.");
             try
             {
-                if (ClickHouseWorkflows.IsClickHouse(action))
+                if (WorkflowMetadata.FindDeclaredPolicy(action)?.DedicatedResultChannel == DedicatedResultChannel.ClickHouse)
                 {
                     var (clickHouse, result) = await ReadClickHouseResultAsync(client, receipt.LockboxId, context.InvocationConfiguration.Error);
                     clickHouse.Data = ClickHouseOutput(result);

@@ -25,4 +25,20 @@ public sealed class WorkflowCatalog(MachineWorkflowRegistry machines, ClusterWor
         if (machine != null && cluster != null) throw new InvalidOperationException("Workflow names must be unique across execution locations.");
         return machine ?? cluster;
     }
+
+    public WorkflowPolicy? FindPolicy(string name) => Find(name)?.Policy ?? WorkflowMetadata.FindDeclaredPolicy(name);
+
+    public string[] ExcludedFromDefaultHistory() =>
+        machines.Definitions.Concat(clusters.Definitions)
+            .Where(d => d.Policy.ExcludeFromDefaultHistory)
+            .Select(d => d.Name)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+    public string[] IndependentApprovalDefinitions() =>
+        machines.Definitions.Concat(clusters.Definitions)
+            .Where(d => d.Policy.RequireIndependentApproval)
+            .Select(d => d.Name)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
 }

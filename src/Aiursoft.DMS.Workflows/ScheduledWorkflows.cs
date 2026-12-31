@@ -24,10 +24,13 @@ public sealed partial class MachineWorkflowRegistry
         {
             if (type.IsAbstract || !typeof(MachineWorkflow).IsAssignableFrom(type) || type.GetConstructor(Type.EmptyTypes) == null)
                 throw new InvalidOperationException("Attributed workflows must be concrete, parameterless machine workflows.");
-            var risk = WorkflowMetadata.Risk(type);
+            var policy = WorkflowMetadata.Policy(type);
             var sample = (MachineWorkflow)Activator.CreateInstance(type)!;
             if (sample.Input != "{}") throw new InvalidOperationException("Scheduled workflows cannot require business input.");
-            var definition = new MachineWorkflowDefinition<EmptyInput, JsonElement>(sample.Name, risk, sample.Version);
+            var definition = new MachineWorkflowDefinition<EmptyInput, JsonElement>(sample.Name, policy.Risk, sample.Version)
+            {
+                Policy = policy
+            };
             if (string.IsNullOrWhiteSpace(sample.Name) || sample.Name.Length > 100 || sample.Name.Any(char.IsControl)
                 || string.IsNullOrWhiteSpace(sample.Version) || sample.Version.Length > 30)
                 throw new InvalidOperationException("Scheduled workflow names and versions must fit the shared catalog limits.");
@@ -59,6 +62,7 @@ public sealed class ScheduledAgentStatusWorkflow : MachineWorkflow
 
 // Daily read-only Box .env.prod expiration metadata audit (01:00 UTC / 09:00 Beijing).
 [WorkflowRisk(RiskLevel.Low)]
+[WorkflowDisplay("Scheduled Box secret expiration audit")]
 [RunCron("0 1 * * *", ReconcileAfterInterruption = true)]
 public sealed class ScheduledBoxSecretExpiryAuditWorkflow : MachineWorkflow
 {
