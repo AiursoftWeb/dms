@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>Vorige</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>De uitvoer van geprivilegieerde workflows is beperkt tot de aanvrager en bevoegde goedkeurders.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Ruwe uitvoeringsresultaat</value>
   </data>

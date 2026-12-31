@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>Sebelumnya</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>Keluaran alur kerja berhak istimewa dibatasi hanya untuk pemohon dan penyetuju yang berwenang.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Hasil eksekusi mentah</value>
   </data>

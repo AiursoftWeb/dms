@@ -18,7 +18,7 @@ namespace Aiursoft.DMS.Controllers;
 
 [Authorize(Policy = AppPermissionNames.CanReadDmsOperations)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class DmsController(TemplateDbContext db, AccessService access, WorkflowService workflows, TraceDatabase traces, WorkflowInvestigation investigation,
+public class DmsController(TemplateDbContext db, AccessService access, WorkflowService workflows, ITraceReader traces, WorkflowInvestigation investigation,
     DmsArtifactAccess artifacts, DmsArtifactStore artifactStore, LockboxPages lockboxPages, MachineSshOverview sshOverview,
     BoxSecretAuditOverview boxSecretOverview, IOptions<BoxSecretAlertOptions> boxSecretAlertOptions) : Controller
 {
@@ -385,17 +385,28 @@ public class DmsController(TemplateDbContext db, AccessService access, WorkflowS
                 RequestedDefinition = box?.Definition, Targets = targets,
                 MachineNames = await MachineNamesAsync(runs.Select(item => item.MachineId).Concat(targets.Select(target => (Guid?)target)))
             };
-            if (traces.Enabled)
+            try
             {
-                try
-                {
-                    var entries = await traces.ReadAsync([id.ToString()], tracePage * TraceDatabase.PageSize, TraceDatabase.PageSize + 1);
-                    model.HasNextTracePage = entries.Count > TraceDatabase.PageSize;
-                    model.Trace = entries.Take(TraceDatabase.PageSize).ToList();
-                }
-                catch (Exception) { model.TraceUnavailable = true; }
+                await workflows.TraceScopeAsync(Actor, id, recursive: false);
             }
-            else model.TraceUnavailable = true;
+            catch (DmsException exception) when (exception.StatusCode == 403)
+            {
+                model.TraceRestricted = true;
+            }
+            if (!model.TraceRestricted)
+            {
+                if (traces.Enabled)
+                {
+                    try
+                    {
+                        var entries = await traces.ReadAsync([id.ToString()], tracePage * TraceDatabase.PageSize, TraceDatabase.PageSize + 1);
+                        model.HasNextTracePage = entries.Count > TraceDatabase.PageSize;
+                        model.Trace = entries.Take(TraceDatabase.PageSize).ToList();
+                    }
+                    catch (Exception) { model.TraceUnavailable = true; }
+                }
+                else model.TraceUnavailable = true;
+            }
             return this.StackView(model);
         }
         catch (DmsException exception) { return StatusCode(exception.StatusCode); }

@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>Zurück</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>Die Ausgabe privilegierter Workflows ist auf den Antragsteller und autorisierte Genehmiger beschränkt.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Rohes Ausführungsergebnis</value>
   </data>

@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>Попередній</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>Вивід привілейованого робочого процесу обмежено ініціатором запиту та уповноваженими затверджувачами.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Сирій результат виконання</value>
   </data>

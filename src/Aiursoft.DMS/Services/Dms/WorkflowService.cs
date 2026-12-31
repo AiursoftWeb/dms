@@ -743,10 +743,11 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
     {
         var run = await db.WorkflowRuns.AsNoTracking().NotCacheable().SingleOrDefaultAsync(r => r.Id == id)
             ?? throw new DmsException(404, "Workflow not found.");
-        await access.RequireViewAsync(user);
+        var principal = await access.RequireViewAsync(user);
+        var outputAccess = await ResolveExecutionAccessAsync(user, principal, run.RootId, run);
         await access.AuditReadAsync(user, "operation.get", id);
         return new WorkflowDetails(run.Id, run.RootId, run.ParentId, run.LockboxId,
-            run.MachineId, run.Definition, run.State, run.CreatedAt, run.StartedAt, run.FinishedAt, InvestigationResult(run),
+            run.MachineId, run.Definition, run.State, run.CreatedAt, run.StartedAt, run.FinishedAt, InvestigationResult(run, outputAccess),
             run.Origin, run.ParentId == null ? run.Trigger : WorkflowTrigger.Subworkflow,
             run.ScheduleId, run.ScheduleExpression, run.ScheduledAt);
     }
@@ -754,8 +755,9 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
     public async Task<List<WorkflowRun>> CallstackAsync(string user, Guid id, bool includeMachineNames = false)
     {
         var run = await db.WorkflowRuns.AsNoTracking().NotCacheable().SingleOrDefaultAsync(r => r.Id == id) ?? throw new DmsException(404, "Workflow not found.");
-        await access.RequireViewAsync(user);
+        var principal = await access.RequireViewAsync(user);
         var all = await db.WorkflowRuns.AsNoTracking().NotCacheable().Where(r => r.RootId == run.RootId).OrderBy(r => r.CreatedAt).ToListAsync();
+        var outputAccess = await ResolveExecutionAccessAsync(user, principal, run.RootId, run, all);
         var selected = SubtreeIds(id, all.Select(r => (r.Id, r.ParentId)));
         await access.AuditReadAsync(user, "operation.callstack", id);
         var tree = all.Where(r => selected.Contains(r.Id)).ToList();
@@ -768,22 +770,143 @@ public sealed class WorkflowService(TemplateDbContext db, AccessService access, 
             foreach (var item in tree)
                 if (item.MachineId is { } machineId) item.MachineName = names.GetValueOrDefault(machineId);
         }
-        foreach (var item in tree) item.Result = InvestigationResult(item);
+        foreach (var item in tree) item.Result = InvestigationResult(item, outputAccess);
         return tree;
     }
 
+    private readonly record struct ExecutionOutputAccess(bool CanReadSensitive, bool HasDockerExec);
+
+    private static int RiskSeverityOrder(RiskLevel risk) => risk switch
+    {
+        RiskLevel.Open => 0,
+        RiskLevel.Safe => 1,
+        RiskLevel.Low => 2,
+        RiskLevel.Medium => 3,
+        RiskLevel.High => 4,
+        RiskLevel.VeryHigh => 5,
+        _ => 6
+    };
+
+    private async Task<ExecutionOutputAccess> ResolveExecutionAccessAsync(
+        string user,
+        ClaimsPrincipal principal,
+        Guid rootId,
+        WorkflowRun targetRun,
+        IReadOnlyList<WorkflowRun>? treeRuns = null)
+    {
+        var nodes = treeRuns != null
+            ? treeRuns.Select(r => (r.Id, r.ParentId, r.LockboxId, r.RequesterId, r.Definition)).ToList()
+            : (await db.WorkflowRuns.AsNoTracking().NotCacheable()
+                .Where(r => r.RootId == rootId)
+                .Select(r => new { r.Id, r.ParentId, r.LockboxId, r.RequesterId, r.Definition })
+                .ToListAsync())
+                .Select(r => (r.Id, r.ParentId, r.LockboxId, r.RequesterId, r.Definition)).ToList();
+
+        var rootNode = nodes.FirstOrDefault(n => n.Id == rootId);
+        if (rootNode.Id == Guid.Empty)
+            rootNode = nodes.FirstOrDefault(n => n.ParentId == null);
+
+        var launch = await db.WorkflowLaunches.AsNoTracking().NotCacheable()
+            .Where(l => l.RootId == rootId)
+            .Select(l => new { l.Definition, l.RequesterId })
+            .SingleOrDefaultAsync();
+
+        var lockboxId = targetRun.LockboxId ?? rootNode.LockboxId;
+        var lockbox = lockboxId is { } lbId
+            ? await db.Lockboxes.AsNoTracking().NotCacheable()
+                .Where(b => b.Id == lbId)
+                .Select(b => new { b.Definition, b.RequesterId })
+                .SingleOrDefaultAsync()
+            : null;
+
+        RiskLevel? restrictedRisk = null;
+        var hasDockerExec = false;
+
+        void ConsiderDefinition(string? definition)
+        {
+            if (string.IsNullOrEmpty(definition)) return;
+            if (definition == MachineWorkflows.DockerExec.Name)
+                hasDockerExec = true;
+            if (SensitiveWorkflowOutputPolicy.TryGetRequiredApprovalRisk(definition, out var risk) &&
+                (restrictedRisk == null || RiskSeverityOrder(risk) > RiskSeverityOrder(restrictedRisk.Value)))
+            {
+                restrictedRisk = risk;
+            }
+        }
+
+        ConsiderDefinition(targetRun.Definition);
+        foreach (var node in nodes)
+            ConsiderDefinition(node.Definition);
+        ConsiderDefinition(launch?.Definition);
+        ConsiderDefinition(lockbox?.Definition);
+
+        if (restrictedRisk is not { } requiredRisk)
+            return new ExecutionOutputAccess(CanReadSensitive: true, hasDockerExec);
+
+        var effectiveRequesterId =
+            !string.IsNullOrEmpty(targetRun.RequesterId) ? targetRun.RequesterId :
+            !string.IsNullOrEmpty(rootNode.RequesterId) ? rootNode.RequesterId :
+            !string.IsNullOrEmpty(launch?.RequesterId) ? launch.RequesterId :
+            !string.IsNullOrEmpty(lockbox?.RequesterId) ? lockbox.RequesterId :
+            null;
+
+        var isOwner = effectiveRequesterId != null && string.Equals(effectiveRequesterId, user, StringComparison.Ordinal);
+        var canReadSensitive = isOwner || DmsPermissions.ForRisk(principal, requiredRisk).CanApprove;
+        return new ExecutionOutputAccess(canReadSensitive, hasDockerExec);
+    }
+
     // Dedicated result endpoints enforce ownership for artifact lists and ClickHouse rows.
-    private static string InvestigationResult(WorkflowRun run) =>
-        run.Definition == WorkflowNames.ListArtifacts ||
-        (ClickHouseWorkflows.HasPrivateResult(run.Definition) && run.State is RunState.Succeeded or RunState.Warning)
-            ? string.Empty : run.Result;
+    private static string InvestigationResult(WorkflowRun run, ExecutionOutputAccess outputAccess)
+    {
+        if (run.Definition == WorkflowNames.ListArtifacts ||
+            (ClickHouseWorkflows.HasPrivateResult(run.Definition) && run.State is RunState.Succeeded or RunState.Warning))
+            return string.Empty;
+
+        if (outputAccess.HasDockerExec && !outputAccess.CanReadSensitive &&
+            (run.Definition == WorkflowNames.Process || run.Definition == MachineWorkflows.DockerExec.Name))
+            return SanitizeProcessResult(run.Result);
+
+        return run.Result;
+    }
+
+    private static string SanitizeProcessResult(string result)
+    {
+        if (string.IsNullOrWhiteSpace(result)) return string.Empty;
+        try
+        {
+            using var document = JsonDocument.Parse(result);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                return string.Empty;
+
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (property.Name.Equals(nameof(ProcessResult.ExitCode), StringComparison.OrdinalIgnoreCase) &&
+                    property.Value.ValueKind == JsonValueKind.Number &&
+                    property.Value.TryGetInt32(out var exitCode))
+                {
+                    return JsonSerializer.Serialize(new ProcessResult(exitCode));
+                }
+            }
+
+            return string.Empty;
+        }
+        catch (JsonException)
+        {
+            return string.Empty;
+        }
+    }
 
     public async Task<IReadOnlyDictionary<string, string>> TraceScopeAsync(string user, Guid id, bool recursive)
     {
-        var run = await db.WorkflowRuns.AsNoTracking().NotCacheable().Where(r => r.Id == id)
-            .Select(r => new { r.RootId, r.Definition }).SingleOrDefaultAsync()
+        var run = await db.WorkflowRuns.AsNoTracking().NotCacheable().SingleOrDefaultAsync(r => r.Id == id)
             ?? throw new DmsException(404, "Workflow not found.");
-        await access.RequireViewAsync(user);
+        var principal = await access.RequireViewAsync(user);
+        var outputAccess = await ResolveExecutionAccessAsync(user, principal, run.RootId, run);
+        if (!outputAccess.CanReadSensitive)
+        {
+            await access.AuditReadAsync(user, "operation.trace.denied", id);
+            throw new DmsException(403, "Privileged workflow output is restricted to the requester and authorized approvers.");
+        }
 
         var scope = new Dictionary<string, string> { [id.ToString()] = run.Definition };
         if (recursive)
