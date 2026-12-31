@@ -148,7 +148,7 @@ public sealed partial class MachineWorkflowRegistry
                 LayoutOperations.MountsAsync,
                 agent));
         Register(OperationsWorkflows.LayoutInodes,
-            (input, agent) => new OperationWorkflow<EmptyInput>(OperationsWorkflows.LayoutInodes,
+            (input, agent) => new OperationWorkflow<FilesystemScopeInput>(OperationsWorkflows.LayoutInodes,
                 input,
                 LayoutOperations.InodesAsync,
                 agent));

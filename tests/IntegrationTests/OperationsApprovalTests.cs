@@ -70,7 +70,7 @@ public class OperationsApprovalTests : TestBase
         yield return (OperationsWorkflows.LayoutFdiskQuery, new EmptyInput(), RiskLevel.Safe,
             "machine layout fdisk-query");
         yield return (OperationsWorkflows.LayoutMounts, new EmptyInput(), RiskLevel.Low, "machine layout mounts");
-        yield return (OperationsWorkflows.LayoutInodes, new EmptyInput(), RiskLevel.Safe, "machine layout inodes");
+        yield return (OperationsWorkflows.LayoutInodes, new FilesystemScopeInput(), RiskLevel.Safe, "machine layout inodes");
         yield return (OperationsWorkflows.LayoutOpenDeleted, new EmptyInput(), RiskLevel.Low,
             "machine layout open-deleted");
         yield return (OperationsWorkflows.LayoutSmart, new DeviceInput("/dev/dms-fixture"), RiskLevel.Low,

@@ -5,7 +5,14 @@ public sealed record PerformanceResult(string Hostname, int Processors, string M
 public sealed record AgentStatusResult(Guid InstallationId, string Version, int ActiveTasks, int PendingEvents);
 public sealed record MachineSummary(Guid Id, string Name, string AgentVersion, DateTime? LastSeen, bool Disabled);
 
-public sealed record DiskUsageResult(Guid WorkflowId, long TotalBytes, long UsedBytes, long AvailableBytes, int Filesystems);
+public sealed record DiskUsageResult(
+    Guid WorkflowId,
+    long TotalBytes,
+    long UsedBytes,
+    long AvailableBytes,
+    int Filesystems,
+    bool Partial = false,
+    int DuplicateMountsSkipped = 0);
 public sealed record MachineDiskUsage(Guid MachineId, DiskUsageResult Usage);
 public sealed record ClusterDiskUsageResult(long TotalBytes, long UsedBytes, long AvailableBytes, int MachineCount, List<MachineDiskUsage> Machines);
 

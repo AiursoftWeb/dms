@@ -195,8 +195,8 @@ public static class OperationsWorkflows
         new("machine.layout.mounts", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutMounts)), "1", PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Safe)]
-    public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> LayoutInodes =
-        new("machine.layout.inodes", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutInodes)), "1", PublicEntry: true);
+    public static readonly MachineWorkflowDefinition<FilesystemScopeInput, OperationResult> LayoutInodes =
+        new("machine.layout.inodes", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(LayoutInodes)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<EmptyInput, OperationResult> LayoutOpenDeleted =

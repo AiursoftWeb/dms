@@ -53,7 +53,7 @@ var key = DmsKeyAuthenticationHandler.CreateKey(true);
                 await Task.Delay(50, stop.Token);
             using var scope = Server!.Services.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
-            var box = await service.SubmitAsync(setup.User, MachineWorkflows.DiskFree.Request(new EmptyInput(), "never-archive-reason", [setup.Machine]));
+            var box = await service.SubmitAsync(setup.User, MachineWorkflows.DiskFree.Request(new FilesystemScopeInput(), "never-archive-reason", [setup.Machine]));
             if (!automatic) await service.DecideAsync(setup.Reviewer, box.Id, true, "never-archive-decision");
             // Remove the review row from this isolated fixture. Dispatch, child events and audit must survive.
             await DatabaseAsync(async db =>
@@ -92,7 +92,7 @@ var key = DmsKeyAuthenticationHandler.CreateKey(true);
         var setup = await ArrangeAsync(false);
         using var scope = Server!.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
-        var request = MachineWorkflows.DiskFree.Request(new EmptyInput(), "Inspect", [setup.Machine]);
+        var request = MachineWorkflows.DiskFree.Request(new FilesystemScopeInput(), "Inspect", [setup.Machine]);
         var box = await service.SubmitAsync(setup.User, request); await service.DecideAsync(setup.Reviewer, box.Id, false, "Denied");
         var before = await HistoryAsync(box.Id);
         Assert.AreEqual(box.Id, (await service.SubmitAsync(setup.User, request)).Id);

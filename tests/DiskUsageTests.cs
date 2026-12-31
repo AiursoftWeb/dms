@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Workflows;
 
 namespace Aiursoft.DMS.Tests;
@@ -39,6 +41,70 @@ public class DiskUsageTests
     {
         var result = MachineDiskUsageWorkflow.Parse("Size Used Avail\n100 20 70\n100 20 70\n", Guid.NewGuid());
         Assert.AreEqual(200L, result.TotalBytes); Assert.AreEqual(2, result.Filesystems);
+
+        var detailed = MachineDiskUsageWorkflow.Parse(
+            "Filesystem Type 1B-blocks Used Avail\n/dev/sda1 ext4 100 20 70\n/dev/sdb1 ext4 100 20 70\n",
+            Guid.NewGuid());
+        Assert.AreEqual(200L, detailed.TotalBytes);
+        Assert.AreEqual(2, detailed.Filesystems);
+        Assert.AreEqual(0, detailed.DuplicateMountsSkipped);
+    }
+
+    [TestMethod]
+    public void BtrfsSubvolumesAndBindMountsSharingBackingSourceAreDeduplicated()
+    {
+        const string btrfsDf =
+            "Filesystem Type 1B-blocks Used Avail\n" +
+            "/dev/nvme0n1p2 btrfs 867059105792 397341913088 454586077184\n" +
+            "/dev/nvme0n1p2 btrfs 867059105792 397341913088 454586077184\n" +
+            "/dev/nvme0n1p2 btrfs 867059105792 397341913088 454586077184\n" +
+            "/dev/nvme0n1p1 vfat 535805952 6389760 529416192\n";
+
+        var result = MachineDiskUsageWorkflow.Parse(btrfsDf, Guid.NewGuid());
+        Assert.AreEqual(2, result.Filesystems);
+        Assert.AreEqual(2, result.DuplicateMountsSkipped);
+        Assert.AreEqual(867059105792L + 535805952L, result.TotalBytes);
+        Assert.AreEqual(397341913088L + 6389760L, result.UsedBytes);
+        Assert.AreEqual(454586077184L + 529416192L, result.AvailableBytes);
+    }
+
+    [TestMethod]
+    public async Task MachineDiskUsageWarnsOnBrokenFuseMountWithValidRowsAndFailsWithZeroRows()
+    {
+        var partialEvents = new ConcurrentQueue<WorkflowEvent>();
+        var partialWorkflow = new MachineDiskUsageWorkflow(new EmptyInput(),
+            (_, partialExits, validator) => new ProcessWorkflow(
+                "/bin/sh",
+                ["-c", "printf 'Filesystem Type 1B-blocks Used Avail\\n/dev/nvme0n1p2 btrfs 1000 470 500\\n/dev/nvme0n1p2 btrfs 1000 470 500\\n'; printf 'df: /root/.gvfs: Transport endpoint is not connected\\n' >&2; exit 1"],
+                captureOutput: true,
+                partialExitCodes: partialExits,
+                isValidPartialStdoutLine: validator));
+        var partialId = Guid.NewGuid();
+        var raw = await new MachineWorkflowContext(partialId, null, e => { partialEvents.Enqueue(e); return Task.CompletedTask; })
+            .RunAsync(partialWorkflow, CancellationToken.None);
+        var parsed = MachineWorkflows.DiskUsage.ReadResult(raw);
+        Assert.IsTrue(parsed.Partial);
+        Assert.AreEqual(1, parsed.Filesystems);
+        Assert.AreEqual(1, parsed.DuplicateMountsSkipped);
+        Assert.AreEqual(1000L, parsed.TotalBytes);
+        Assert.AreEqual(RunState.Warning, partialEvents.Last(e => !e.IsTrace && e.WorkflowId == partialId).State);
+        var trace = string.Join('\n', partialEvents.Where(e => e.IsTrace).Select(e => e.Message));
+        StringAssert.Contains(trace, "/root/.gvfs");
+        StringAssert.Contains(trace, "Deduplicated 1 duplicate mount");
+
+        var failEvents = new ConcurrentQueue<WorkflowEvent>();
+        var failWorkflow = new MachineDiskUsageWorkflow(new EmptyInput(),
+            (_, partialExits, validator) => new ProcessWorkflow(
+                "/bin/sh",
+                ["-c", "printf 'df: /root/.gvfs: Transport endpoint is not connected\\n' >&2; exit 1"],
+                captureOutput: true,
+                partialExitCodes: partialExits,
+                isValidPartialStdoutLine: validator));
+        var failId = Guid.NewGuid();
+        await Assert.ThrowsAsync<ChildWorkflowException>(() =>
+            new MachineWorkflowContext(failId, null, e => { failEvents.Enqueue(e); return Task.CompletedTask; })
+                .RunAsync(failWorkflow, CancellationToken.None));
+        Assert.AreEqual(RunState.Failed, failEvents.Last(e => !e.IsTrace && e.WorkflowId == failId).State);
     }
 
     [TestMethod]

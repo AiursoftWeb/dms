@@ -170,7 +170,7 @@ public static class MachineWorkflows
     [WorkflowRisk(RiskLevel.Safe)]
     public static readonly MachineWorkflowDefinition<EmptyInput, ProcessResult> ListBlockDevices = new(WorkflowNames.ListBlockDevices, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(ListBlockDevices)), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Safe)]
-    public static readonly MachineWorkflowDefinition<EmptyInput, ProcessResult> DiskFree = new(WorkflowNames.DiskFree, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DiskFree)), PublicEntry: true);
+    public static readonly MachineWorkflowDefinition<FilesystemScopeInput, ProcessResult> DiskFree = new(WorkflowNames.DiskFree, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DiskFree)), ValidateInput: input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Medium)]
     [WorkflowDisplay("Upgrade DMS Agent")]
     public static readonly MachineWorkflowDefinition<AgentUpgradeInput, AgentUpgradeResult> AgentUpgrade = new(WorkflowNames.AgentUpgrade, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(AgentUpgrade)), "1", input => input.Validate(), PublicEntry: true);

@@ -15,19 +15,84 @@ public static class LayoutOperations
         await OperationOutput.CommandAsync(context, agent, "findmnt", ["--json", "--bytes", "--output", "TARGET,SOURCE,FSTYPE,OPTIONS,MAJ:MIN"], token);
         return new OperationResult("Mount sources, options and device relationships collected.");
     }
-    public static async Task<OperationResult> InodesAsync(MachineWorkflowContext context, EmptyInput input, AgentEnvironment agent, CancellationToken token)
+    public static async Task<OperationResult> InodesAsync(MachineWorkflowContext context, FilesystemScopeInput input, AgentEnvironment agent, CancellationToken token)
     {
-        await context.TraceAsync(FilesystemUsageDiagnostics.Scope);
-        try
+        input.Validate();
+        var scopeMessage = input.Path == null
+            ? FilesystemUsageDiagnostics.Scope
+            : $"Collecting filesystem inode usage scoped to path {JsonSerializer.Serialize(input.Path)}. {FilesystemUsageDiagnostics.Scope}";
+        await context.TraceAsync(scopeMessage);
+
+        string[] arguments = input.Path == null
+            ? [
+                "--inodes", "--local",
+                "--exclude-type=overlay", "--exclude-type=tmpfs", "--exclude-type=devtmpfs",
+                "--exclude-type=squashfs", "--exclude-type=efivarfs",
+                "--output=source,fstype,itotal,iused,iavail,ipcent,target"
+            ]
+            : [
+                "--inodes", "--output=source,fstype,itotal,iused,iavail,ipcent,target", "--", input.Path
+            ];
+
+        var result = await OperationOutput.CommandAsync(context, agent, "df", arguments, token, allowedExitCodes: [0, 1]);
+
+        var lines = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var validRows = 0;
+        var btrfsRows = 0;
+        var seenSources = new HashSet<string>(StringComparer.Ordinal);
+        var uniqueCount = 0;
+
+        foreach (var line in lines.Skip(1))
         {
-            await OperationOutput.CommandAsync(context, agent, "df", ["--inodes", "--local", "--exclude-type=overlay", "--exclude-type=tmpfs", "--exclude-type=devtmpfs"], token);
+            if (!FilesystemUsageDiagnostics.IsValidDfInodeRow(line)) continue;
+            validRows++;
+            if (FilesystemUsageDiagnostics.TryParseDfSourceAndType(line, out var source, out var fsType))
+            {
+                if (string.Equals(fsType, "btrfs", StringComparison.OrdinalIgnoreCase)) btrfsRows++;
+                if (!FilesystemUsageDiagnostics.ShouldDeduplicateBackingSource(source, fsType)
+                    || seenSources.Add($"{source}\0{fsType}"))
+                {
+                    uniqueCount++;
+                }
+            }
+            else
+            {
+                uniqueCount++;
+            }
         }
-        catch (IOException)
+
+        if (result.ExitCode != 0 && validRows == 0)
         {
-            await context.TraceAsync(FilesystemUsageDiagnostics.Failure, "error");
-            throw;
+            await context.TraceAsync($"{FilesystemUsageDiagnostics.Failure} No readable inode rows were returned.", "error");
+            throw new IOException($"df exited with code {result.ExitCode} and produced no readable inode rows.");
         }
-        return new OperationResult("Local filesystem inode usage collected.");
+
+        var accountingNote = FilesystemUsageDiagnostics.BuildBtrfsAndDuplicateNote(validRows, uniqueCount, btrfsRows);
+        if (!string.IsNullOrEmpty(accountingNote))
+            await context.TraceAsync(accountingNote);
+
+        var partial = result.ExitCode != 0;
+        if (partial)
+        {
+            await context.WarningAsync(
+                $"Inode query exited with code {result.ExitCode} after returning {validRows} readable filesystem row(s). {FilesystemUsageDiagnostics.Failure}");
+        }
+
+        var summary = partial
+            ? $"Local filesystem inode usage collected with partial results ({validRows} readable row(s), exit_code={result.ExitCode})."
+            : $"Local filesystem inode usage collected ({validRows} row(s), {uniqueCount} unique filesystem(s)).";
+
+        return await OperationOutput.ReportAsync(context, summary, new
+        {
+            input.Path,
+            result.ExitCode,
+            Partial = partial,
+            ReadableRows = validRows,
+            UniqueFilesystems = uniqueCount,
+            BtrfsRows = btrfsRows,
+            StderrPresent = !string.IsNullOrWhiteSpace(result.Error),
+            AccountingNote = string.IsNullOrEmpty(accountingNote) ? null : accountingNote
+        }, complete: !partial);
     }
     public static async Task<OperationResult> OpenDeletedAsync(MachineWorkflowContext context, EmptyInput input, AgentEnvironment agent, CancellationToken token)
     {

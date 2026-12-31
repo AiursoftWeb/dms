@@ -222,6 +222,7 @@ public sealed class OperationWorkflow<TInput>(MachineWorkflowDefinition<TInput, 
         var seconds = value switch
         {
             SampleInput sample => sample.Seconds + 10, SmartTestInput smart => smart.WaitSeconds + 90,
+            FilesystemDuTopInput duTop => duTop.EffectiveTimeoutSeconds + 30,
             BcacheFlushInput flush => flush.WaitSeconds + 90,
             ScriptInput script => script.TimeoutSeconds + 10, DatabaseSqlInput sql => sql.TimeoutSeconds + 30,
             DatabaseUpsertInput upsert => upsert.TimeoutSeconds + 30,

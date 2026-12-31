@@ -106,6 +106,12 @@ public class StorageWorkflowTests
             Assert.Throws<ArgumentException>(() => new DirectoryUsageInput(path).Validate());
         Assert.Throws<ArgumentException>(() => new DirectoryUsageInput("/", -1).Validate());
         Assert.Throws<ArgumentException>(() => new DirectoryUsageInput("/", 4).Validate());
+        Assert.Throws<ArgumentException>(() => new DirectoryUsageInput("/", TimeoutSeconds: 4).Validate());
+        Assert.Throws<ArgumentException>(() => new DirectoryUsageInput("/", TimeoutSeconds: 301).Validate());
+        Assert.AreEqual("{}", MachineWorkflows.DiskFree.Serialize(new FilesystemScopeInput()));
+        Assert.AreEqual("{}", OperationsWorkflows.LayoutInodes.Serialize(new FilesystemScopeInput()));
+        Assert.Throws<ArgumentException>(() => new FilesystemScopeInput("relative/path").Validate());
+        Assert.Throws<ArgumentException>(() => new FilesystemScopeInput("/tmp/../etc").Validate());
         foreach (var path in new[] { "/tmp/a b", "/tmp/$HOME", "/tmp/%d", "/tmp/a'b" })
             Assert.Throws<ArgumentException>(() => new BoxGitInput(path, "/etc/known_hosts").Validate());
     }
@@ -121,5 +127,91 @@ public class StorageWorkflowTests
         StringAssert.Contains(trace, "Filesystem");
         Assert.IsFalse(trace.Split('\n').Any(line => line.StartsWith("overlay ", StringComparison.Ordinal)));
         Assert.AreEqual("", MachineWorkflows.DiskFree.ReadResult(result).Output);
+    }
+
+    [TestMethod]
+    public async Task DiskFreeWarnsOnPartialOutputWithBrokenMountAndFailsWhenNoRowsEmitted()
+    {
+        var warnEvents = new ConcurrentQueue<WorkflowEvent>();
+        var warnId = Guid.NewGuid();
+        var warnWorkflow = new DiskFreeWorkflow(new FilesystemScopeInput(),
+            (_, _, partialExits, validator, onLine) => new ProcessWorkflow(
+                "/bin/sh",
+                ["-c", "printf 'Filesystem Type 1B-blocks Used Avail Use%% Mounted on\\n/dev/nvme0n1p2 btrfs 867059105792 397341913088 454586077184 47%% /\\n/dev/nvme0n1p2 btrfs 867059105792 397341913088 454586077184 47%% /home\\n'; printf 'df: /root/.gvfs: Transport endpoint is not connected\\n' >&2; exit 1"],
+                partialExitCodes: partialExits,
+                isValidPartialStdoutLine: validator,
+                onStdoutLine: onLine));
+        var raw = await new MachineWorkflowContext(warnId, null, e => { warnEvents.Enqueue(e); return Task.CompletedTask; })
+            .RunAsync(warnWorkflow, CancellationToken.None);
+        Assert.AreEqual(1, MachineWorkflows.DiskFree.ReadResult(raw).ExitCode);
+        Assert.AreEqual(RunState.Warning, warnEvents.Last(e => !e.IsTrace && e.WorkflowId == warnId).State);
+        var warnTrace = string.Join('\n', warnEvents.Where(e => e.IsTrace).Select(e => e.Message));
+        StringAssert.Contains(warnTrace, "/root/.gvfs");
+        StringAssert.Contains(warnTrace, "Btrfs");
+        StringAssert.Contains(warnTrace, "duplicate mount row");
+
+        var failEvents = new ConcurrentQueue<WorkflowEvent>();
+        var failId = Guid.NewGuid();
+        IReadOnlyList<string>? capturedArgs = null;
+        var failWorkflow = new DiskFreeWorkflow(new FilesystemScopeInput("/missing"),
+            (_, args, partialExits, validator, onLine) =>
+            {
+                capturedArgs = args;
+                return new ProcessWorkflow(
+                    "/bin/sh",
+                    ["-c", "printf 'df: /missing: No such file or directory\\n' >&2; exit 1"],
+                    partialExitCodes: partialExits,
+                    isValidPartialStdoutLine: validator,
+                    onStdoutLine: onLine);
+            });
+        await Assert.ThrowsAsync<ChildWorkflowException>(() =>
+            new MachineWorkflowContext(failId, null, e => { failEvents.Enqueue(e); return Task.CompletedTask; })
+                .RunAsync(failWorkflow, CancellationToken.None));
+        Assert.AreEqual(RunState.Failed, failEvents.Last(e => !e.IsTrace && e.WorkflowId == failId).State);
+        Assert.IsNotNull(capturedArgs);
+        CollectionAssert.Contains(capturedArgs.ToArray(), "/missing");
+        CollectionAssert.DoesNotContain(capturedArgs.ToArray(), "--local");
+    }
+
+    [TestMethod]
+    [DataRow(1, "du: cannot access '/var/lib/clickhouse/tmp_merge': No such file or directory")]
+    [DataRow(124, "timeout: sending signal TERM")]
+    public async Task DirectoryUsageWarnsOnNonZeroWithPartialRowsAndFailsWithoutRows(int exitCode, string stderrLine)
+    {
+        var warnEvents = new ConcurrentQueue<WorkflowEvent>();
+        var warnId = Guid.NewGuid();
+        var warnWorkflow = new DirectoryUsageWorkflow(new DirectoryUsageInput("/var/lib/clickhouse", Depth: 1, TimeoutSeconds: 90),
+            (_, args, partialExits, validator, onLine) =>
+            {
+                CollectionAssert.Contains(args.ToArray(), "90s");
+                return new ProcessWorkflow(
+                    "/bin/sh",
+                    ["-c", $"printf '6313601024\\t/var/lib/clickhouse\\n'; printf '%s\\n' \"$1\" >&2; exit {exitCode}", "sh", stderrLine],
+                    partialExitCodes: partialExits,
+                    isValidPartialStdoutLine: validator,
+                    onStdoutLine: onLine);
+            });
+        var raw = await new MachineWorkflowContext(warnId, null, e => { warnEvents.Enqueue(e); return Task.CompletedTask; })
+            .RunAsync(warnWorkflow, CancellationToken.None);
+        Assert.AreEqual(exitCode, MachineWorkflows.DirectoryUsage.ReadResult(raw).ExitCode);
+        Assert.AreEqual(RunState.Warning, warnEvents.Last(e => !e.IsTrace && e.WorkflowId == warnId).State);
+        var warnTrace = string.Join('\n', warnEvents.Where(e => e.IsTrace).Select(e => e.Message));
+        StringAssert.Contains(warnTrace, "6313601024");
+        StringAssert.Contains(warnTrace, stderrLine);
+        StringAssert.Contains(warnTrace, "partial results");
+
+        var failEvents = new ConcurrentQueue<WorkflowEvent>();
+        var failId = Guid.NewGuid();
+        var failWorkflow = new DirectoryUsageWorkflow(new DirectoryUsageInput("/var/lib/clickhouse"),
+            (_, _, partialExits, validator, onLine) => new ProcessWorkflow(
+                "/bin/sh",
+                ["-c", $"printf '%s\\n' \"$1\" >&2; exit {exitCode}", "sh", stderrLine],
+                partialExitCodes: partialExits,
+                isValidPartialStdoutLine: validator,
+                onStdoutLine: onLine));
+        await Assert.ThrowsAsync<ChildWorkflowException>(() =>
+            new MachineWorkflowContext(failId, null, e => { failEvents.Enqueue(e); return Task.CompletedTask; })
+                .RunAsync(failWorkflow, CancellationToken.None));
+        Assert.AreEqual(RunState.Failed, failEvents.Last(e => !e.IsTrace && e.WorkflowId == failId).State);
     }
 }

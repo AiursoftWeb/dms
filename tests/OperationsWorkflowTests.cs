@@ -23,21 +23,53 @@ public class OperationsWorkflowTests
     private static string Trace(IEnumerable<WorkflowEvent> events) => string.Join("", events.Where(e => e.IsTrace).Select(e => e.Message));
 
     [TestMethod]
-    public async Task FailedInodeQueryRetainsReadableRowsAndExplainsMountFailures()
+    public async Task PartialInodeQueryWarnsRetainsReadableRowsAndExplainsMountFailures()
     {
-        const string output = "Filesystem Inodes IUsed IFree IUse% Mounted on\n/dev/root 100 47 53 47% /\n";
+        const string output = "Filesystem Type Inodes IUsed IFree IUse% Mounted on\n/dev/nvme0n1p2 btrfs 0 0 0 - /\n/dev/nvme0n1p2 btrfs 0 0 0 - /home\n";
         const string error = "df: /root/.gvfs: Transport endpoint is not connected\n";
         var host = new OperationHost(native: (_, _) => Task.FromResult(new NativeResult(1, output, error)));
         var events = new ConcurrentQueue<WorkflowEvent>(); var agent = EnvironmentFor(host);
         var context = new MachineWorkflowContext(Guid.NewGuid(), null, e => { events.Enqueue(e); return Task.CompletedTask; }, agent);
         var registry = new MachineWorkflowRegistry();
-        await Assert.ThrowsAsync<IOException>(() => context.RunAsync(registry.Create(OperationsWorkflows.LayoutInodes.Name, "{}", agent), CancellationToken.None));
+        var raw = await context.RunAsync(registry.Create(OperationsWorkflows.LayoutInodes.Name, "{}", agent), CancellationToken.None);
+        var result = OperationsWorkflows.LayoutInodes.ReadResult(raw);
+        Assert.IsFalse(result.Complete);
+        Assert.AreEqual(RunState.Warning, events.Last(e => !e.IsTrace).State);
         var trace = Trace(events);
         StringAssert.Contains(trace, output); StringAssert.Contains(trace, error);
         StringAssert.Contains(trace, "exit_code=1; elapsed_ms=");
         StringAssert.Contains(trace, "df reports overall failure when any inspected mount cannot be read");
         StringAssert.Contains(trace, "partial evidence");
-        Assert.AreEqual(RunState.Failed, events.Last(e => !e.IsTrace).State);
+        StringAssert.Contains(trace, "Btrfs");
+        var facts = result.Facts!.Value;
+        Assert.IsTrue(facts.GetProperty("Partial").GetBoolean());
+        Assert.AreEqual(2, facts.GetProperty("ReadableRows").GetInt32());
+        Assert.AreEqual(1, facts.GetProperty("UniqueFilesystems").GetInt32());
+        Assert.AreEqual(2, facts.GetProperty("BtrfsRows").GetInt32());
+    }
+
+    [TestMethod]
+    public async Task InodeQueryWithNoReadableRowsFailsAndScopedPathPassesTarget()
+    {
+        const string error = "df: /missing: No such file or directory\n";
+        List<NativeCommand> commands = [];
+        var failHost = new OperationHost(native: (cmd, _) =>
+        {
+            commands.Add(cmd);
+            return Task.FromResult(new NativeResult(1, "", error));
+        });
+        var failEvents = new ConcurrentQueue<WorkflowEvent>();
+        var failAgent = EnvironmentFor(failHost);
+        var failContext = new MachineWorkflowContext(Guid.NewGuid(), null, e => { failEvents.Enqueue(e); return Task.CompletedTask; }, failAgent);
+        var registry = new MachineWorkflowRegistry();
+        await Assert.ThrowsAsync<IOException>(() => failContext.RunAsync(
+            registry.Create(OperationsWorkflows.LayoutInodes.Name, OperationsWorkflows.LayoutInodes.Serialize(new FilesystemScopeInput("/missing")), failAgent),
+            CancellationToken.None));
+        Assert.AreEqual(RunState.Failed, failEvents.Last(e => !e.IsTrace).State);
+        StringAssert.Contains(Trace(failEvents), error);
+        Assert.HasCount(1, commands);
+        CollectionAssert.Contains(commands[0].Arguments.ToArray(), "/missing");
+        CollectionAssert.DoesNotContain(commands[0].Arguments.ToArray(), "--local");
     }
 
     [TestMethod]
@@ -45,7 +77,7 @@ public class OperationsWorkflowTests
     {
         var events = new ConcurrentQueue<WorkflowEvent>(); var agent = EnvironmentFor();
         var context = new MachineWorkflowContext(Guid.NewGuid(), null, e => { events.Enqueue(e); return Task.CompletedTask; }, agent);
-        var workflow = new OperationWorkflow<EmptyInput>(OperationsWorkflows.LayoutInodes, new EmptyInput(), async (c, _, environment, token) =>
+        var workflow = new OperationWorkflow<FilesystemScopeInput>(OperationsWorkflows.LayoutInodes, new FilesystemScopeInput(), async (c, _, environment, token) =>
         {
             await OperationOutput.CommandAsync(c, environment, "sleep", ["5"], token, seconds: 1);
             return new OperationResult("Unexpected completion.");
@@ -64,7 +96,7 @@ public class OperationsWorkflowTests
         var host = new OperationHost(native: (_, _) => Task.FromResult(new NativeResult(0, secret, secret)));
         var events = new ConcurrentQueue<WorkflowEvent>(); var agent = EnvironmentFor(host);
         var context = new MachineWorkflowContext(Guid.NewGuid(), null, e => { events.Enqueue(e); return Task.CompletedTask; }, agent);
-        var workflow = new OperationWorkflow<EmptyInput>(OperationsWorkflows.LayoutInodes, new EmptyInput(), async (c, _, environment, token) =>
+        var workflow = new OperationWorkflow<FilesystemScopeInput>(OperationsWorkflows.LayoutInodes, new FilesystemScopeInput(), async (c, _, environment, token) =>
         {
             await OperationOutput.CommandAsync(c, environment, "fixture", [secret], token, stdin: secret,
                 variables: new Dictionary<string, string> { ["PASSWORD"] = secret }, traceOutput: false);

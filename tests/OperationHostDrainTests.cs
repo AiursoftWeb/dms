@@ -172,7 +172,7 @@ public class OperationHostDrainTests
             TotalErrorCharacters: 2_000_000)));
         var agent = new AgentEnvironment(Guid.NewGuid(), "test", 0, 0, Operations: host);
         var context = new MachineWorkflowContext(Guid.NewGuid(), null, e => { events.Enqueue(e); return Task.CompletedTask; }, agent);
-        var workflow = new OperationWorkflow<EmptyInput>(OperationsWorkflows.LayoutInodes, new EmptyInput(),
+        var workflow = new OperationWorkflow<FilesystemScopeInput>(OperationsWorkflows.LayoutInodes, new FilesystemScopeInput(),
             async (c, _, env, token) =>
             {
                 await OperationOutput.CommandAsync(c, env, "fixture", [], token, change: true);
@@ -194,7 +194,7 @@ public class OperationHostDrainTests
         var events = new ConcurrentQueue<WorkflowEvent>();
         var agent = new AgentEnvironment(Guid.NewGuid(), "test", 0, 0, Operations: OperationHost.Default);
         var context = new MachineWorkflowContext(Guid.NewGuid(), null, e => { events.Enqueue(e); return Task.CompletedTask; }, agent);
-        var workflow = new OperationWorkflow<EmptyInput>(OperationsWorkflows.LayoutInodes, new EmptyInput(),
+        var workflow = new OperationWorkflow<FilesystemScopeInput>(OperationsWorkflows.LayoutInodes, new FilesystemScopeInput(),
             async (c, _, env, token) =>
             {
                 await OperationOutput.CommandAsync(c, env, "sleep", ["5"], token, change: true, seconds: 1);

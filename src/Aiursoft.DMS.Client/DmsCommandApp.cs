@@ -195,9 +195,7 @@ public static partial class DmsCommandApp
                 StandardCommand("lsblk",
                     "List disks, partitions, and their filesystems.",
                     MachineWorkflows.ListBlockDevices, _ => new EmptyInput()),
-                StandardCommand("df",
-                    "Show used and available space on mounted filesystems.",
-                    MachineWorkflows.DiskFree, _ => new EmptyInput()),
+                NewLayoutDfCommand(),
                 NewLayoutFdiskQueryCommand(),
                 NewLayoutMountsCommand(),
                 NewLayoutInodesCommand(),
@@ -462,6 +460,20 @@ public static partial class DmsCommandApp
             rolloutTimeout);
     }
 
+    private static ActionCommand NewLayoutDfCommand()
+    {
+        var path = new Option<string?>("--path")
+        {
+            DefaultValueFactory = _ => null,
+            Description = "Optional absolute path to scope df to one filesystem mount (avoids unrelated unreachable mounts)."
+        };
+        return StandardCommand("df",
+            "Show used and available space on mounted filesystems.",
+            MachineWorkflows.DiskFree,
+            context => new FilesystemScopeInput(context.GetValue(path)),
+            path);
+    }
+
     private static ActionCommand DirectoryUsageCommand()
     {
         var path = new Option<string>("--path")
@@ -469,14 +481,20 @@ public static partial class DmsCommandApp
         var depth = new Option<int>("--depth")
         {
             DefaultValueFactory = _ => 1,
-            Description = "Directory depth, 0 to 3 (default 1). Scan is limited to one filesystem and 60 seconds."
+            Description = "Directory depth, 0 to 3 (default 1). Scan is limited to one filesystem and low CPU/IO priority."
+        };
+        var timeoutSeconds = new Option<int?>("--timeout-seconds")
+        {
+            DefaultValueFactory = _ => null,
+            Description = "Optional scan timeout in seconds, 5 to 300 (default 60)."
         };
         return StandardCommand("du",
             "Measure disk usage under a directory.",
             MachineWorkflows.DirectoryUsage,
-            context => new DirectoryUsageInput(context.GetValue(path)!, context.GetValue(depth)),
+            context => new DirectoryUsageInput(context.GetValue(path)!, context.GetValue(depth), context.GetValue(timeoutSeconds)),
             path,
-            depth);
+            depth,
+            timeoutSeconds);
     }
 
     private static ActionCommand RemovePathCommand()

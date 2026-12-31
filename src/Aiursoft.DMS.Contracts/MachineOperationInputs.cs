@@ -1,4 +1,17 @@
+using System.Text.Json.Serialization;
+
 namespace Aiursoft.DMS.Contracts;
+
+public sealed record FilesystemScopeInput(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Path = null) : IOperationInput
+{
+    public void Validate()
+    {
+        if (Path != null)
+            OperationValidation.Path(Path);
+    }
+}
 
 public sealed record RemovePathInput(string Path, bool Recursive = false)
 {
@@ -10,12 +23,20 @@ public sealed record RemovePathInput(string Path, bool Recursive = false)
     }
 }
 
-public sealed record DirectoryUsageInput(string Path, int Depth = 1)
+public sealed record DirectoryUsageInput(
+    string Path,
+    int Depth = 1,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? TimeoutSeconds = null)
 {
+    [JsonIgnore]
+    public int EffectiveTimeoutSeconds => TimeoutSeconds ?? 60;
+
     public void Validate()
     {
         ValidatePath(Path);
         if (Depth is < 0 or > 3) throw new ArgumentException("Directory depth must be between 0 and 3.");
+        if (TimeoutSeconds is < 5 or > 300) throw new ArgumentException("TimeoutSeconds must be between 5 and 300.");
     }
 
     internal static void ValidatePath(string path)
