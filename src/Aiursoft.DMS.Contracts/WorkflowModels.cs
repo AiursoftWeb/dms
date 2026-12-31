@@ -16,6 +16,8 @@ public static class WorkflowNames
     public const string PullerForceUpdate = "machine.box.puller.force-update";
     public const string BoxAuditSecretExpiry = "machine.box.audit-secret-expiry";
     public const string ScheduledBoxSecretExpiryAudit = "machine.box.scheduled-secret-expiry-audit";
+    public const string AuthentikAuditSecurityDrift = "machine.authentik.audit-security-drift";
+    public const string ScheduledAuthentikSecurityDriftAudit = "machine.authentik.scheduled-security-drift-audit";
     public const string AgentStatus = "machine.agent.status";
     public const string ApplySecurityBaseline = "machine.security.apply-baseline";
     public const string ServiceStatus = "machine.systemctl.status";

@@ -152,6 +152,11 @@ public static class MachineWorkflows
     [WorkflowDisplay("Audit Box secret expiration")]
     public static readonly MachineWorkflowDefinition<EmptyInput, BoxSecretAuditResult> BoxAuditSecretExpiry =
         new(WorkflowNames.BoxAuditSecretExpiry, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxAuditSecretExpiry)), "1", PublicEntry: true);
+    [WorkflowRisk(RiskLevel.Low)]
+    [WorkflowDisplay("Audit Authentik security drift")]
+    [ExcludeFromDefaultHistory]
+    public static readonly MachineWorkflowDefinition<EmptyInput, AuthentikSecurityDriftSnapshot> AuthentikAuditSecurityDrift =
+        new(WorkflowNames.AuthentikAuditSecurityDrift, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(AuthentikAuditSecurityDrift)), "1", PublicEntry: true);
     [WorkflowRisk(RiskLevel.VeryHigh)]
     [WorkflowApprovalPolicy(RequireIndependentApproval = true)]
     public static readonly MachineWorkflowDefinition<BoxSecretInput, BoxSecretResult> BoxGetSecretRaw =

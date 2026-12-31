@@ -60,6 +60,7 @@ public sealed partial class MachineWorkflowRegistry
             MachineWorkflows.BoxSetSecretMetadata, input, agent.BoxSecrets, (file, _, token) => file.SetMetadataAsync(input, token),
             auditAfterWrite: true));
         Register(MachineWorkflows.BoxAuditSecretExpiry, (_, _) => new BoxAuditSecretExpiryWorkflow());
+        Register(MachineWorkflows.AuthentikAuditSecurityDrift, (_, agent) => new AuthentikAuditSecurityDriftWorkflow(agent));
         Register(MachineWorkflows.BoxGetSecretRaw, (input, agent) => new BoxSecretWorkflow<BoxSecretInput, BoxSecretResult>(
             MachineWorkflows.BoxGetSecretRaw, input, agent.BoxSecrets, (file, id, token) => file.PublishAsync(input.Name, id, token)));
         Register(MachineWorkflows.BoxDeploy, (input, _) => new BoxDeployWorkflow(input));

@@ -40,6 +40,12 @@ public class ScheduledWorkflowTests
         Assert.IsTrue(secretAudit.ReconcileAfterInterruption);
         Assert.AreEqual(RiskLevel.Low, secretAudit.Definition.Risk);
         Assert.IsFalse(secretAudit.Definition.PublicEntry);
+        var akDriftAudit = registry.Schedules.Single(s => s.Id == WorkflowNames.ScheduledAuthentikSecurityDriftAudit);
+        Assert.IsTrue(akDriftAudit.Matches(Slot) && akDriftAudit.Matches(Slot.AddMinutes(15)));
+        Assert.IsFalse(akDriftAudit.Matches(Slot.AddMinutes(1)) || akDriftAudit.ReconcileAfterInterruption);
+        Assert.IsTrue(akDriftAudit.RunOnStartup);
+        Assert.AreEqual(RiskLevel.Low, akDriftAudit.Definition.Risk);
+        Assert.IsFalse(akDriftAudit.Definition.PublicEntry);
         Assert.Throws<InvalidOperationException>(() => registry.RegisterAttributed(typeof(MissingRiskWorkflow)));
         Assert.Throws<Cronos.CronFormatException>(() => registry.RegisterAttributed(typeof(InvalidCronWorkflow)));
         Assert.Throws<InvalidOperationException>(() => registry.RegisterAttributed(typeof(InputWorkflow)));
@@ -113,8 +119,9 @@ public class ScheduledWorkflowTests
             var failed = journal.Snapshot().Single(t => t.Definition == "test.failing");
             Assert.AreEqual(RunState.Failed, failed.State);
             Assert.AreEqual(RunState.Succeeded, journal.Snapshot().Single(t => t.Definition == "machine.agent.scheduled-status").State);
-            agent.TickSchedules(Slot); Assert.HasCount(4, journal.Snapshot());
-            agent.TickSchedules(Slot.AddMinutes(1)); Assert.HasCount(4, journal.Snapshot());
+            Assert.AreEqual(RunState.Succeeded, journal.Snapshot().Single(t => t.Definition == WorkflowNames.ScheduledAuthentikSecurityDriftAudit).State);
+            agent.TickSchedules(Slot); Assert.HasCount(5, journal.Snapshot());
+            agent.TickSchedules(Slot.AddMinutes(1)); Assert.HasCount(5, journal.Snapshot());
         }
         finally { Directory.Delete(path, true); }
     }
