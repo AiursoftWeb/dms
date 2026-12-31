@@ -75,6 +75,9 @@
   <data name="Previous" xml:space="preserve">
     <value>Prethodno</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>Izlaz povlaštenog tijeka rada ograničen je na podnositelja zahtjeva i ovlaštene odobravatelje.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Sirovi rezultat izvođenja</value>
   </data>

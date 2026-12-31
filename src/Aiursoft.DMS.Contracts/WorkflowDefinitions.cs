@@ -108,6 +108,7 @@ public static class MachineWorkflows
     public static readonly MachineWorkflowDefinition<DockerLogsInput, ProcessResult> DockerLogs = new("machine.docker.logs", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DockerLogs)), "1", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.High)]
     [WorkflowDisplay("Run a command in Docker")]
+    [ConfidentialOutput(OutputAccessScope.RequesterAndApprovers, SanitizeProcessResult = true)]
     public static readonly MachineWorkflowDefinition<DockerExecInput, ProcessResult> DockerExec = new("machine.docker.exec", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DockerExec)), "1", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Medium)]
     public static readonly MachineWorkflowDefinition<DockerContainerInput, ProcessResult> DockerKill = new("machine.docker.kill", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(DockerKill)), "1", input => input.Validate(), PublicEntry: true);

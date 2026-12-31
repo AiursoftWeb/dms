@@ -99,6 +99,7 @@ public static class OperationsWorkflows
 
     [WorkflowRisk(RiskLevel.VeryHigh)]
     [WorkflowApprovalPolicy(RequireIndependentApproval = true)]
+    [ConfidentialOutput(OutputAccessScope.RequesterAndApprovers)]
     public static readonly MachineWorkflowDefinition<TextFileInput, OperationResult> FilesystemCatAsRoot =
         new("machine.filesystem.cat-as-root", WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemCatAsRoot)), "1", ValidateInput: input => input.Validate(), PublicEntry: true);
 
@@ -112,6 +113,7 @@ public static class OperationsWorkflows
 
     [WorkflowRisk(RiskLevel.VeryHigh)]
     [WorkflowApprovalPolicy(RequireIndependentApproval = true)]
+    [ConfidentialOutput(OutputAccessScope.RequesterAndApprovers)]
     public static readonly MachineWorkflowDefinition<TextFileInput, OperationResult> FilesystemTailAsRoot =
         new("machine.filesystem.tail-as-root",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(FilesystemTailAsRoot)),
@@ -616,6 +618,7 @@ public static class OperationsWorkflows
     [WorkflowRisk(RiskLevel.High)]
     [LockboxArtifactPreview]
     [WorkflowDisplay("Run an uploaded script")]
+    [ConfidentialOutput(OutputAccessScope.RequesterAndApprovers)]
     public static readonly MachineWorkflowDefinition<ScriptInput, OperationResult> SystemExecuteScript =
         new("machine.system.execute-script",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(SystemExecuteScript)),
@@ -649,6 +652,7 @@ public static class OperationsWorkflows
             PublicEntry: true);
 
     [WorkflowRisk(RiskLevel.Low)]
+    [ConfidentialOutput(OutputAccessScope.RequesterAndApprovers)]
     public static readonly MachineWorkflowDefinition<DatabaseQueryInput, OperationResult> DatabaseQueryTable =
         new("machine.database.query-table",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DatabaseQueryTable)),
@@ -657,6 +661,7 @@ public static class OperationsWorkflows
 
     [WorkflowRisk(RiskLevel.Low)]
     [LockboxArtifactPreview]
+    [ConfidentialOutput(OutputAccessScope.RequesterAndApprovers)]
     public static readonly MachineWorkflowDefinition<DatabaseSqlInput, OperationResult> DatabaseQuerySql =
         new("machine.database.query-sql",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DatabaseQuerySql)),
@@ -665,6 +670,7 @@ public static class OperationsWorkflows
 
     [WorkflowRisk(RiskLevel.High)]
     [LockboxArtifactPreview]
+    [ConfidentialOutput(OutputAccessScope.RequesterAndApprovers)]
     public static readonly MachineWorkflowDefinition<DatabaseSqlInput, OperationResult> DatabaseExecuteSql =
         new("machine.database.execute-sql",
             WorkflowMetadata.Risk(typeof(OperationsWorkflows), nameof(DatabaseExecuteSql)),

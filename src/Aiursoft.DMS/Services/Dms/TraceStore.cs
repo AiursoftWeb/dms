@@ -25,7 +25,14 @@ public sealed class TraceEntry
     public string Message { get; set; } = string.Empty;
 }
 
-public sealed partial class TraceDatabase : ClickhouseDbContext
+public interface ITraceReader
+{
+    bool Enabled { get; }
+    Task EnsureTraceInitializedAsync(CancellationToken token = default);
+    Task<IReadOnlyList<TraceEntry>> ReadAsync(string[] workflowIds, int skip, int limit = TraceDatabase.PageSize);
+}
+
+public sealed partial class TraceDatabase : ClickhouseDbContext, ITraceReader
 {
     private static readonly SemaphoreSlim TraceSchemaGate = new(1, 1);
     private static readonly ConcurrentDictionary<string, byte> InitializedTraceSchemas = new(StringComparer.Ordinal);

@@ -18,7 +18,7 @@ namespace Aiursoft.DMS.Controllers;
 [Authorize(AuthenticationSchemes = LocalApiAuthenticationDefaults.HumanApiSchemes, Policy = "DmsHuman")]
 [Route("api/v1/dms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class DmsApiController(WorkflowService workflows, AccessService access, TraceDatabase traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment, SshAuthenticationService sshAuthentication, IOptionsMonitor<PersonalApiKeyOptions> personalKeyOptions) : ControllerBase
+public class DmsApiController(WorkflowService workflows, AccessService access, ITraceReader traces, TraceStore spool, WorkflowInvestigation investigation, ILogger<DmsApiController> logger, DmsManagementService management, EnrollmentService enrollment, SshAuthenticationService sshAuthentication, IOptionsMonitor<PersonalApiKeyOptions> personalKeyOptions) : ControllerBase
 {
     private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 

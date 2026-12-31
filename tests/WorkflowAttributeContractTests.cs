@@ -123,9 +123,24 @@ public sealed class WorkflowAttributeContractTests
                 ClickHouseWorkflows.DescribeTable.Name,
                 ClickHouseWorkflows.Query.Name
             },
-            Names(all.Where(d => d.Policy.OutputAccessScope != OutputAccessScope.PublicToViewers)).ToArray());
+            Names(all.Where(d => d.Policy.OutputAccessScope == OutputAccessScope.RequesterOnly)).ToArray());
 
-        Assert.IsFalse(all.Any(d => d.Policy.SanitizeProcessResult), "Stage 1 must not enable Stage 2 ProcessResult sanitization yet.");
+        CollectionAssert.AreEquivalent(
+            new[]
+            {
+                OperationsWorkflows.FilesystemCatAsRoot.Name,
+                OperationsWorkflows.FilesystemTailAsRoot.Name,
+                OperationsWorkflows.DatabaseQueryTable.Name,
+                OperationsWorkflows.DatabaseQuerySql.Name,
+                OperationsWorkflows.DatabaseExecuteSql.Name,
+                OperationsWorkflows.SystemExecuteScript.Name,
+                MachineWorkflows.DockerExec.Name
+            },
+            Names(all.Where(d => d.Policy.OutputAccessScope == OutputAccessScope.RequesterAndApprovers)).ToArray());
+
+        CollectionAssert.AreEquivalent(
+            new[] { MachineWorkflows.DockerExec.Name },
+            Names(all.Where(d => d.Policy.SanitizeProcessResult)).ToArray());
 
         // 5. DedicatedResultChannel (replaces ClickHouseWorkflows.IsClickHouse + BoxSecretMetadata checks)
         CollectionAssert.AreEquivalent(

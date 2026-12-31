@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>前へ</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>特権ワークフローの出力は、申請者および権限のある承認者のみ閲覧できます。</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>生の実行結果</value>
   </data>

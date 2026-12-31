@@ -258,7 +258,11 @@
     <section id="trace" class="card dms-detail-card" aria-labelledby="trace-heading">
         <div class="card-body">
             <h2 id="trace-heading"><i data-lucide="activity" aria-hidden="true"></i> @Localizer["Execution log"]</h2>
-            @if (Model.TraceUnavailable)
+            @if (Model.TraceRestricted)
+            {
+                <div class="alert alert-secondary mb-0" role="status"><div class="alert-message">@Localizer["Privileged workflow output is restricted to the requester and authorized approvers."]</div></div>
+            }
+            else if (Model.TraceUnavailable)
             {
                 <div class="alert alert-warning mb-0" role="status"><div class="alert-message">@Localizer["The execution log is unavailable. Pending events remain stored."]</div></div>
             }
@@ -278,7 +282,7 @@
                     }
                 </ol>
             }
-            @if (!Model.TraceUnavailable && (Model.TracePage > 0 || Model.HasNextTracePage))
+            @if (!Model.TraceRestricted && !Model.TraceUnavailable && (Model.TracePage > 0 || Model.HasNextTracePage))
             {
                 <nav class="d-flex gap-2 mt-3" aria-label="@Localizer["Execution log pages"]">
                     @if (Model.TracePage > 0)

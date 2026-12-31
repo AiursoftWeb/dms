@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>Edellinen</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>Etuoikeutetun työnkulun tuloste on rajoitettu pyytäjälle ja valtuutetuille hyväksyjille.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Raja suoritustulos</value>
   </data>

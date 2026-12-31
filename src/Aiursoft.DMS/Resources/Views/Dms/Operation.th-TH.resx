@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>ก่อนหน้า</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>ผลลัพธ์ของเวิร์กโฟลว์ที่มีสิทธิ์พิเศษถูกจำกัดไว้เฉพาะผู้ร้องขอและผู้อนุมัติที่ได้รับอนุญาตเท่านั้น</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>ผลลัพธ์การดำเนินการแบบดิบ</value>
   </data>

@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>上一頁</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>特權工作流的輸出僅限發起人和有權的審批人查看。</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>原始執行結果</value>
   </data>

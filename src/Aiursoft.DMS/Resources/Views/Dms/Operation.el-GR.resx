@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>Προηγούμενο</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>Η έξοδος προνομιούχων ροών εργασίας περιορίζεται στον αιτούντα και στους εξουσιοδοτημένους εγκριτές.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Απώτερο αποτέλεσμα εκτέλεσης</value>
   </data>

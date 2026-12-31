@@ -15,6 +15,7 @@ public sealed class OperationViewModel : UiStackLayoutViewModel
     public required IReadOnlyDictionary<Guid, string> MachineNames { get; init; }
     public IReadOnlyList<TraceEntry> Trace { get; set; } = [];
     public bool TraceUnavailable { get; set; }
+    public bool TraceRestricted { get; set; }
     public int TracePage { get; init; }
     public bool HasNextTracePage { get; set; }
     public string? ResultSummary => ReadSummary(Run.Result);

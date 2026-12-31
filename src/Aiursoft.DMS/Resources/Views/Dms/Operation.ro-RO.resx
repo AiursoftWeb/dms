@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>Anterior</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>Ieșirea fluxului de lucru privilegiat este restricționată la solicitant și aprobatorii autorizați.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Rezultatul brut de execuție</value>
   </data>
