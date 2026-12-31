@@ -26,7 +26,7 @@ When ClickHouse is unavailable or not configured, pending events remain in the b
 
 No automatic expiry deletes undelivered rows. Disk capacity is finite; a prolonged outage can exhaust business storage and requires restoring archive delivery or storage. Restore the database and its pending outbox together; do not recreate pending events with new IDs. There is no historical backfill of operations performed before this feature was installed, and no extra retention or quota policy in this phase.
 
-Only IDs, names/versions, locations, risks, decisions, states and timestamps enter the structured table. Credentials, hashes, input/parameters, results, trace bodies and free-text reasons are excluded. Follow the Lockbox/workflow IDs through existing authorized tools for that context. The relational database retains business metadata and a temporary delivery queue; large trace bodies remain outside it.
+Only IDs, names/versions, locations, risks, decisions, states and timestamps enter the structured table. Credentials, hashes, input/parameters, results, trace bodies and free-text reasons are excluded. Follow the Lockbox/workflow IDs through existing authorized tools for that context. The relational database retains business metadata and a temporary delivery queue; large trace bodies remain outside it. For workflows marked with `[ConfidentialOutput(OutputAccessScope.RequesterAndApprovers)]`, following a workflow ID to its trace body additionally requires being the requester or holding the approval permission for the tree's highest confidential risk level; unauthorized trace attempts are denied with `403` and logged as `operation.trace.denied`.
 
 ## Operator investigation example
 

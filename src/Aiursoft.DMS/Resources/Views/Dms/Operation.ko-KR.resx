@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>이전</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>권한이 상승된 워크플로의 출력은 요청자와 승인 권한이 있는 검토자에게만 허용됩니다.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>원시 실행 결과</value>
   </data>

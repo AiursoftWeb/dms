@@ -100,6 +100,7 @@ public class Startup : IWebStartup
         services.AddSingleton<Services.Dms.WorkflowCatalog>();
         services.AddScoped<Services.Dms.AgentEvents>();
         services.AddScoped<Services.Dms.TraceDatabase>();
+        services.AddScoped<Services.Dms.ITraceReader>(sp => sp.GetRequiredService<Services.Dms.TraceDatabase>());
         services.AddScoped<Services.Dms.WorkflowAuditArchive>();
         services.AddScoped<Services.Dms.WorkflowInvestigation>();
         services.AddScoped<Services.Dms.FilesystemListResults>();

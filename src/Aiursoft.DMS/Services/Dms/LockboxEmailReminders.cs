@@ -70,7 +70,7 @@ public sealed class LockboxEmailReminders(TemplateDbContext db, WorkflowService 
                     try
                     {
                         var principal = await access.RequireViewAsync(recipient);
-                        if (!WorkflowService.HasReviewPermission(box, recipient, principal)) continue;
+                        if (!workflows.HasReviewPermission(box, recipient, principal)) continue;
                     }
                     catch (DmsException error) when (error.StatusCode == 403) { continue; }
 

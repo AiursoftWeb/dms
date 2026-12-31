@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>Trước</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>Đầu ra của quy trình làm việc đặc quyền chỉ giới hạn cho người yêu cầu và người phê duyệt được ủy quyền.</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Kết quả thực thi thô</value>
   </data>

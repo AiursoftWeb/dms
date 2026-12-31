@@ -84,6 +84,9 @@
   <data name="Previous" xml:space="preserve">
     <value>पिछला</value>
   </data>
+  <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
+    <value>विशेषाधिकार प्राप्त वर्कफ़्लो का आउटपुट केवल अनुरोधकर्ता और अधिकृत अनुमोदकों तक सीमित है।</value>
+  </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>कच्चा निष्पादन परिणाम</value>
   </data>

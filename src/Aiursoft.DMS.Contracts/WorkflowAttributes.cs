@@ -38,7 +38,7 @@ public sealed class WorkflowApprovalPolicyAttribute : Attribute
 }
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Field, Inherited = false)]
-public sealed class ConfidentialOutputAttribute(OutputAccessScope scope = OutputAccessScope.RequesterAndApprovers) : Attribute
+public sealed class ConfidentialOutputAttribute(OutputAccessScope scope) : Attribute
 {
     public OutputAccessScope Scope { get; } = Enum.IsDefined(scope) ? scope : throw new ArgumentOutOfRangeException(nameof(scope));
     public InvestigationResultRedaction RedactResult { get; set; } = InvestigationResultRedaction.None;
@@ -152,7 +152,7 @@ public static class WorkflowMetadata
             {
                 if (!typeof(WorkflowDefinition).IsAssignableFrom(field.FieldType)) continue;
                 if (field.GetValue(null) is not WorkflowDefinition definition) continue;
-                map[definition.Name] = Policy(field);
+                map.Add(definition.Name, Policy(field));
             }
         }
         return map.ToFrozenDictionary(StringComparer.Ordinal);
