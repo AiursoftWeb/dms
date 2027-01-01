@@ -70,6 +70,33 @@ public class OperationsWorkflowTests
         Assert.HasCount(1, commands);
         CollectionAssert.Contains(commands[0].Arguments.ToArray(), "/missing");
         CollectionAssert.DoesNotContain(commands[0].Arguments.ToArray(), "--local");
+        CollectionAssert.DoesNotContain(commands[0].Arguments.ToArray(), "--inodes");
+        CollectionAssert.DoesNotContain(commands[0].Arguments.ToArray(), "-i");
+    }
+
+    [TestMethod]
+    public async Task LayoutInodesExecutesRealDfForBothUnscopedAndScopedPaths()
+    {
+        var (scopedResult, scopedEvents) = await RunAsync(OperationsWorkflows.LayoutInodes, new FilesystemScopeInput("/"));
+        var scopedFacts = scopedResult.Facts!.Value;
+        Assert.IsTrue(scopedResult.Complete);
+        Assert.AreEqual(0, scopedFacts.GetProperty("ExitCode").GetInt32());
+        Assert.IsFalse(scopedFacts.GetProperty("Partial").GetBoolean());
+        Assert.AreEqual(1, scopedFacts.GetProperty("ReadableRows").GetInt32());
+        Assert.AreEqual(1, scopedFacts.GetProperty("UniqueFilesystems").GetInt32());
+        Assert.AreEqual("/", scopedFacts.GetProperty("Path").GetString());
+        var scopedTrace = Trace(scopedEvents);
+        StringAssert.Contains(scopedTrace, "Inodes");
+        Assert.DoesNotContain("mutually exclusive", scopedTrace, StringComparison.OrdinalIgnoreCase);
+
+        var (unscopedResult, unscopedEvents) = await RunAsync(OperationsWorkflows.LayoutInodes, new FilesystemScopeInput());
+        var unscopedFacts = unscopedResult.Facts!.Value;
+        Assert.IsGreaterThanOrEqualTo(1, unscopedFacts.GetProperty("ReadableRows").GetInt32());
+        Assert.IsGreaterThanOrEqualTo(1, unscopedFacts.GetProperty("UniqueFilesystems").GetInt32());
+        Assert.AreEqual(0, unscopedFacts.GetProperty("ExitCode").GetInt32());
+        var unscopedTrace = Trace(unscopedEvents);
+        StringAssert.Contains(unscopedTrace, "Inodes");
+        Assert.DoesNotContain("mutually exclusive", unscopedTrace, StringComparison.OrdinalIgnoreCase);
     }
 
     [TestMethod]

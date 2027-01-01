@@ -130,6 +130,20 @@ public class StorageWorkflowTests
     }
 
     [TestMethod]
+    public async Task DiskFreeScopedPathExecutesRealDf()
+    {
+        var events = new ConcurrentQueue<WorkflowEvent>();
+        var result = await new MachineWorkflowContext(Guid.NewGuid(), null, e => { events.Enqueue(e); return Task.CompletedTask; })
+            .RunAsync(new DiskFreeWorkflow(new FilesystemScopeInput("/")), CancellationToken.None);
+        Assert.AreEqual(0, MachineWorkflows.DiskFree.ReadResult(result).ExitCode);
+        var trace = string.Join("", events.Where(e => e.Source == "stdout").Select(e => e.Message));
+        StringAssert.Contains(trace, "Filesystem");
+        StringAssert.Contains(trace, "1B-blocks");
+        StringAssert.Contains(trace, "/");
+        Assert.DoesNotContain("mutually exclusive", trace, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [TestMethod]
     public async Task DiskFreeWarnsOnPartialOutputWithBrokenMountAndFailsWhenNoRowsEmitted()
     {
         var warnEvents = new ConcurrentQueue<WorkflowEvent>();
