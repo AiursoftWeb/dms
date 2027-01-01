@@ -86,6 +86,11 @@ public sealed class AuthentikSecurityDriftAlertSynchronizer(
         try
         {
             var snapshot = await overview.ReadAsync(utcNow, policy, token);
+            if (policy.HasTargetMachineAllowlist && snapshot.TargetedMachineIds.Count == 0)
+            {
+                logger.LogWarning("Authentik security drift target allowlist matched 0 active DMS machines; skipping out-of-scope auto-mitigation (Fail-Closed).");
+            }
+
             var desired = new Dictionary<string, (Guid MachineId, string MachineName, DateTimeOffset ObservedAtUtc, AuthentikDriftFinding Finding)>(StringComparer.Ordinal);
             var healthyAuthentikMachines = new HashSet<Guid>();
 
@@ -192,16 +197,24 @@ public sealed class AuthentikSecurityDriftAlertSynchronizer(
                 if (!Guid.TryParse(incident.Metadata.Value<string>("machineId"), out var machineId))
                     continue;
 
-                // Strict Fail-Closed: if the machine is still active, require a fresh Succeeded audit with HasAuthentikDatabase=true.
+                // Strict Fail-Closed: if the machine is still active and in scope, require a fresh Succeeded audit with HasAuthentikDatabase=true.
+                // If an explicit allowlist is configured and matches at least one active machine (typo guard),
+                // active incidents for machines outside the allowlist are safely auto-mitigated.
                 var machineRemoved = !snapshot.ActiveMachineIds.Contains(machineId);
-                if (!machineRemoved && !healthyAuthentikMachines.Contains(machineId))
+                var machineExcludedByAllowlist = !machineRemoved
+                    && policy.HasTargetMachineAllowlist
+                    && snapshot.TargetedMachineIds.Count > 0
+                    && !snapshot.TargetedMachineIds.Contains(machineId);
+                if (!machineRemoved && !machineExcludedByAllowlist && !healthyAuthentikMachines.Contains(machineId))
                     continue;
 
                 try
                 {
                     var reason = machineRemoved
                         ? "The target machine is disabled or removed in DMS. Automatically mitigated; final resolution remains manual."
-                        : $"Confirmed compliant by the latest Authentik security drift baseline audit (UTC {utcNow:O}). Automatically mitigated; final resolution remains manual.";
+                        : machineExcludedByAllowlist
+                            ? "The target machine is excluded by the configured AuthentikSecurityDriftAlerts target allowlist. Automatically mitigated; final resolution remains manual."
+                            : $"Confirmed compliant by the latest Authentik security drift baseline audit (UTC {utcNow:O}). Automatically mitigated; final resolution remains manual.";
                     await client.MitigateAsync(incident.IncidentId, new MitigateIncidentRequest
                     {
                         Version = incident.Version,

@@ -14,6 +14,38 @@ public sealed class AuthentikSecurityDriftOptions
     public string InvestigateUrl { get; set; } = DefaultInvestigateUrl;
     public int MaxSnapshotAgeMinutes { get; set; } = 45;
 
+    /// <summary>
+    /// Optional allowlist of DMS machine names (trimmed, case-insensitive) to evaluate against this baseline.
+    /// When both <see cref="TargetMachineNames"/> and <see cref="TargetMachineIds"/> are empty, all enabled machines are evaluated.
+    /// When either list is configured, a machine is evaluated only if its ID is in <see cref="TargetMachineIds"/>
+    /// or its name matches an entry in <see cref="TargetMachineNames"/>.
+    /// </summary>
+    public List<string> TargetMachineNames { get; set; } = [];
+
+    /// <summary>
+    /// Optional allowlist of DMS machine IDs to evaluate against this baseline (unioned with <see cref="TargetMachineNames"/>).
+    /// </summary>
+    public List<Guid> TargetMachineIds { get; set; } = [];
+
+    internal bool HasTargetMachineAllowlist => TargetMachineIds.Count > 0 || TargetMachineNames.Count > 0;
+
+    public bool MatchesTargetMachine(Guid machineId, string? machineName)
+    {
+        if (!HasTargetMachineAllowlist)
+            return true;
+
+        if (TargetMachineIds.Contains(machineId))
+            return true;
+
+        if (string.IsNullOrWhiteSpace(machineName))
+            return false;
+
+        var trimmedMachineName = machineName.Trim();
+        return TargetMachineNames.Any(name =>
+            !string.IsNullOrWhiteSpace(name) &&
+            string.Equals(name.Trim(), trimmedMachineName, StringComparison.OrdinalIgnoreCase));
+    }
+
     // Drift #1: Privileged identity roster baseline (sev2 · Auto-Mitigate)
     public List<string> AllowedSuperuserGroups { get; set; } = ["root", "authentik Admins"];
     public Dictionary<string, List<string>> AllowedPrivilegedGroupMembers { get; set; } = new(StringComparer.OrdinalIgnoreCase)
@@ -55,6 +87,10 @@ public sealed class AuthentikSecurityDriftOptions
         if (MaxSnapshotAgeMinutes is < 15 or > 1440)
             return false;
         if (!IsValidHttpUrl(RunbookUrl) || !IsValidHttpUrl(InvestigateUrl) || !IsValidHttpUrl(ExpectedWebhookUrl))
+            return false;
+        if (TargetMachineIds.Contains(Guid.Empty))
+            return false;
+        if (TargetMachineNames.Any(string.IsNullOrWhiteSpace))
             return false;
         if (!Enabled)
             return true;
