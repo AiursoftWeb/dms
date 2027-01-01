@@ -300,6 +300,199 @@ public sealed class AuthentikSecurityDriftTests : TestBase
         Assert.AreEqual(1, fakeClient.Mitigated.Count, "Fresh compliant baseline audit must trigger Auto-Mitigate.");
     }
 
+    [TestMethod]
+    public void TargetMachineAllowlistValidatesAndMatchesNamesAndIds()
+    {
+        var globalId = Guid.NewGuid();
+        var hlartId = Guid.NewGuid();
+        var secondaryId = Guid.NewGuid();
+
+        // 1. Empty allowlist matches all machines (backward-compatible default)
+        var emptyPolicy = new AuthentikSecurityDriftOptions();
+        Assert.IsTrue(emptyPolicy.IsValid());
+        Assert.IsTrue(emptyPolicy.MatchesTargetMachine(globalId, "Global"));
+        Assert.IsTrue(emptyPolicy.MatchesTargetMachine(hlartId, "hlart"));
+
+        // 2. Case-insensitive trimmed machine name allowlist
+        var namePolicy = new AuthentikSecurityDriftOptions { TargetMachineNames = ["  global  "] };
+        Assert.IsTrue(namePolicy.IsValid());
+        Assert.IsTrue(namePolicy.MatchesTargetMachine(globalId, "Global"));
+        Assert.IsTrue(namePolicy.MatchesTargetMachine(globalId, "GLOBAL"));
+        Assert.IsFalse(namePolicy.MatchesTargetMachine(hlartId, "hlart"));
+        Assert.IsFalse(namePolicy.MatchesTargetMachine(hlartId, null));
+
+        // 3. Machine ID allowlist
+        var idPolicy = new AuthentikSecurityDriftOptions { TargetMachineIds = [globalId] };
+        Assert.IsTrue(idPolicy.IsValid());
+        Assert.IsTrue(idPolicy.MatchesTargetMachine(globalId, "AnyName"));
+        Assert.IsFalse(idPolicy.MatchesTargetMachine(hlartId, "Global"));
+
+        // 4. Multi-node union of IDs and Names
+        var multiPolicy = new AuthentikSecurityDriftOptions
+        {
+            TargetMachineIds = [globalId],
+            TargetMachineNames = ["secondary-auth"]
+        };
+        Assert.IsTrue(multiPolicy.IsValid());
+        Assert.IsTrue(multiPolicy.MatchesTargetMachine(globalId, "Global"));
+        Assert.IsTrue(multiPolicy.MatchesTargetMachine(secondaryId, "Secondary-Auth"));
+        Assert.IsFalse(multiPolicy.MatchesTargetMachine(hlartId, "hlart"));
+
+        // 5. Malformed allowlist entries fail validation cleanly (Fail-Closed)
+        Assert.IsFalse(new AuthentikSecurityDriftOptions { TargetMachineIds = [Guid.Empty] }.IsValid());
+        Assert.IsFalse(new AuthentikSecurityDriftOptions { TargetMachineNames = [""] }.IsValid());
+        Assert.IsFalse(new AuthentikSecurityDriftOptions { TargetMachineNames = ["Global", "   "] }.IsValid());
+    }
+
+    [TestMethod]
+    public async Task SynchronizerEnforcesTargetAllowlistAndGuardsAgainstZeroMatchTypo()
+    {
+        using var scope = Server!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TemplateDbContext>();
+        var overview = scope.ServiceProvider.GetRequiredService<AuthentikSecurityDriftOverview>();
+
+        var globalMachine = new Machine { Name = "Global", KeyHash = "hash-global-allowlist-test" };
+        var hlartMachine = new Machine { Name = "hlart", KeyHash = "hash-hlart-allowlist-test" };
+        var secondTarget = new Machine { Name = "Global-DR", KeyHash = "hash-global-dr-allowlist-test" };
+        db.Machines.AddRange(globalMachine, hlartMachine, secondTarget);
+
+        var t0 = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var globalDrifted = new AuthentikSecurityDriftSnapshot(
+            HasAuthentikDatabase: true,
+            ObservedAtUtc: new DateTimeOffset(t0),
+            SuperuserGroups: ["root", "authentik Admins", "unexpected-su"],
+            PrivilegedGroupMembers: [new AuthentikGroupMemberEntry("root", "anduin", true)],
+            AkadminActive: false,
+            DirectRoleUsers: [],
+            ReadOnlyWebhookPermCount: 0,
+            AlertRules:
+            [
+                new AuthentikAlertRuleEntry("aiursoft-security-identity-sev3", "warning", "any", [AuthentikSecurityDriftOptions.DefaultWebhookUrl], [new AuthentikAlertBindingEntry("aiursoft-match-security-high-sev3", true, false)]),
+                new AuthentikAlertRuleEntry("aiursoft-security-config-sev4", "notice", "any", [AuthentikSecurityDriftOptions.DefaultWebhookUrl], [new AuthentikAlertBindingEntry("aiursoft-match-security-config-sev4", true, false)])
+            ],
+            Applications: [new AuthentikApplicationGuardEntry("dms", "DMS", 3)]);
+
+        var hlartDrifted = new AuthentikSecurityDriftSnapshot(
+            HasAuthentikDatabase: true,
+            ObservedAtUtc: new DateTimeOffset(t0),
+            SuperuserGroups: ["authentik Admins"],
+            PrivilegedGroupMembers: [new AuthentikGroupMemberEntry("authentik Admins", "akadmin", true)],
+            AkadminActive: true,
+            DirectRoleUsers: [],
+            ReadOnlyWebhookPermCount: 1,
+            AlertRules: [],
+            Applications: []);
+
+        var secondDrifted = new AuthentikSecurityDriftSnapshot(
+            HasAuthentikDatabase: true,
+            ObservedAtUtc: new DateTimeOffset(t0),
+            SuperuserGroups: ["root", "authentik Admins"],
+            PrivilegedGroupMembers: [new AuthentikGroupMemberEntry("root", "anduin", true)],
+            AkadminActive: true,
+            DirectRoleUsers: [],
+            ReadOnlyWebhookPermCount: 0,
+            AlertRules:
+            [
+                new AuthentikAlertRuleEntry("aiursoft-security-identity-sev3", "warning", "any", [AuthentikSecurityDriftOptions.DefaultWebhookUrl], [new AuthentikAlertBindingEntry("aiursoft-match-security-high-sev3", true, false)]),
+                new AuthentikAlertRuleEntry("aiursoft-security-config-sev4", "notice", "any", [AuthentikSecurityDriftOptions.DefaultWebhookUrl], [new AuthentikAlertBindingEntry("aiursoft-match-security-config-sev4", true, false)])
+            ],
+            Applications: []);
+
+        db.WorkflowRuns.AddRange(
+            new WorkflowRun
+            {
+                MachineId = globalMachine.Id,
+                RootId = Guid.NewGuid(),
+                IsMachineTask = true,
+                Definition = WorkflowNames.AuthentikAuditSecurityDrift,
+                Version = "1",
+                State = RunState.Succeeded,
+                CreatedAt = t0,
+                FinishedAt = t0.AddSeconds(1),
+                Result = JsonSerializer.Serialize(globalDrifted)
+            },
+            new WorkflowRun
+            {
+                MachineId = hlartMachine.Id,
+                RootId = Guid.NewGuid(),
+                IsMachineTask = true,
+                Definition = WorkflowNames.AuthentikAuditSecurityDrift,
+                Version = "1",
+                State = RunState.Succeeded,
+                CreatedAt = t0,
+                FinishedAt = t0.AddSeconds(1),
+                Result = JsonSerializer.Serialize(hlartDrifted)
+            },
+            new WorkflowRun
+            {
+                MachineId = secondTarget.Id,
+                RootId = Guid.NewGuid(),
+                IsMachineTask = true,
+                Definition = WorkflowNames.AuthentikAuditSecurityDrift,
+                Version = "1",
+                State = RunState.Succeeded,
+                CreatedAt = t0,
+                FinishedAt = t0.AddSeconds(1),
+                Result = JsonSerializer.Serialize(secondDrifted)
+            });
+        await db.SaveChangesAsync();
+
+        var fakeClient = new FakeDriftAlertClient();
+        var basePolicy = new AuthentikSecurityDriftOptions
+        {
+            Enabled = true,
+            Endpoint = "https://alertcenter.aiursoft.com",
+            ApiKey = "test-key",
+            MaxSnapshotAgeMinutes = 45
+        };
+        var sync = new AuthentikSecurityDriftAlertSynchronizer(
+            overview,
+            fakeClient,
+            Options.Create(basePolicy),
+            new AuthentikSecurityDriftAlertSyncGate(),
+            NullLogger<AuthentikSecurityDriftAlertSynchronizer>.Instance);
+
+        // Pass 1: Empty allowlist evaluates all 3 machines (Global: 1, hlart: 2, Global-DR: 1 => 4 incidents)
+        await sync.SyncAsync(t0.AddMinutes(1), basePolicy, CancellationToken.None);
+        Assert.AreEqual(4, fakeClient.Created.Count);
+        Assert.AreEqual(0, fakeClient.Mitigated.Count);
+
+        // Pass 2: Misconfigured typo allowlist matching 0 machines MUST NOT auto-mitigate anything (Fail-Closed!)
+        var typoPolicy = new AuthentikSecurityDriftOptions
+        {
+            Enabled = true,
+            Endpoint = "https://alertcenter.aiursoft.com",
+            ApiKey = "test-key",
+            MaxSnapshotAgeMinutes = 45,
+            TargetMachineNames = ["Globa1-Typo"]
+        };
+        await sync.SyncAsync(t0.AddMinutes(2), typoPolicy, CancellationToken.None);
+        Assert.AreEqual(0, fakeClient.Mitigated.Count, "Fail-Closed violated: zero-match allowlist typo must never auto-mitigate open incidents.");
+
+        // Pass 3: Valid allowlist (Global by case-insensitive name + Global-DR by ID) excludes hlart cleanly:
+        // auto-mitigates the 2 hlart incidents while preserving Global and Global-DR active incidents.
+        var scopedPolicy = new AuthentikSecurityDriftOptions
+        {
+            Enabled = true,
+            Endpoint = "https://alertcenter.aiursoft.com",
+            ApiKey = "test-key",
+            MaxSnapshotAgeMinutes = 45,
+            TargetMachineNames = ["global"],
+            TargetMachineIds = [secondTarget.Id]
+        };
+        await sync.SyncAsync(t0.AddMinutes(3), scopedPolicy, CancellationToken.None);
+        Assert.AreEqual(2, fakeClient.Mitigated.Count, "Out-of-scope hlart incidents should be auto-mitigated once allowlist matches valid target(s).");
+        Assert.IsTrue(fakeClient.Mitigated.All(m => m.Request.Reason.Contains("target allowlist", StringComparison.OrdinalIgnoreCase)));
+        var remaining = await fakeClient.QueryAsync(new QueryIncidentsRequest { ActiveOnly = true, Page = 1, PageSize = 100 }, CancellationToken.None);
+        Assert.AreEqual(2, remaining.TotalCount);
+        Assert.IsTrue(remaining.Items.All(i => !string.Equals(i.Metadata.Value<string>("machineName"), "hlart", StringComparison.OrdinalIgnoreCase)));
+
+        // Pass 4: Subsequent sweep with scopedPolicy does NOT re-create any hlart incidents
+        var createdBefore = fakeClient.Created.Count;
+        await sync.SyncAsync(t0.AddMinutes(4), scopedPolicy, CancellationToken.None);
+        Assert.AreEqual(createdBefore, fakeClient.Created.Count);
+    }
+
     private static async Task<AuthentikSecurityDriftSnapshot> ExecuteMachineWorkflowAsync(
         AuthentikAuditSecurityDriftWorkflow workflow,
         AgentEnvironment agent)

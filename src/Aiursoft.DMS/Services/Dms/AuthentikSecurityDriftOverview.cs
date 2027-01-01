@@ -25,6 +25,7 @@ public sealed record AuthentikDriftMachineEvaluation(
 
 public sealed record AuthentikDriftAuditOverviewSnapshot(
     IReadOnlySet<Guid> ActiveMachineIds,
+    IReadOnlySet<Guid> TargetedMachineIds,
     IReadOnlyList<AuthentikDriftMachineEvaluation> Machines);
 
 public sealed class AuthentikSecurityDriftOverview(
@@ -50,11 +51,18 @@ public sealed class AuthentikSecurityDriftOverview(
 
         var activeIds = machines.Select(m => m.Id).ToHashSet();
         if (activeIds.Count == 0)
-            return new AuthentikDriftAuditOverviewSnapshot(activeIds, []);
+            return new AuthentikDriftAuditOverviewSnapshot(activeIds, new HashSet<Guid>(), []);
 
-        var machineNames = machines.ToDictionary(m => m.Id, m => m.Name);
+        var targetedMachines = machines
+            .Where(m => policy.MatchesTargetMachine(m.Id, m.Name))
+            .ToList();
+        var targetedIds = targetedMachines.Select(m => m.Id).ToHashSet();
+        if (targetedIds.Count == 0)
+            return new AuthentikDriftAuditOverviewSnapshot(activeIds, targetedIds, []);
 
-        // Fetch latest terminal audit run per machine (including Failed/NeedsVerification for Fail-Closed).
+        var machineNames = targetedMachines.ToDictionary(m => m.Id, m => m.Name);
+
+        // Fetch latest terminal audit run per targeted machine (including Failed/NeedsVerification for Fail-Closed).
         var terminalStates = new[]
         {
             RunState.Succeeded,
@@ -67,7 +75,7 @@ public sealed class AuthentikSecurityDriftOverview(
             .Where(run => run.Definition == WorkflowNames.AuthentikAuditSecurityDrift
                 && terminalStates.Contains(run.State)
                 && run.MachineId.HasValue
-                && activeIds.Contains(run.MachineId.Value))
+                && targetedIds.Contains(run.MachineId.Value))
             .Select(run => new
             {
                 MachineId = run.MachineId!.Value,
@@ -78,7 +86,7 @@ public sealed class AuthentikSecurityDriftOverview(
             .ToListAsync(token);
 
         if (runHeaders.Count == 0)
-            return new AuthentikDriftAuditOverviewSnapshot(activeIds, []);
+            return new AuthentikDriftAuditOverviewSnapshot(activeIds, targetedIds, []);
 
         var latestRunIds = runHeaders
             .GroupBy(r => r.MachineId)
@@ -157,7 +165,7 @@ public sealed class AuthentikSecurityDriftOverview(
                 Findings: findings));
         }
 
-        return new AuthentikDriftAuditOverviewSnapshot(activeIds, evaluations);
+        return new AuthentikDriftAuditOverviewSnapshot(activeIds, targetedIds, evaluations);
     }
 
     public static IReadOnlyList<AuthentikDriftFinding> EvaluateSnapshot(
