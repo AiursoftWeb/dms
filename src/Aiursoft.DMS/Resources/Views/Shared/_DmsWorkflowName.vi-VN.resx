@@ -154,4 +154,7 @@
     <value>Dọn dẹp nhật ký journal của systemd</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Triển khai khẩn cấp ảnh container</value>
+  </data>
 </root>

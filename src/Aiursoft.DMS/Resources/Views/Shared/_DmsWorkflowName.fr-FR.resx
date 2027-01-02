@@ -154,4 +154,7 @@
     <value>Vider les journaux systemd</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Déploiement d'urgence d'image</value>
+  </data>
 </root>

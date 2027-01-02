@@ -154,4 +154,7 @@
     <value>Curățare jurnalul systemd</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Lansare de urgență a imaginii</value>
+  </data>
 </root>

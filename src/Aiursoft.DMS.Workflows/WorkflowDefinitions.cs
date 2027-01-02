@@ -43,6 +43,8 @@ public sealed partial class MachineWorkflowRegistry
         Register(MachineWorkflows.DockerKill, (input, _) => new DockerKillWorkflow(input));
         Register(MachineWorkflows.DiskUsage, (input, _) => new MachineDiskUsageWorkflow(input));
         Register(MachineWorkflows.PullerForceUpdate, (input, _) => new BoxPullerForceUpdateWorkflow(input));
+        Register(MachineWorkflows.BoxPullerInspectDigest, (input, _) => new BoxPullerInspectDigestWorkflow(input));
+        Register(MachineWorkflows.SwarmRolloutImage, (input, agent) => new SwarmRolloutImageWorkflow(input, agent));
         Register(MachineWorkflows.BoxInspect, (_, _) => new BoxInspectWorkflow());
         Register(MachineWorkflows.BoxUpdateOnly, (_, _) => new BoxUpdateWorkflow());
         Register(MachineWorkflows.BoxConfigureGit, (input, _) => new BoxConfigureGitWorkflow(input));

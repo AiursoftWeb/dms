@@ -154,4 +154,7 @@
     <value>Limpar logs do journal do systemd</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Implantação de emergência de imagem</value>
+  </data>
 </root>

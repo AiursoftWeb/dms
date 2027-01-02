@@ -178,6 +178,7 @@ public sealed class WorkflowAttributeContractTests
         {
             [WorkflowNames.DisableMachine] = "Disable machine",
             [WorkflowNames.EnableMachine] = "Enable machine",
+            [WorkflowNames.EmergencyImageRollout] = "Emergency image rollout",
             [WorkflowNames.PullerForceUpdate] = "Refresh images with Box Puller",
             [WorkflowNames.ApplySecurityBaseline] = "Apply security baseline",
             [WorkflowNames.AgentUpgrade] = "Upgrade DMS Agent",

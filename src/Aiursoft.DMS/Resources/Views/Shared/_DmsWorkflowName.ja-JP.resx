@@ -154,4 +154,7 @@
     <value>systemd ジャーナルログを整理</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>緊急イメージロールアウト</value>
+  </data>
 </root>

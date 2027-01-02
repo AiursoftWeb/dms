@@ -46,6 +46,7 @@ public class BoxPullerForceUpdateTests
     [TestMethod]
     [DataRow("main")]
     [DataRow("cn")]
+    [DataRow("dockerhub")]
     public async Task RunsOnlyApprovedImageUsingExistingPullerAndTracedSubworkflows(string puller)
     {
         using var fixture = new Puller(puller);
@@ -66,6 +67,7 @@ public class BoxPullerForceUpdateTests
     [TestMethod]
     [DataRow("main")]
     [DataRow("cn")]
+    [DataRow("dockerhub")]
     public async Task OmittedImageInvokesTheConfiguredInventoryWithoutImageArguments(string puller)
     {
         using var fixture = new Puller(puller, null);
@@ -235,11 +237,11 @@ public class BoxPullerForceUpdateTests
                 [[ "$1" == --host && "$2" == unix:///var/run/docker.sock ]]
                 shift 2
                 if [[ "$1" == ps ]]; then
-                    [[ "$2" == --no-trunc && "$3" == --filter && "$4" == label=com.docker.swarm.service.name={{(puller == "cn" ? "puller_downloader_cn" : "puller_downloader")}} && "$5" == --format && "$6" == '{{Format}}' ]]
+                    [[ "$2" == --no-trunc && "$3" == --filter && "$4" == label=com.docker.swarm.service.name={{(puller switch { "cn" => "puller_downloader_cn", "dockerhub" => "puller_downloader_dockerhub", _ => "puller_downloader" })}} && "$5" == --format && "$6" == '{{Format}}' ]]
                     cat "$directory/containers"
                     exit 0
                 fi
-                if [[ '{{puller}}' == cn ]]; then
+                if [[ '{{puller}}' == cn || '{{puller}}' == dockerhub ]]; then
                     [[ "$#" == {{(image == null ? 6 : 7)}} && "$1" == exec && "$2" == '{{Container}}' && "$3" == /bin/bash && "$4" == -c && "$6" == dms-puller ]]
                     if [[ -f "$directory/disconnect" ]]; then exit 125; fi
                     script="$5"

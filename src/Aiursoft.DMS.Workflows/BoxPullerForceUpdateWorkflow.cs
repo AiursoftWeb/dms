@@ -7,10 +7,10 @@ namespace Aiursoft.DMS.Workflows;
 public sealed partial class BoxPullerForceUpdateWorkflow(PullerForceUpdateInput input, string dockerExecutable = "/usr/bin/docker")
     : MachineWorkflow<PullerForceUpdateInput, PullerForceUpdateResult>(MachineWorkflows.PullerForceUpdate, input)
 {
-    // CN Puller already provides Bash and flock, and shares its lock with cron.
-    private const string CnSync = """
+    // CN and Docker Hub Pullers already provide Bash and flock, and share their lock with cron.
+    private const string BashForceUpdate = """
         if [ ! -x /app/force-update.sh ]; then
-            echo 'This CN Puller does not support scoped force updates.' >&2
+            echo 'This Puller does not support scoped force updates.' >&2
             exit 78
         fi
         exec /app/force-update.sh "$@"
@@ -56,7 +56,12 @@ public sealed partial class BoxPullerForceUpdateWorkflow(PullerForceUpdateInput 
     public override async Task<PullerForceUpdateResult> ExecuteAsync(MachineWorkflowContext context, PullerForceUpdateInput input, CancellationToken token)
     {
         input.Validate();
-        var service = input.Puller == "cn" ? "puller_downloader_cn" : "puller_downloader";
+        var service = input.Puller switch
+        {
+            "cn" => "puller_downloader_cn",
+            "dockerhub" => "puller_downloader_dockerhub",
+            _ => "puller_downloader"
+        };
         var discovery = JsonSerializer.Deserialize<ProcessResult>(await context.CallAsync(new ProcessWorkflow(dockerExecutable,
             ["--host", "unix:///var/run/docker.sock", "ps", "--no-trunc", "--filter", $"label=com.docker.swarm.service.name={service}", "--format", "{{.ID}}"], captureOutput: true), token))!;
         var containers = discovery.Output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
@@ -67,8 +72,8 @@ public sealed partial class BoxPullerForceUpdateWorkflow(PullerForceUpdateInput 
         token.ThrowIfCancellationRequested();
         try
         {
-            string[] arguments = input.Puller == "cn"
-                ? ["--host", "unix:///var/run/docker.sock", "exec", container, "/bin/bash", "-c", CnSync, "dms-puller"]
+            string[] arguments = input.Puller is "cn" or "dockerhub"
+                ? ["--host", "unix:///var/run/docker.sock", "exec", container, "/bin/bash", "-c", BashForceUpdate, "dms-puller"]
                 : ["--host", "unix:///var/run/docker.sock", "exec", "--env", "SKIP_IF_SYNCED_HOURS=0", container, "/usr/bin/python3", "-c", Sync];
             if (input.Image != null) arguments = [.. arguments, input.Image];
             await context.CallAsync(new ProcessWorkflow(dockerExecutable, arguments), token);

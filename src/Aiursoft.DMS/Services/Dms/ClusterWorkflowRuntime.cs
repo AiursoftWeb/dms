@@ -39,6 +39,7 @@ public sealed class ClusterWorkflowRegistry
         Register(ClusterWorkflows.DisableMachine, () => new DisableMachineWorkflow());
         Register(ClusterWorkflows.EnableMachine, () => new EnableMachineWorkflow());
         Register(ClusterWorkflows.Cancel, () => new CancelWorkflow());
+        Register(ClusterWorkflows.EmergencyImageRollout, () => new EmergencyImageRolloutWorkflow());
         new SoapArtifactWorkflows(artifacts).Register(this);
     }
 
@@ -59,6 +60,7 @@ public sealed class WorkflowExecutionContext(ClusterWorkflowRuntime runtime, Gui
     public Guid Id => id;
     public LockboxContext? Lockbox => lockbox;
     internal bool HasWarnings { get; private set; }
+    internal bool HasNeedsVerification { get; private set; }
     public Task<IReadOnlyList<Guid>> GetApprovedMachinesAsync(CancellationToken token) => runtime.ApprovedMachinesAsync(id, token);
     public Task<string> GetRequesterAsync(CancellationToken token) => runtime.RequesterAsync(id, token);
     public Task<T> WithInventoryAsync<T>(Func<TemplateDbContext, Task<T>> action, CancellationToken token) => runtime.WithInventoryAsync(id, action, token);
@@ -67,6 +69,13 @@ public sealed class WorkflowExecutionContext(ClusterWorkflowRuntime runtime, Gui
     {
         token.ThrowIfCancellationRequested();
         HasWarnings = true;
+        return Task.CompletedTask;
+    }
+
+    public Task NeedsVerificationAsync(CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        HasNeedsVerification = true;
         return Task.CompletedTask;
     }
 
@@ -263,7 +272,7 @@ public sealed class ClusterWorkflowRuntime(IServiceScopeFactory scopes, Controll
             if (run.State.Terminal()) return false;
             var children = await db.WorkflowRuns.Where(r => r.ParentId == id).ToListAsync();
             // Unknown outcomes remain sticky even if business code catches their exception.
-            if (run.State == RunState.NeedsVerification || children.Any(c => c.State == RunState.NeedsVerification)) state = RunState.NeedsVerification;
+            if (run.State == RunState.NeedsVerification || context?.HasNeedsVerification == true || children.Any(c => c.State == RunState.NeedsVerification)) state = RunState.NeedsVerification;
             else if (run.State == RunState.CancelRequested)
                 state = children.Any(c => !c.State.Terminal()) ? RunState.CancelRequested : RunState.Cancelled;
             else if (context?.HasWarnings == true && state == RunState.Succeeded) state = RunState.Warning;

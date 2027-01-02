@@ -10,8 +10,8 @@ public sealed partial record PullerForceUpdateInput(string? Image = null, string
     {
         if (Image != null && !ImageName().IsMatch(Image))
             throw new ArgumentException("Supply one concrete image name with an optional tag, such as aiursoft/dms:latest.");
-        if (Puller is not ("main" or "cn"))
-            throw new ArgumentException("Select a Puller: main or cn.");
+        if (Puller is not ("main" or "cn" or "dockerhub"))
+            throw new ArgumentException("Select a Puller: main, cn, or dockerhub.");
         if (ImageScope != (Image == null ? "AllConfiguredImages" : "SingleImage"))
             throw new ArgumentException("Image scope must match the selected image or all configured images.");
     }

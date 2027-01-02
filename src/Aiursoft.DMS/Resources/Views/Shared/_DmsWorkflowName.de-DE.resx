@@ -154,4 +154,7 @@
     <value>systemd-Journal-Logs leeren</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Notfall-Image-Rollout</value>
+  </data>
 </root>
