@@ -2,14 +2,20 @@ namespace Aiursoft.DMS.Services.Dms;
 
 public sealed class AuthentikSecurityDriftOptions
 {
+    public const string DefaultAuthentikOrigin = "https://auth.aiursoft.com";
     public const string DefaultRunbookUrl = "https://worknote.aiursoft.com/AlertRunbooks/AuthentikSecurityAudit.html";
     public const string DefaultInvestigateUrl = "https://auth.aiursoft.com/if/admin/#/events/log";
     public const string DefaultWebhookUrl = "https://alertcenter.aiursoft.com/api/v1/incidents";
+
+    public const string PrivilegedRosterRunbookAnchor = "drift-privileged-roster";
+    public const string AlertPipelineRunbookAnchor = "drift-alert-pipeline";
+    public const string AppAccessGuardRunbookAnchor = "drift-app-access-guard";
 
     public bool Enabled { get; set; }
     public string Endpoint { get; set; } = "";
     public string ApiKey { get; set; } = "";
     public string PublicOrigin { get; set; } = "";
+    public string AuthentikOrigin { get; set; } = DefaultAuthentikOrigin;
     public string RunbookUrl { get; set; } = DefaultRunbookUrl;
     public string InvestigateUrl { get; set; } = DefaultInvestigateUrl;
     public int MaxSnapshotAgeMinutes { get; set; } = 45;
@@ -62,8 +68,7 @@ public sealed class AuthentikSecurityDriftOptions
     public string ExpectedWebhookUrl { get; set; } = DefaultWebhookUrl;
     public Dictionary<string, string> ExpectedAlertRulePolicies { get; set; } = new(StringComparer.Ordinal)
     {
-        ["aiursoft-security-identity-sev3"] = "aiursoft-match-security-high-sev3",
-        ["aiursoft-security-config-sev4"] = "aiursoft-match-security-config-sev4"
+        ["aiursoft-security-identity-sev3"] = "aiursoft-match-security-high-sev3"
     };
 
     // Drift #3: Core internal application access guard baseline (sev3 · Auto-Mitigate)
@@ -82,11 +87,25 @@ public sealed class AuthentikSecurityDriftOptions
         "ollama-gateway"
     ];
 
+    internal string AuthentikHostLabel() =>
+        Uri.TryCreate(AuthentikOrigin, UriKind.Absolute, out var uri) && uri.Host.Length > 0
+            ? uri.Host
+            : "auth.aiursoft.com";
+
+    internal string BuildAdminPageUrl(string hashPath) =>
+        $"{AuthentikOrigin.TrimEnd('/')}/if/admin/#/{hashPath.TrimStart('/')}";
+
+    internal string BuildRunbookAnchorUrl(string anchor)
+    {
+        var baseUrl = RunbookUrl.Split('#', 2)[0];
+        return string.IsNullOrWhiteSpace(anchor) ? baseUrl : $"{baseUrl}#{anchor.TrimStart('#')}";
+    }
+
     internal bool IsValid()
     {
         if (MaxSnapshotAgeMinutes is < 15 or > 1440)
             return false;
-        if (!IsValidHttpUrl(RunbookUrl) || !IsValidHttpUrl(InvestigateUrl) || !IsValidHttpUrl(ExpectedWebhookUrl))
+        if (!IsValidHttpUrl(AuthentikOrigin) || !IsValidHttpUrl(RunbookUrl) || !IsValidHttpUrl(InvestigateUrl) || !IsValidHttpUrl(ExpectedWebhookUrl))
             return false;
         if (TargetMachineIds.Contains(Guid.Empty))
             return false;

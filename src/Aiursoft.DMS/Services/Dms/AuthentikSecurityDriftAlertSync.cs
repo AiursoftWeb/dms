@@ -140,6 +140,7 @@ public sealed class AuthentikSecurityDriftAlertSynchronizer(
                             ["dedupKey"] = dedupKey,
                             ["machineId"] = target.MachineId.ToString("D"),
                             ["machineName"] = target.MachineName,
+                            ["authentikHost"] = policy.AuthentikHostLabel(),
                             ["violationCount"] = target.Finding.Violations.Count
                         };
 
@@ -150,8 +151,8 @@ public sealed class AuthentikSecurityDriftAlertSynchronizer(
                             Level = target.Finding.Severity,
                             OccurredAtUtc = target.ObservedAtUtc.UtcDateTime,
                             Content = target.Finding.Summary,
-                            InvestigateUrl = policy.InvestigateUrl,
-                            ReferenceUrl = policy.RunbookUrl,
+                            InvestigateUrl = target.Finding.InvestigateUrl,
+                            ReferenceUrl = target.Finding.ReferenceUrl,
                             Metadata = metadata
                         }, token);
                     }

@@ -68,27 +68,57 @@ public sealed class AuthentikSecurityDriftTests : TestBase
         Assert.AreEqual("Audit Authentik security drift", audit.Policy.DisplayName);
     }
 
+    private const string CompliantProductionCsvWithoutSev4 = """
+        kind,col1,col2,col3,col4
+        AKADMIN,akadmin,false,,
+        ALERT_BINDING,aiursoft-security-identity-sev3,aiursoft-match-security-high-sev3,true,false
+        ALERT_RULE,aiursoft-security-identity-sev3,warning,any,
+        ALERT_TRANSPORT,aiursoft-security-identity-sev3,https://alertcenter.aiursoft.com/api/v1/incidents,webhook,
+        APP_GUARD,alertcenter,AlertCenter,1,
+        APP_GUARD,dms,DMS,3,
+        APP_GUARD,employeecenter,Employee Center,3,
+        APP_GUARD,fmc,FMC,2,
+        APP_GUARD,gitlab,GitLab,5,
+        APP_GUARD,grafana,Grafana,2,
+        APP_GUARD,kahla,Kahla,0,
+        APP_GUARD,kanban,Kanban,3,
+        APP_GUARD,ollama-gateway,Ollama Gateway,2,
+        APP_GUARD,stathub,Stathub,4,
+        APP_GUARD,vaultwarden,Aiursoft Vault,3,
+        APP_GUARD,worknote,Aiursoft WorkNote,2,
+        PRIV_GROUP_MEMBER,authentik Admins,akadmin,false,
+        PRIV_GROUP_MEMBER,leadership,anduin,true,
+        PRIV_GROUP_MEMBER,leadership,dvorak,true,
+        PRIV_GROUP_MEMBER,leadership,jasmine,true,
+        PRIV_GROUP_MEMBER,root,anduin,true,
+        RO_WEBHOOK_PERM,authentik Read-only,0,,
+        SUPERUSER_GROUP,authentik Admins,true,,
+        SUPERUSER_GROUP,root,true,,
+        """;
+
     [TestMethod]
     public void ProductionCompliantBaselineProducesZeroDriftFindings()
     {
         var now = new DateTimeOffset(2026, 12, 31, 10, 0, 0, TimeSpan.Zero);
-        var snapshot = AuthentikAuditSecurityDriftWorkflow.ParseSnapshot(CompliantProductionCsv, now);
-        Assert.IsTrue(snapshot.HasAuthentikDatabase);
-        Assert.AreEqual(false, snapshot.AkadminActive);
-        Assert.AreEqual(2, snapshot.SuperuserGroups.Count);
-        Assert.AreEqual(2, snapshot.AlertRules.Count);
-        Assert.AreEqual(0, snapshot.ReadOnlyWebhookPermCount);
+        var options = new AuthentikSecurityDriftOptions();
 
-        var findings = AuthentikSecurityDriftOverview.EvaluateSnapshot(
-            Guid.NewGuid(),
-            "Global",
-            snapshot,
-            new AuthentikSecurityDriftOptions());
-        Assert.AreEqual(0, findings.Count);
+        // 1. Pre-Step-2 state: legacy aiursoft-security-config-sev4 still exists alongside identity-sev3 -> 0 findings
+        var snapshotWithLegacySev4 = AuthentikAuditSecurityDriftWorkflow.ParseSnapshot(CompliantProductionCsv, now);
+        Assert.IsTrue(snapshotWithLegacySev4.HasAuthentikDatabase);
+        Assert.AreEqual(false, snapshotWithLegacySev4.AkadminActive);
+        Assert.AreEqual(2, snapshotWithLegacySev4.SuperuserGroups.Count);
+        Assert.AreEqual(2, snapshotWithLegacySev4.AlertRules.Count);
+        Assert.AreEqual(0, snapshotWithLegacySev4.ReadOnlyWebhookPermCount);
+        Assert.AreEqual(0, AuthentikSecurityDriftOverview.EvaluateSnapshot(Guid.NewGuid(), "Global", snapshotWithLegacySev4, options).Count);
+
+        // 2. Post-Step-2 state: aiursoft-security-config-sev4 retired, only identity-sev3 remains -> 0 findings
+        var snapshotWithoutSev4 = AuthentikAuditSecurityDriftWorkflow.ParseSnapshot(CompliantProductionCsvWithoutSev4, now);
+        Assert.AreEqual(1, snapshotWithoutSev4.AlertRules.Count);
+        Assert.AreEqual(0, AuthentikSecurityDriftOverview.EvaluateSnapshot(Guid.NewGuid(), "Global", snapshotWithoutSev4, options).Count);
     }
 
     [TestMethod]
-    public void EvaluatorDetectsAllThreeDriftInvariantsAndHumanReadableTitles()
+    public void EvaluatorDetectsAllThreeDriftInvariantsAndPlainEnglishFourSectionAlerts()
     {
         var now = new DateTimeOffset(2026, 12, 31, 10, 0, 0, TimeSpan.Zero);
         var machineId = Guid.NewGuid();
@@ -119,7 +149,6 @@ public sealed class AuthentikSecurityDriftTests : TestBase
                         new AuthentikAlertBindingEntry("aiursoft-match-security-high-sev3", Enabled: true, Negate: true),
                         new AuthentikAlertBindingEntry("mute-all-dummy", Enabled: true, Negate: false)
                     ])
-                // aiursoft-security-config-sev4 intentionally missing
             ],
             Applications:
             [
@@ -133,22 +162,65 @@ public sealed class AuthentikSecurityDriftTests : TestBase
 
         var roster = findings.Single(f => f.DedupKey.StartsWith(AuthentikSecurityDriftOverview.PrivilegedRosterKeyPrefix, StringComparison.Ordinal));
         Assert.AreEqual("sev2", roster.Severity);
-        Assert.AreEqual(6, roster.Violations.Count); // shadow-admins, akadmin active, attacker in root, akadmin active in authentik Admins, sneaky direct role, ro perm
-        Assert.IsTrue(roster.Title.StartsWith("[Authentik Drift]", StringComparison.Ordinal));
-        Assert.IsTrue(roster.Summary.Contains(AuthentikSecurityDriftOptions.DefaultRunbookUrl, StringComparison.Ordinal));
+        Assert.AreEqual(6, roster.Violations.Count);
+        Assert.AreEqual("[Authentik | auth.aiursoft.com | Global] Unauthorized admin/privileged access detected (6 items)", roster.Title);
+        Assert.AreEqual("https://auth.aiursoft.com/if/admin/#/identity/groups", roster.InvestigateUrl);
+        Assert.AreEqual($"{AuthentikSecurityDriftOptions.DefaultRunbookUrl}#drift-privileged-roster", roster.ReferenceUrl);
+        Assert.IsTrue(roster.Summary.Contains("**Changes detected (Current vs. Expected Baseline):**", StringComparison.Ordinal));
+        Assert.IsTrue(roster.Summary.Contains("**Security & Business Impact:**", StringComparison.Ordinal));
+        Assert.IsTrue(roster.Summary.Contains("**3-Step Response:**", StringComparison.Ordinal));
+        Assert.IsTrue(roster.Summary.Contains("Built-in emergency admin 'akadmin' is enabled (expected: disabled).", StringComparison.Ordinal));
+        Assert.IsTrue(roster.Summary.Contains("Role 'authentik Read-only' can read alert webhook mappings (1 permission(s) found; expected: 0).", StringComparison.Ordinal));
+        Assert.IsFalse(roster.Summary.Contains("is_active=false", StringComparison.Ordinal));
+        Assert.IsFalse(roster.Summary.Contains("is_superuser=true", StringComparison.Ordinal));
+        Assert.IsFalse(roster.Summary.Contains("view_notificationwebhookmapping", StringComparison.Ordinal));
+        Assert.IsTrue(roster.Title.Length <= 200 && roster.Summary.Length <= 4000);
 
         var pipeline = findings.Single(f => f.DedupKey.StartsWith(AuthentikSecurityDriftOverview.AlertPipelineKeyPrefix, StringComparison.Ordinal));
         Assert.AreEqual("sev2", pipeline.Severity);
-        Assert.IsTrue(pipeline.Violations.Any(v => v.Contains("aiursoft-security-config-sev4", StringComparison.Ordinal) && v.Contains("missing", StringComparison.Ordinal)));
-        Assert.IsTrue(pipeline.Violations.Any(v => v.Contains("missing expected AlertCenter webhook", StringComparison.Ordinal)));
+        Assert.AreEqual("[Authentik | auth.aiursoft.com | Global] Security alert pipeline broken (3 issues)", pipeline.Title);
+        Assert.AreEqual("https://auth.aiursoft.com/if/admin/#/events/rules", pipeline.InvestigateUrl);
+        Assert.AreEqual($"{AuthentikSecurityDriftOptions.DefaultRunbookUrl}#drift-alert-pipeline", pipeline.ReferenceUrl);
+        Assert.IsTrue(pipeline.Violations.Any(v => v.Contains("not delivering to AlertCenter webhook", StringComparison.Ordinal)));
         Assert.IsTrue(pipeline.Violations.Any(v => v.Contains("disabled or negated", StringComparison.Ordinal)));
         Assert.IsTrue(pipeline.Violations.Any(v => v.Contains("mute-all-dummy", StringComparison.Ordinal)));
+        Assert.IsFalse(pipeline.Violations.Any(v => v.Contains("aiursoft-security-config-sev4", StringComparison.Ordinal)));
+        Assert.IsTrue(pipeline.Summary.Contains("**Security & Business Impact:**", StringComparison.Ordinal));
+        Assert.IsTrue(pipeline.Summary.Contains("**3-Step Response:**", StringComparison.Ordinal));
+        Assert.IsTrue(pipeline.Title.Length <= 200 && pipeline.Summary.Length <= 4000);
 
         var appGuard = findings.Single(f => f.DedupKey.StartsWith(AuthentikSecurityDriftOverview.AppAccessGuardKeyPrefix, StringComparison.Ordinal));
         Assert.AreEqual("sev3", appGuard.Severity);
         Assert.AreEqual(2, appGuard.Violations.Count);
-        Assert.IsTrue(appGuard.Title.Contains("dms", StringComparison.Ordinal) && appGuard.Title.Contains("employeecenter", StringComparison.Ordinal));
+        Assert.AreEqual("[Authentik | auth.aiursoft.com | Global] Internal app open to all logged-in users (no access policy): dms, employeecenter", appGuard.Title);
+        Assert.AreEqual("https://auth.aiursoft.com/if/admin/#/core/applications", appGuard.InvestigateUrl);
+        Assert.AreEqual($"{AuthentikSecurityDriftOptions.DefaultRunbookUrl}#drift-app-access-guard", appGuard.ReferenceUrl);
         Assert.IsFalse(appGuard.Title.Contains("kahla", StringComparison.Ordinal));
+        Assert.IsTrue(appGuard.Summary.Contains("defaults to **Allow All**", StringComparison.Ordinal));
+        Assert.IsTrue(appGuard.Summary.Contains("**3-Step Response:**", StringComparison.Ordinal));
+        Assert.IsTrue(appGuard.Title.Length <= 200 && appGuard.Summary.Length <= 4000);
+
+        // Single-item title names the exact violation directly
+        var singleRoster = new AuthentikSecurityDriftSnapshot(
+            HasAuthentikDatabase: true,
+            ObservedAtUtc: now,
+            SuperuserGroups: ["root", "authentik Admins"],
+            PrivilegedGroupMembers:
+            [
+                new AuthentikGroupMemberEntry("root", "anduin", true),
+                new AuthentikGroupMemberEntry("root", "alice", true)
+            ],
+            AkadminActive: false,
+            DirectRoleUsers: [],
+            ReadOnlyWebhookPermCount: 0,
+            AlertRules:
+            [
+                new AuthentikAlertRuleEntry("aiursoft-security-identity-sev3", "warning", "any", [AuthentikSecurityDriftOptions.DefaultWebhookUrl], [new AuthentikAlertBindingEntry("aiursoft-match-security-high-sev3", true, false)])
+            ],
+            Applications: []);
+        var singleFindings = AuthentikSecurityDriftOverview.EvaluateSnapshot(machineId, "Global", singleRoster, options);
+        Assert.AreEqual(1, singleFindings.Count);
+        Assert.AreEqual("[Authentik | auth.aiursoft.com | Global] Unauthorized admin access: user 'alice' in group 'root'", singleFindings[0].Title);
     }
 
     [TestMethod]
@@ -231,12 +303,13 @@ public sealed class AuthentikSecurityDriftTests : TestBase
             new AuthentikSecurityDriftAlertSyncGate(),
             NullLogger<AuthentikSecurityDriftAlertSynchronizer>.Instance);
 
-        // Pass 1: Drift detected -> creates 1 sev2 incident with WorkNote ReferenceUrl + InvestigateUrl
+        // Pass 1: Drift detected -> creates 1 sev2 incident with anchored WorkNote ReferenceUrl + specific Admin InvestigateUrl
         await sync.SyncAsync(t0.AddMinutes(1), policy, CancellationToken.None);
         Assert.AreEqual(1, fakeClient.Created.Count);
         Assert.AreEqual("sev2", fakeClient.Created[0].Level);
-        Assert.AreEqual(AuthentikSecurityDriftOptions.DefaultRunbookUrl, fakeClient.Created[0].ReferenceUrl);
-        Assert.AreEqual(AuthentikSecurityDriftOptions.DefaultInvestigateUrl, fakeClient.Created[0].InvestigateUrl);
+        Assert.AreEqual($"{AuthentikSecurityDriftOptions.DefaultRunbookUrl}#drift-privileged-roster", fakeClient.Created[0].ReferenceUrl);
+        Assert.AreEqual("https://auth.aiursoft.com/if/admin/#/identity/groups", fakeClient.Created[0].InvestigateUrl);
+        Assert.AreEqual("auth.aiursoft.com", fakeClient.Created[0].Metadata!["authentikHost"]?.Value<string>());
         Assert.AreEqual(0, fakeClient.Mitigated.Count);
 
         // Pass 2 (Fail-Closed #1): Latest audit FAILED -> MUST NOT auto-mitigate!
@@ -338,10 +411,12 @@ public sealed class AuthentikSecurityDriftTests : TestBase
         Assert.IsTrue(multiPolicy.MatchesTargetMachine(secondaryId, "Secondary-Auth"));
         Assert.IsFalse(multiPolicy.MatchesTargetMachine(hlartId, "hlart"));
 
-        // 5. Malformed allowlist entries fail validation cleanly (Fail-Closed)
+        // 5. Malformed allowlist entries and AuthentikOrigin fail validation cleanly (Fail-Closed)
         Assert.IsFalse(new AuthentikSecurityDriftOptions { TargetMachineIds = [Guid.Empty] }.IsValid());
         Assert.IsFalse(new AuthentikSecurityDriftOptions { TargetMachineNames = [""] }.IsValid());
         Assert.IsFalse(new AuthentikSecurityDriftOptions { TargetMachineNames = ["Global", "   "] }.IsValid());
+        Assert.IsFalse(new AuthentikSecurityDriftOptions { AuthentikOrigin = "not-a-url" }.IsValid());
+        Assert.IsFalse(new AuthentikSecurityDriftOptions { AuthentikOrigin = "ftp://auth.aiursoft.com" }.IsValid());
     }
 
     [TestMethod]
