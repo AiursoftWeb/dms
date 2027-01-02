@@ -26,7 +26,8 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
                 .ToListAsync(token),
             token);
 
-        var proart = FindMachineByRole(machines, EmergencyImageRolloutTargets.DockerHub);
+        var proart = FindMachineByRole(machines, "proart");
+        var ningbo = FindMachineByRole(machines, "ningbo");
         var global = FindMachineByRole(machines, EmergencyImageRolloutTargets.Global);
         var hl = FindMachineByRole(machines, EmergencyImageRolloutTargets.Hl);
 
@@ -117,12 +118,25 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
         if (input.TriggerSwarmUpdate)
         {
             var swarmNodes = new List<(string Key, MachineIdentity Machine)>();
-            if (proart != null &&
-                ((outcomes.TryGetValue(EmergencyImageRolloutTargets.DockerHub, out var pDh) && pDh.PullerStatus == "Succeeded") ||
-                 (outcomes.TryGetValue(EmergencyImageRolloutTargets.Cn, out var pCn) && pCn.PullerStatus == "Succeeded")))
+            if (proart != null && outcomes.TryGetValue(EmergencyImageRolloutTargets.DockerHub, out var pDh) && pDh.PullerStatus == "Succeeded")
+                swarmNodes.Add((EmergencyImageRolloutTargets.DockerHub, proart));
+
+            if (outcomes.TryGetValue(EmergencyImageRolloutTargets.Cn, out var pCn) && pCn.PullerStatus == "Succeeded")
             {
-                swarmNodes.Add((wantsDockerHub ? EmergencyImageRolloutTargets.DockerHub : EmergencyImageRolloutTargets.Cn, proart));
+                if (ningbo != null)
+                {
+                    swarmNodes.Add((EmergencyImageRolloutTargets.Cn, ningbo));
+                }
+                else
+                {
+                    outcomes[EmergencyImageRolloutTargets.Cn] = pCn with
+                    {
+                        SwarmStatus = "Skipped",
+                        Message = $"{pCn.Message} | Skipped CN Swarm rollout because 'aiursoftcn-ningbo' was not included in the approved machine snapshot."
+                    };
+                }
             }
+
             if (global != null && outcomes.TryGetValue(EmergencyImageRolloutTargets.Global, out var gOut) && gOut.PullerStatus == "Succeeded")
                 swarmNodes.Add((EmergencyImageRolloutTargets.Global, global));
             if (hl != null && outcomes.TryGetValue(EmergencyImageRolloutTargets.Hl, out var hOut) && hOut.PullerStatus == "Succeeded")
@@ -130,7 +144,8 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
 
             if (swarmNodes.Count > 0)
             {
-                var swarmResults = await Task.WhenAll(swarmNodes.Select(node => RunSwarmRolloutAsync(context, node.Key, node.Machine, normalizedImage, token)));
+                var swarmResults = await Task.WhenAll(swarmNodes.Select(node =>
+                    RunSwarmRolloutAsync(context, node.Key, node.Machine, normalizedImage, pinnedDigest, token)));
                 foreach (var (key, swarmStatus, services, swarmMessage, swarmNeedsVerify) in swarmResults)
                 {
                     needsVerification |= swarmNeedsVerify;
@@ -219,6 +234,7 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
         string key,
         MachineIdentity machine,
         string normalizedImage,
+        string? pinnedDigest,
         CancellationToken token)
     {
         try
@@ -226,7 +242,7 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
             var result = await context.CallMachineAsync(
                 MachineWorkflows.SwarmRolloutImage,
                 machine.Id,
-                new SwarmRolloutImageInput(normalizedImage),
+                new SwarmRolloutImageInput(normalizedImage, ExpectedDigest: pinnedDigest),
                 token);
             if (result.Services.Count == 0)
                 return (key, "NoMatchingServices", result.Services, "No local Swarm services matched image.", false);
@@ -249,22 +265,22 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
         }
     }
 
-    private static MachineIdentity? FindMachineByRole(List<MachineIdentity> machines, string target)
+    private static MachineIdentity? FindMachineByRole(List<MachineIdentity> machines, string role)
     {
-        return target switch
+        var matches = role switch
         {
-            EmergencyImageRolloutTargets.DockerHub or EmergencyImageRolloutTargets.Cn =>
-                machines.FirstOrDefault(m => m.Name.Contains("proart", StringComparison.OrdinalIgnoreCase)),
-            EmergencyImageRolloutTargets.Global =>
-                machines.FirstOrDefault(m => m.Name.Contains("global", StringComparison.OrdinalIgnoreCase)),
-            EmergencyImageRolloutTargets.Hl =>
-                machines.FirstOrDefault(m =>
-                    m.Name.Contains("hlart", StringComparison.OrdinalIgnoreCase) ||
-                    m.Name.Equals("hl", StringComparison.OrdinalIgnoreCase) ||
-                    m.Name.StartsWith("hl-", StringComparison.OrdinalIgnoreCase) ||
-                    m.Name.StartsWith("hl_", StringComparison.OrdinalIgnoreCase) ||
-                    m.Name.StartsWith("hl ", StringComparison.OrdinalIgnoreCase)),
-            _ => null
+            "proart" => machines.Where(m => m.Name.Equals("Proart", StringComparison.OrdinalIgnoreCase)).ToList(),
+            "ningbo" => machines.Where(m => m.Name.Equals("aiursoftcn-ningbo", StringComparison.OrdinalIgnoreCase)).ToList(),
+            EmergencyImageRolloutTargets.Global => machines.Where(m => m.Name.Equals("Global", StringComparison.OrdinalIgnoreCase)).ToList(),
+            EmergencyImageRolloutTargets.Hl => machines.Where(m =>
+                m.Name.Equals("hlart", StringComparison.OrdinalIgnoreCase) ||
+                m.Name.Equals("hl", StringComparison.OrdinalIgnoreCase)).ToList(),
+            _ => []
         };
+
+        if (matches.Count > 1)
+            throw new InvalidOperationException($"Ambiguous target machine match for role '{role}': {string.Join(", ", matches.Select(m => $"{m.Name} ({m.Id})"))}.");
+
+        return matches.Count == 1 ? matches[0] : null;
     }
 }

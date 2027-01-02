@@ -82,8 +82,14 @@ public static partial class EmergencyImageRolloutPolicy
         !IsInternalImagesRepository(image) &&
         PublicDockerHubWhitelist.Contains(NormalizeImage(image));
 
+    public static bool IsValidSha256Digest(string? digest) =>
+        !string.IsNullOrWhiteSpace(digest) && Sha256DigestRegex().IsMatch(digest);
+
     [GeneratedRegex(@"\A(?=.{1,255}\z)[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)*(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?\z")]
     private static partial Regex ImageNameRegex();
+
+    [GeneratedRegex(@"\Asha256:[0-9a-f]{64}\z")]
+    private static partial Regex Sha256DigestRegex();
 }
 
 public sealed record EmergencyImageRolloutInput(
@@ -154,12 +160,15 @@ public sealed record BoxPullerInspectDigestResult(
 
 public sealed record SwarmRolloutImageInput(
     string Image,
+    string? ExpectedDigest = null,
     int TimeoutSeconds = 180)
 {
     public void Validate()
     {
         if (!EmergencyImageRolloutPolicy.IsValidSingleImage(Image))
             throw new ArgumentException("Supply one concrete image name with an optional tag, such as aiursoft/nupkg:latest.");
+        if (ExpectedDigest != null && !EmergencyImageRolloutPolicy.IsValidSha256Digest(ExpectedDigest))
+            throw new ArgumentException("ExpectedDigest must be a valid sha256:<64-hex> digest.");
         if (TimeoutSeconds is < 10 or > 600)
             throw new ArgumentException("Swarm rollout timeout must be between 10 and 600 seconds.");
     }

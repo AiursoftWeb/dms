@@ -83,9 +83,14 @@ public sealed class SwarmRolloutImageWorkflow(SwarmRolloutImageInput input, Agen
             .ToHashSet(StringComparer.Ordinal);
 
         var specNode = JsonNode.Parse(spec.GetRawText())!.AsObject();
-        specNode["TaskTemplate"]!.AsObject()["ForceUpdate"] = targetForceUpdate;
+        var taskTemplateNode = specNode["TaskTemplate"]!.AsObject();
+        var containerSpecNode = taskTemplateNode["ContainerSpec"]!.AsObject();
+        var currentImage = containerSpecNode["Image"]!.GetValue<string>();
+        var targetSpecImage = BuildTargetSpecImage(currentImage, input.ExpectedDigest);
+        containerSpecNode["Image"] = targetSpecImage;
+        taskTemplateNode["ForceUpdate"] = targetForceUpdate;
 
-        await context.TraceAsync($"Triggering Swarm ForceUpdate for {name} ({id}, version {previousVersion}, ForceUpdate {currentForceUpdate} -> {targetForceUpdate}).");
+        await context.TraceAsync($"Triggering Swarm image rollout for {name} ({id}, version {previousVersion}, image '{currentImage}' -> '{targetSpecImage}', ForceUpdate {currentForceUpdate} -> {targetForceUpdate}).");
         token.ThrowIfCancellationRequested();
         using var updateResponse = await http.PostAsJsonAsync($"services/{id}/update?version={previousVersion}", specNode, token);
         updateResponse.EnsureSuccessStatusCode();
@@ -114,6 +119,16 @@ public sealed class SwarmRolloutImageWorkflow(SwarmRolloutImageInput input, Agen
             {
                 var runningTasks = CountRunningTasks(currentTasks);
                 var digest = ReadRunningDigest(currentTasks, currentService);
+                if (!string.IsNullOrWhiteSpace(input.ExpectedDigest) &&
+                    !string.Equals(digest, input.ExpectedDigest, StringComparison.OrdinalIgnoreCase))
+                {
+                    var mismatchMessage = $"Service converged with digest '{digest ?? "(none)"}' instead of expected '{input.ExpectedDigest}'.";
+                    await context.TraceAsync($"Service {name} digest mismatch: {mismatchMessage}", "error");
+                    return new SwarmRolloutServiceOutcome(
+                        name, id, digest, runningTasks, isGlobal ? runningTasks : desiredReplicas, false,
+                        "NeedsVerification", mismatchMessage);
+                }
+
                 await context.TraceAsync($"Service {name} converged ({runningTasks}/{(isGlobal ? runningTasks : desiredReplicas)} running, digest={digest ?? "unpinned"}).");
                 return new SwarmRolloutServiceOutcome(
                     name, id, digest, runningTasks, isGlobal ? runningTasks : desiredReplicas, true,
@@ -163,6 +178,13 @@ public sealed class SwarmRolloutImageWorkflow(SwarmRolloutImageInput input, Agen
             return ExtractDigest(taskImage);
         var specImage = service.GetProperty("Spec").GetProperty("TaskTemplate").GetProperty("ContainerSpec").GetProperty("Image").GetString();
         return ExtractDigest(specImage);
+    }
+
+    internal static string BuildTargetSpecImage(string currentServiceImage, string? expectedDigest)
+    {
+        var at = currentServiceImage.IndexOf('@');
+        var stripped = at >= 0 ? currentServiceImage[..at] : currentServiceImage;
+        return string.IsNullOrWhiteSpace(expectedDigest) ? stripped : $"{stripped}@{expectedDigest}";
     }
 
     internal static string? ExtractDigest(string? image)

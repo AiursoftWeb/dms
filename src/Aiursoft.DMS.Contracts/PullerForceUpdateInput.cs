@@ -12,6 +12,8 @@ public sealed partial record PullerForceUpdateInput(string? Image = null, string
             throw new ArgumentException("Supply one concrete image name with an optional tag, such as aiursoft/dms:latest.");
         if (Puller is not ("main" or "cn" or "dockerhub"))
             throw new ArgumentException("Select a Puller: main, cn, or dockerhub.");
+        if (Puller == "dockerhub" && Image != null && !EmergencyImageRolloutPolicy.IsPublicDockerHubWhitelisted(Image))
+            throw new ArgumentException($"Image '{EmergencyImageRolloutPolicy.NormalizeImage(Image)}' is not in the public Docker Hub whitelist.");
         if (ImageScope != (Image == null ? "AllConfiguredImages" : "SingleImage"))
             throw new ArgumentException("Image scope must match the selected image or all configured images.");
     }
