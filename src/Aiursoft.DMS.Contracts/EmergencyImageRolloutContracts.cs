@@ -1,69 +1,9 @@
-using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 
 namespace Aiursoft.DMS.Contracts;
 
-public static class EmergencyImageRolloutTargets
-{
-    public const string DockerHub = "dockerhub";
-    public const string Cn = "cn";
-    public const string Global = "global";
-    public const string Hl = "hl";
-
-    public static readonly string[] All = [DockerHub, Cn, Global, Hl];
-}
-
 public static partial class EmergencyImageRolloutPolicy
 {
-    // Mirrors the explicit public whitelist in BoxForProart/stage3/images/puller_dockerhub/entry.sh.
-    // Private/internal images (such as aiursoft/internalimages/*, fmc, musicexam, wechatexam) MUST NEVER be added here.
-    public static readonly FrozenSet<string> PublicDockerHubWhitelist = new[]
-    {
-        "aiursoft/aimer-blog:latest",
-        "aiursoft/alertcenter:latest",
-        "aiursoft/anduinoshome:latest",
-        "aiursoft/anduinosofflinebundles:latest",
-        "aiursoft/apkg:latest",
-        "aiursoft/asr-api:latest",
-        "aiursoft/chessserver:latest",
-        "aiursoft/cloudflare_analytics_collector:latest",
-        "aiursoft/corphome:latest",
-        "aiursoft/cpprunner:latest",
-        "aiursoft/dms:latest",
-        "aiursoft/docsviewer:latest",
-        "aiursoft/dotnetwatchdog:latest",
-        "aiursoft/edgeneko-blog:latest",
-        "aiursoft/employeecenter:latest",
-        "aiursoft/eventsrecorder:latest",
-        "aiursoft/fissssssh-blog:latest",
-        "aiursoft/folderagent:latest",
-        "aiursoft/gateway:latest",
-        "aiursoft/howtocookviewer:latest",
-        "aiursoft/kahla:latest",
-        "aiursoft/kanban:latest",
-        "aiursoft/licenseserver:latest",
-        "aiursoft/logwatchdog:latest",
-        "aiursoft/manhours:latest",
-        "aiursoft/markitdown:latest",
-        "aiursoft/marktohtml:latest",
-        "aiursoft/moongladepure:latest",
-        "aiursoft/moongladev2:latest",
-        "aiursoft/musictools:latest",
-        "aiursoft/nupkg:latest",
-        "aiursoft/ollamagateway:latest",
-        "aiursoft/polls:latest",
-        "aiursoft/pysyncer:latest",
-        "aiursoft/shepherd-140fixed:latest",
-        "aiursoft/stathub:latest",
-        "aiursoft/static:latest",
-        "aiursoft/swarm-watchdog:latest",
-        "aiursoft/template:latest",
-        "aiursoft/tracer:latest",
-        "aiursoft/translate:latest",
-        "aiursoft/warp:latest",
-        "aiursoft/whisperx:latest"
-    }.ToFrozenSet(StringComparer.Ordinal);
-
     public static bool IsValidSingleImage(string? image) =>
         !string.IsNullOrWhiteSpace(image) && ImageNameRegex().IsMatch(image);
 
@@ -74,16 +14,11 @@ public static partial class EmergencyImageRolloutPolicy
         return hasTag ? image : $"{image}:latest";
     }
 
-    public static bool IsInternalImagesRepository(string image) =>
-        image.StartsWith("aiursoft/internalimages/", StringComparison.OrdinalIgnoreCase);
-
-    public static bool IsPublicDockerHubWhitelisted(string image) =>
-        IsValidSingleImage(image) &&
-        !IsInternalImagesRepository(image) &&
-        PublicDockerHubWhitelist.Contains(NormalizeImage(image));
-
     public static bool IsValidSha256Digest(string? digest) =>
         !string.IsNullOrWhiteSpace(digest) && Sha256DigestRegex().IsMatch(digest);
+
+    public static bool IsSupportedPuller(string? puller) =>
+        puller is "main" or "cn" or "dockerhub";
 
     [GeneratedRegex(@"\A(?=.{1,255}\z)[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)*(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?\z")]
     private static partial Regex ImageNameRegex();
@@ -92,32 +27,51 @@ public static partial class EmergencyImageRolloutPolicy
     private static partial Regex Sha256DigestRegex();
 }
 
+public sealed record EmergencyImageSyncStep(Guid MachineId, string Puller)
+{
+    public void Validate()
+    {
+        if (MachineId == Guid.Empty)
+            throw new ArgumentException("Each sync step requires a non-empty MachineId.");
+        if (!EmergencyImageRolloutPolicy.IsSupportedPuller(Puller))
+            throw new ArgumentException($"Unsupported puller '{Puller}'. Allowed pullers: main, cn, dockerhub.");
+    }
+}
+
 public sealed record EmergencyImageRolloutInput(
     string Image,
-    string[]? Targets = null,
-    bool TriggerSwarmUpdate = true)
+    List<List<EmergencyImageSyncStep>>? SyncStages = null,
+    List<Guid>? RolloutMachineIds = null,
+    bool PinDigest = true)
 {
     public string NormalizedImage() => EmergencyImageRolloutPolicy.NormalizeImage(Image);
 
-    public string[] ResolveTargets()
+    public Guid[] GetReferencedMachineIds()
     {
-        if (Targets == null || Targets.Length == 0)
-            return [.. EmergencyImageRolloutTargets.All];
-
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var resolved = new List<string>(Targets.Length);
-        foreach (var raw in Targets)
+        var seen = new HashSet<Guid>();
+        var ordered = new List<Guid>();
+        if (SyncStages != null)
         {
-            if (string.IsNullOrWhiteSpace(raw))
-                throw new ArgumentException("Target name must not be empty. Allowed targets: dockerhub, cn, global, hl.");
-            var normalized = raw.Trim().ToLowerInvariant();
-            if (!EmergencyImageRolloutTargets.All.Contains(normalized, StringComparer.Ordinal))
-                throw new ArgumentException($"Unknown rollout target '{raw}'. Allowed targets: dockerhub, cn, global, hl.");
-            if (seen.Add(normalized))
-                resolved.Add(normalized);
+            foreach (var stage in SyncStages)
+            {
+                foreach (var step in stage)
+                {
+                    if (step.MachineId != Guid.Empty && seen.Add(step.MachineId))
+                        ordered.Add(step.MachineId);
+                }
+            }
         }
 
-        return resolved.ToArray();
+        if (RolloutMachineIds != null)
+        {
+            foreach (var machineId in RolloutMachineIds)
+            {
+                if (machineId != Guid.Empty && seen.Add(machineId))
+                    ordered.Add(machineId);
+            }
+        }
+
+        return ordered.ToArray();
     }
 
     public void Validate()
@@ -125,17 +79,42 @@ public sealed record EmergencyImageRolloutInput(
         if (!EmergencyImageRolloutPolicy.IsValidSingleImage(Image))
             throw new ArgumentException("Supply one concrete image name with an optional tag, such as aiursoft/nupkg:latest. Wildcards are prohibited.");
 
-        var targets = ResolveTargets();
-        var touchesPublicDockerHubChain = targets.Any(t =>
-            t is EmergencyImageRolloutTargets.DockerHub or EmergencyImageRolloutTargets.Global or EmergencyImageRolloutTargets.Hl);
+        var stageCount = SyncStages?.Count ?? 0;
+        var rolloutCount = RolloutMachineIds?.Count ?? 0;
+        if (stageCount == 0 && rolloutCount == 0)
+            throw new ArgumentException("Specify at least one sync stage or one rollout machine.");
+        if (stageCount > 16)
+            throw new ArgumentException("At most 16 sync stages may be specified.");
 
-        if (touchesPublicDockerHubChain)
+        if (SyncStages != null)
         {
-            if (EmergencyImageRolloutPolicy.IsInternalImagesRepository(Image))
-                throw new ArgumentException($"Refusing to roll out internal image '{Image}' to public Docker Hub or public downstream targets.");
+            for (var i = 0; i < SyncStages.Count; i++)
+            {
+                var stage = SyncStages[i];
+                if (stage.Count == 0)
+                    throw new ArgumentException($"Sync stage {i} must contain at least one step.");
+                if (stage.Count > 32)
+                    throw new ArgumentException($"Sync stage {i} may contain at most 32 steps.");
 
-            if (!EmergencyImageRolloutPolicy.IsPublicDockerHubWhitelisted(Image))
-                throw new ArgumentException($"Image '{NormalizedImage()}' is not in the public Docker Hub rollout whitelist.");
+                var stageSeen = new HashSet<(Guid, string)>();
+                foreach (var step in stage)
+                {
+                    step.Validate();
+                    if (!stageSeen.Add((step.MachineId, step.Puller)))
+                        throw new ArgumentException($"Duplicate sync step ({step.MachineId}, '{step.Puller}') in sync stage {i}.");
+                }
+            }
+        }
+
+        if (RolloutMachineIds != null)
+        {
+            if (RolloutMachineIds.Count > 64)
+                throw new ArgumentException("At most 64 rollout machines may be specified.");
+            foreach (var machineId in RolloutMachineIds)
+            {
+                if (machineId == Guid.Empty)
+                    throw new ArgumentException("Each rollout machine ID must be a non-empty GUID.");
+            }
         }
     }
 }
@@ -147,7 +126,7 @@ public sealed record BoxPullerInspectDigestInput(string Image, string Puller = "
         if (!EmergencyImageRolloutPolicy.IsValidSingleImage(Image))
             throw new ArgumentException("Supply one concrete image name with an optional tag, such as aiursoft/nupkg:latest.");
         if (Puller is not ("dockerhub" or "cn"))
-            throw new ArgumentException("Select a Proart Puller for digest inspection: dockerhub or cn.");
+            throw new ArgumentException("Select a Puller for digest inspection: dockerhub or cn.");
     }
 }
 
@@ -188,20 +167,26 @@ public sealed record SwarmRolloutImageResult(
     string Image,
     List<SwarmRolloutServiceOutcome> Services);
 
-public sealed record EmergencyImageRolloutNodeOutcome(
-    string Target,
-    Guid? MachineId,
+public sealed record EmergencyImageSyncStepOutcome(
+    int StageIndex,
+    Guid MachineId,
     string? MachineName,
-    string PullerStatus,
+    string Puller,
+    string Status,
     bool Busy,
-    string? SwarmStatus = null,
+    string? Message = null);
+
+public sealed record EmergencyImageRolloutMachineOutcome(
+    Guid MachineId,
+    string? MachineName,
+    string Status,
     List<SwarmRolloutServiceOutcome>? Services = null,
     string? Message = null);
 
 public sealed record EmergencyImageRolloutResult(
     string Image,
     string? PinnedDigest,
-    bool TriggerSwarmUpdate,
     bool RequiresVerification,
-    List<EmergencyImageRolloutNodeOutcome> Outcomes);
+    List<EmergencyImageSyncStepOutcome> SyncOutcomes,
+    List<EmergencyImageRolloutMachineOutcome> RolloutOutcomes);
 // ReSharper restore NotAccessedPositionalProperty.Global
