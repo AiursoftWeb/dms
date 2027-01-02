@@ -9,25 +9,25 @@ internal sealed class EmergencyImageRolloutCommand : DmsCommandHandler
 {
     private readonly Option<string> _image = new("--image")
     {
-        Description = "One concrete OCI image name with optional tag (e.g. aiursoft/rms:latest). Wildcards are prohibited.",
+        Description = "One concrete OCI image name with optional tag (e.g. org/app:latest). Wildcards are prohibited.",
         Required = true
     };
 
     private readonly Option<string[]?> _syncStages = new("--sync-stage")
     {
-        Description = "Ordered sync stage specification: host:puller[,host:puller...]. Comma-separated entries run in parallel; repeat --sync-stage for sequential stages.",
+        Description = "Ordered Puller sync stage(s): <Machine>:<Puller>[,<Machine>:<Puller>...] (Puller: main, cn, or dockerhub). Comma-separated entries run in parallel; repeat --sync-stage for sequential stages (e.g. --sync-stage PrimaryHub:cn or --sync-stage PrimaryHub:dockerhub,PrimaryHub:cn --sync-stage EdgeNodeA:main,EdgeNodeB:main).",
         AllowMultipleArgumentsPerToken = true
     };
 
     private readonly Option<string[]?> _rolloutMachines = new("--rollout-machine")
     {
-        Description = "Machine name or ID to trigger Swarm rolling updates after sync stages succeed. Repeatable or comma-separated.",
+        Description = "Machine name or ID to trigger Swarm rolling updates in parallel after all sync stages succeed (e.g. --rollout-machine EdgeNode). Repeatable or comma-separated.",
         AllowMultipleArgumentsPerToken = true
     };
 
     private readonly Option<bool> _pinDigest = new("--pin-digest")
     {
-        Description = "Pin the manifest digest on the first inspectable puller in stage 0 and verify Swarm convergence against it (default: true).",
+        Description = "Pin the remote manifest sha256 digest on the first inspectable puller in stage 0 and verify Swarm convergence against it (default: true; recommended so Swarm never boots a stale local :latest tag).",
         DefaultValueFactory = _ => true
     };
 
@@ -44,7 +44,10 @@ internal sealed class EmergencyImageRolloutCommand : DmsCommandHandler
     protected override string Name => "emergency-image-rollout";
 
     protected override string Description =>
-        "Run ordered Puller sync stages and parallel Swarm rolling updates across explicitly specified approved machines (High risk).";
+        "Orchestrate ordered Puller image sync stages followed by parallel Swarm rolling updates across approved machines (High risk). " +
+        "Repeat --sync-stage for sequential stages (comma-separated entries inside one stage run in parallel); Swarm rollouts run only if all sync stages succeed. " +
+        "Keep --pin-digest true (default) to pin and verify the exact remote sha256 digest. " +
+        "Example: dms cluster emergency-image-rollout --image org/app:latest --sync-stage PrimaryHub:cn --rollout-machine EdgeNode --reason 'Emergency rollout'.";
 
     protected override IEnumerable<Option> GetActionOptions()
     {

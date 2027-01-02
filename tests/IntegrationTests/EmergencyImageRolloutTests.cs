@@ -116,10 +116,10 @@ public class EmergencyImageRolloutTests : TestBase
     }
 
     [TestMethod]
-    public void SwarmRolloutUpdateUriPreservesPreviousSpecRegistryAuth()
+    public void SwarmRolloutUpdateUriPreservesCurrentSpecRegistryAuth()
     {
         var uri = SwarmRolloutImageWorkflow.BuildUpdateServiceUri("svc-private-app", 42);
-        Assert.AreEqual("services/svc-private-app/update?version=42&registryAuthFrom=previous-spec", uri);
+        Assert.AreEqual("services/svc-private-app/update?version=42&registryAuthFrom=spec", uri);
     }
 
     [TestMethod]
@@ -373,5 +373,184 @@ public class EmergencyImageRolloutTests : TestBase
         Assert.IsNull(result.PinnedDigest);
         Assert.AreEqual(0, result.SyncOutcomes.Count);
         Assert.AreEqual("Succeeded", result.RolloutOutcomes.Single().Status);
+    }
+
+    [TestMethod]
+    public async Task InspectDigestScriptLogsInWithStdinCredentialsOnColdContainerWithoutLeakingSecret()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var tempDir = Path.Combine(Path.GetTempPath(), "dms-inspect-login-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var logFile = Path.Combine(tempDir, "calls.log");
+            var stdinFile = Path.Combine(tempDir, "stdin.log");
+            var fakeRegctl = Path.Combine(tempDir, "regctl");
+            await File.WriteAllTextAsync(fakeRegctl, $$"""
+                #!/bin/sh
+                set -eu
+                printf '%s\n' "$*" >> '{{logFile}}'
+                if [ "$1" = "registry" ] && [ "$2" = "login" ]; then
+                    cat > '{{stdinFile}}'
+                    echo "Login Succeeded (should be silenced)"
+                    exit 0
+                fi
+                if [ "$1" = "image" ] && [ "$2" = "digest" ]; then
+                    echo '{{SampleDigest}}'
+                    exit 0
+                fi
+                exit 2
+                """);
+            File.SetUnixFileMode(fakeRegctl, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+            var psi = new System.Diagnostics.ProcessStartInfo("/bin/sh")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false
+            };
+            psi.ArgumentList.Add("-c");
+            psi.ArgumentList.Add(BoxPullerInspectDigestWorkflow.InspectScript);
+            psi.ArgumentList.Add("dms-digest");
+            psi.ArgumentList.Add("aiursoft/rms:latest");
+            psi.Environment["REGCTL_BIN"] = fakeRegctl;
+            psi.Environment["FROM_REGISTRY"] = "hub.aiursoft.com/";
+            psi.Environment["DOCKER_USERNAME"] = "puller-bot";
+            psi.Environment["DOCKER_PASSWORD"] = "top-secret-password";
+
+            using var proc = System.Diagnostics.Process.Start(psi)!;
+            var stdout = await proc.StandardOutput.ReadToEndAsync();
+            var stderr = await proc.StandardError.ReadToEndAsync();
+            await proc.WaitForExitAsync();
+
+            Assert.AreEqual(0, proc.ExitCode, stderr);
+            Assert.AreEqual(SampleDigest, stdout.Trim());
+            Assert.AreEqual(string.Empty, stderr);
+
+            var calls = await File.ReadAllLinesAsync(logFile);
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    "registry login hub.aiursoft.com -u puller-bot --pass-stdin",
+                    "image digest hub.aiursoft.com/aiursoft/rms:latest"
+                },
+                calls);
+            Assert.IsFalse(string.Join("\n", calls).Contains("top-secret-password", StringComparison.Ordinal));
+            Assert.AreEqual("top-secret-password", (await File.ReadAllTextAsync(stdinFile)).Trim());
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task InspectDigestScriptSkipsRegistryLoginWhenCredentialsAreUnset()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var tempDir = Path.Combine(Path.GetTempPath(), "dms-inspect-anon-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var logFile = Path.Combine(tempDir, "calls.log");
+            var fakeRegctl = Path.Combine(tempDir, "regctl");
+            await File.WriteAllTextAsync(fakeRegctl, $$"""
+                #!/bin/sh
+                set -eu
+                printf '%s\n' "$*" >> '{{logFile}}'
+                if [ "$1" = "image" ] && [ "$2" = "digest" ]; then
+                    echo '{{SampleDigest}}'
+                    exit 0
+                fi
+                exit 2
+                """);
+            File.SetUnixFileMode(fakeRegctl, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+            var psi = new System.Diagnostics.ProcessStartInfo("/bin/sh")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false
+            };
+            psi.ArgumentList.Add("-c");
+            psi.ArgumentList.Add(BoxPullerInspectDigestWorkflow.InspectScript);
+            psi.ArgumentList.Add("dms-digest");
+            psi.ArgumentList.Add("aiursoft/rms:latest");
+            psi.Environment["REGCTL_BIN"] = fakeRegctl;
+            psi.Environment["FROM_REGISTRY"] = "hub.aiursoft.com";
+            psi.Environment.Remove("DOCKER_USERNAME");
+            psi.Environment.Remove("DOCKER_PASSWORD");
+
+            using var proc = System.Diagnostics.Process.Start(psi)!;
+            var stdout = await proc.StandardOutput.ReadToEndAsync();
+            var stderr = await proc.StandardError.ReadToEndAsync();
+            await proc.WaitForExitAsync();
+
+            Assert.AreEqual(0, proc.ExitCode, stderr);
+            Assert.AreEqual(SampleDigest, stdout.Trim());
+
+            var calls = await File.ReadAllLinesAsync(logFile);
+            CollectionAssert.AreEqual(
+                new[] { "image digest hub.aiursoft.com/aiursoft/rms:latest" },
+                calls);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task SwarmRolloutResolveTargetDigestResolvesViaDistributionApiAndFailsClosedOnAuthError()
+    {
+        // 1. Explicit ExpectedDigest bypasses distribution API and pins cleanly.
+        var called = false;
+        using var unusedClient = new HttpClient(new StubHttpHandler(_ =>
+        {
+            called = true;
+            return new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError);
+        }));
+        unusedClient.BaseAddress = new Uri("http://localhost/");
+        var explicitDigest = await SwarmRolloutImageWorkflow.ResolveTargetDigestAsync(
+            unusedClient, "hub.aiursoft.cn/aiursoft/rms:latest", SampleDigest, CancellationToken.None);
+        Assert.AreEqual(SampleDigest, explicitDigest);
+        Assert.IsFalse(called);
+        Assert.AreEqual(
+            $"hub.aiursoft.cn/aiursoft/rms:latest@{SampleDigest}",
+            SwarmRolloutImageWorkflow.BuildTargetSpecImage("hub.aiursoft.cn/aiursoft/rms:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", explicitDigest));
+
+        // 2. Null ExpectedDigest resolves fresh remote digest via Docker Engine distribution/{image}/json.
+        string? requestedPath = null;
+        using var okClient = new HttpClient(new StubHttpHandler(req =>
+        {
+            requestedPath = req.RequestUri?.PathAndQuery;
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new { Descriptor = new { digest = SampleDigest } }))
+            };
+        }));
+        okClient.BaseAddress = new Uri("http://localhost/");
+        var resolved = await SwarmRolloutImageWorkflow.ResolveTargetDigestAsync(
+            okClient, "aiursoft/nupkg:latest", null, CancellationToken.None);
+        Assert.AreEqual(SampleDigest, resolved);
+        Assert.AreEqual("/distribution/aiursoft%2Fnupkg%3Alatest/json", requestedPath);
+
+        // 3. Private registry 401 without ExpectedDigest fails closed rather than sending a bare :latest tag.
+        using var unauthorizedClient = new HttpClient(new StubHttpHandler(_ =>
+            new HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized)));
+        unauthorizedClient.BaseAddress = new Uri("http://localhost/");
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            SwarmRolloutImageWorkflow.ResolveTargetDigestAsync(
+                unauthorizedClient, "hub.aiursoft.cn/aiursoft/rms:latest", null, CancellationToken.None));
+
+        // 4. BuildTargetSpecImage strictly refuses empty/invalid digest.
+        Assert.Throws<ArgumentException>(() =>
+            SwarmRolloutImageWorkflow.BuildTargetSpecImage("hub.aiursoft.cn/aiursoft/rms:latest", string.Empty));
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(responder(request));
     }
 }

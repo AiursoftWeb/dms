@@ -9,7 +9,7 @@ public sealed partial class BoxPullerInspectDigestWorkflow(
     string dockerExecutable = "/usr/bin/docker")
     : MachineWorkflow<BoxPullerInspectDigestInput, BoxPullerInspectDigestResult>(MachineWorkflows.BoxPullerInspectDigest, input)
 {
-    private const string InspectScript = """
+    internal const string InspectScript = """
         set -eu
         regctl_bin="${REGCTL_BIN:-/usr/local/bin/regctl}"
         if [ ! -x "$regctl_bin" ]; then
@@ -17,6 +17,9 @@ public sealed partial class BoxPullerInspectDigestWorkflow(
             exit 78
         fi
         from_registry="${FROM_REGISTRY:-hub.aiursoft.com}"
+        if [ -n "${DOCKER_USERNAME:-}" ] && [ -n "${DOCKER_PASSWORD:-}" ]; then
+            printf '%s\n' "$DOCKER_PASSWORD" | "$regctl_bin" registry login "${from_registry%/}" -u "$DOCKER_USERNAME" --pass-stdin >/dev/null 2>&1
+        fi
         exec "$regctl_bin" image digest "${from_registry%/}/$1"
         """;
 

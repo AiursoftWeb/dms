@@ -86,14 +86,21 @@ public sealed class SwarmRolloutImageWorkflow(SwarmRolloutImageInput input, Agen
         var taskTemplateNode = specNode["TaskTemplate"]!.AsObject();
         var containerSpecNode = taskTemplateNode["ContainerSpec"]!.AsObject();
         var currentImage = containerSpecNode["Image"]!.GetValue<string>();
-        var targetSpecImage = BuildTargetSpecImage(currentImage, input.ExpectedDigest);
+        var targetDigest = await ResolveTargetDigestAsync(http, StripDigest(currentImage), input.ExpectedDigest, token);
+        var targetSpecImage = BuildTargetSpecImage(currentImage, targetDigest);
         containerSpecNode["Image"] = targetSpecImage;
         taskTemplateNode["ForceUpdate"] = targetForceUpdate;
 
         await context.TraceAsync($"Triggering Swarm image rollout for {name} ({id}, version {previousVersion}, image '{currentImage}' -> '{targetSpecImage}', ForceUpdate {currentForceUpdate} -> {targetForceUpdate}).");
         token.ThrowIfCancellationRequested();
         using var updateResponse = await http.PostAsJsonAsync(BuildUpdateServiceUri(id, previousVersion), specNode, token);
-        updateResponse.EnsureSuccessStatusCode();
+        if (!updateResponse.IsSuccessStatusCode)
+        {
+            var errorBody = (await updateResponse.Content.ReadAsStringAsync(token)).Trim();
+            var detail = string.IsNullOrWhiteSpace(errorBody) ? "(empty response body)" : errorBody;
+            await context.TraceAsync($"Swarm service update failed for {name} (HTTP {(int)updateResponse.StatusCode}): {detail}", "error");
+            throw new InvalidOperationException($"Docker Swarm service update failed for '{name}' (HTTP {(int)updateResponse.StatusCode}): {detail}");
+        }
 
         var deadline = DateTimeOffset.UtcNow.AddSeconds(input.TimeoutSeconds);
         JsonElement currentService;
@@ -119,10 +126,9 @@ public sealed class SwarmRolloutImageWorkflow(SwarmRolloutImageInput input, Agen
             {
                 var runningTasks = CountRunningTasks(currentTasks);
                 var digest = ReadRunningDigest(currentTasks, currentService);
-                if (!string.IsNullOrWhiteSpace(input.ExpectedDigest) &&
-                    !string.Equals(digest, input.ExpectedDigest, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(digest, targetDigest, StringComparison.OrdinalIgnoreCase))
                 {
-                    var mismatchMessage = $"Service converged with digest '{digest ?? "(none)"}' instead of expected '{input.ExpectedDigest}'.";
+                    var mismatchMessage = $"Service converged with digest '{digest ?? "(none)"}' instead of expected '{targetDigest}'.";
                     await context.TraceAsync($"Service {name} digest mismatch: {mismatchMessage}", "error");
                     return new SwarmRolloutServiceOutcome(
                         name, id, digest, runningTasks, isGlobal ? runningTasks : desiredReplicas, false,
@@ -181,13 +187,57 @@ public sealed class SwarmRolloutImageWorkflow(SwarmRolloutImageInput input, Agen
     }
 
     internal static string BuildUpdateServiceUri(string serviceId, long previousVersion) =>
-        $"services/{Uri.EscapeDataString(serviceId)}/update?version={previousVersion}&registryAuthFrom=previous-spec";
+        $"services/{Uri.EscapeDataString(serviceId)}/update?version={previousVersion}&registryAuthFrom=spec";
 
-    internal static string BuildTargetSpecImage(string currentServiceImage, string? expectedDigest)
+    internal static string StripDigest(string serviceImage)
     {
-        var at = currentServiceImage.IndexOf('@');
-        var stripped = at >= 0 ? currentServiceImage[..at] : currentServiceImage;
-        return string.IsNullOrWhiteSpace(expectedDigest) ? stripped : $"{stripped}@{expectedDigest}";
+        var at = serviceImage.IndexOf('@');
+        return at >= 0 ? serviceImage[..at] : serviceImage;
+    }
+
+    internal static async Task<string> ResolveTargetDigestAsync(
+        HttpClient http,
+        string imageWithoutDigest,
+        string? expectedDigest,
+        CancellationToken token)
+    {
+        if (!string.IsNullOrWhiteSpace(expectedDigest))
+        {
+            if (!EmergencyImageRolloutPolicy.IsValidSha256Digest(expectedDigest))
+                throw new ArgumentException($"Invalid expected digest '{expectedDigest}'.");
+            return expectedDigest;
+        }
+
+        using var response = await http.GetAsync($"distribution/{Uri.EscapeDataString(imageWithoutDigest)}/json", token);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException(
+                $"Cannot resolve remote manifest digest for '{imageWithoutDigest}' via Docker distribution API (HTTP {(int)response.StatusCode}). " +
+                "Refusing to send an unpinned tag to Swarm because Docker Engine HTTP service updates do not re-resolve bare tags and may start a stale local cached image. " +
+                "Supply ExpectedDigest (keep --pin-digest true with a sync stage).");
+        }
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+        var digest = doc.RootElement.TryGetProperty("Descriptor", out var descriptor)
+                     && descriptor.ValueKind == JsonValueKind.Object
+                     && descriptor.TryGetProperty("digest", out var digestEl)
+            ? digestEl.GetString()
+            : null;
+        if (!EmergencyImageRolloutPolicy.IsValidSha256Digest(digest))
+        {
+            throw new InvalidOperationException(
+                $"Docker distribution API returned an invalid manifest digest '{digest ?? "(empty)"}' for '{imageWithoutDigest}'. Refusing to send an unpinned tag.");
+        }
+
+        return digest!;
+    }
+
+    internal static string BuildTargetSpecImage(string currentServiceImage, string targetDigest)
+    {
+        if (!EmergencyImageRolloutPolicy.IsValidSha256Digest(targetDigest))
+            throw new ArgumentException($"A valid sha256 digest is required for Swarm rollout; refusing to build an unpinned image from '{currentServiceImage}'.");
+        var stripped = StripDigest(currentServiceImage);
+        return $"{stripped}@{targetDigest}";
     }
 
     internal static string? ExtractDigest(string? image)
