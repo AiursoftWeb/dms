@@ -9,22 +9,27 @@ public static class EmergencyImageRolloutTargets
     public const string Cn = "cn";
     public const string Global = "global";
     public const string Hl = "hl";
+    public const string Moog = "moog";
 
     public static readonly string[] All = [DockerHub, Cn, Global, Hl];
+    public static readonly string[] Supported = [DockerHub, Cn, Global, Hl, Moog];
 }
 
 public static partial class EmergencyImageRolloutPolicy
 {
-    // Mirrors the explicit public whitelist in BoxForProart/stage3/images/puller_dockerhub/entry.sh.
-    // Private/internal images (such as aiursoft/internalimages/*, fmc, musicexam, wechatexam) MUST NEVER be added here.
+    // Mirrors the explicit 53-item public whitelist in BoxForProart/stage3/images/puller_dockerhub/entry.sh.
+    // Private/internal images (such as aiursoft/internalimages/*, charter, rms, rms-scanner, esrpsign, fmc, musicexam, wechatexam) MUST NEVER be added here.
     public static readonly FrozenSet<string> PublicDockerHubWhitelist = new[]
     {
+        "aiursoft/agentbot:latest",
         "aiursoft/aimer-blog:latest",
+        "aiursoft/aiurdrive:latest",
         "aiursoft/alertcenter:latest",
         "aiursoft/anduinoshome:latest",
         "aiursoft/anduinosofflinebundles:latest",
         "aiursoft/apkg:latest",
         "aiursoft/asr-api:latest",
+        "aiursoft/badgeproxy:latest",
         "aiursoft/chessserver:latest",
         "aiursoft/cloudflare_analytics_collector:latest",
         "aiursoft/corphome:latest",
@@ -38,10 +43,12 @@ public static partial class EmergencyImageRolloutPolicy
         "aiursoft/fissssssh-blog:latest",
         "aiursoft/folderagent:latest",
         "aiursoft/gateway:latest",
+        "aiursoft/gitmirrorserver:latest",
         "aiursoft/howtocookviewer:latest",
         "aiursoft/kahla:latest",
         "aiursoft/kanban:latest",
         "aiursoft/licenseserver:latest",
+        "aiursoft/lighthappier:latest",
         "aiursoft/logwatchdog:latest",
         "aiursoft/manhours:latest",
         "aiursoft/markitdown:latest",
@@ -49,10 +56,14 @@ public static partial class EmergencyImageRolloutPolicy
         "aiursoft/moongladepure:latest",
         "aiursoft/moongladev2:latest",
         "aiursoft/musictools:latest",
+        "aiursoft/nopkg:latest",
+        "aiursoft/nugetninja:latest",
         "aiursoft/nupkg:latest",
         "aiursoft/ollamagateway:latest",
+        "aiursoft/pipelinewatchdog:latest",
         "aiursoft/polls:latest",
         "aiursoft/pysyncer:latest",
+        "aiursoft/s360:latest",
         "aiursoft/shepherd-140fixed:latest",
         "aiursoft/stathub:latest",
         "aiursoft/static:latest",
@@ -60,6 +71,7 @@ public static partial class EmergencyImageRolloutPolicy
         "aiursoft/template:latest",
         "aiursoft/tracer:latest",
         "aiursoft/translate:latest",
+        "aiursoft/uistack:latest",
         "aiursoft/warp:latest",
         "aiursoft/whisperx:latest"
     }.ToFrozenSet(StringComparer.Ordinal);
@@ -109,10 +121,10 @@ public sealed record EmergencyImageRolloutInput(
         foreach (var raw in Targets)
         {
             if (string.IsNullOrWhiteSpace(raw))
-                throw new ArgumentException("Target name must not be empty. Allowed targets: dockerhub, cn, global, hl.");
+                throw new ArgumentException("Target name must not be empty. Allowed targets: dockerhub, cn, global, hl, moog.");
             var normalized = raw.Trim().ToLowerInvariant();
-            if (!EmergencyImageRolloutTargets.All.Contains(normalized, StringComparer.Ordinal))
-                throw new ArgumentException($"Unknown rollout target '{raw}'. Allowed targets: dockerhub, cn, global, hl.");
+            if (!EmergencyImageRolloutTargets.Supported.Contains(normalized, StringComparer.Ordinal))
+                throw new ArgumentException($"Unknown rollout target '{raw}'. Allowed targets: dockerhub, cn, global, hl, moog.");
             if (seen.Add(normalized))
                 resolved.Add(normalized);
         }

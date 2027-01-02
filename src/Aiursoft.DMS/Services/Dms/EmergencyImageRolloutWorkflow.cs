@@ -30,18 +30,23 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
         var ningbo = FindMachineByRole(machines, "ningbo");
         var global = FindMachineByRole(machines, EmergencyImageRolloutTargets.Global);
         var hl = FindMachineByRole(machines, EmergencyImageRolloutTargets.Hl);
+        var moog = FindMachineByRole(machines, EmergencyImageRolloutTargets.Moog);
 
         var wantsDockerHub = targetSet.Contains(EmergencyImageRolloutTargets.DockerHub);
         var wantsCn = targetSet.Contains(EmergencyImageRolloutTargets.Cn);
         var wantsGlobal = targetSet.Contains(EmergencyImageRolloutTargets.Global);
         var wantsHl = targetSet.Contains(EmergencyImageRolloutTargets.Hl);
+        var wantsMoog = targetSet.Contains(EmergencyImageRolloutTargets.Moog);
+        var needsProartCnPuller = wantsCn || wantsMoog;
 
-        if ((wantsDockerHub || wantsCn) && proart == null)
-            throw new InvalidOperationException("Target 'dockerhub' or 'cn' requires an approved active Proart machine in the target snapshot.");
+        if ((wantsDockerHub || needsProartCnPuller) && proart == null)
+            throw new InvalidOperationException("Target 'dockerhub', 'cn', or 'moog' requires an approved active Proart machine in the target snapshot.");
         if (wantsGlobal && global == null)
             throw new InvalidOperationException("Target 'global' requires an approved active Global machine in the target snapshot.");
         if (wantsHl && hl == null)
             throw new InvalidOperationException("Target 'hl' requires an approved active Hl (hlart) machine in the target snapshot.");
+        if (wantsMoog && moog == null)
+            throw new InvalidOperationException("Target 'moog' requires an approved active Moog (moog-aiursoft) machine in the target snapshot.");
 
         await context.TraceAsync(
             $"Starting emergency image rollout for {normalizedImage} (targets: {string.Join(", ", targets)}, triggerSwarmUpdate: {input.TriggerSwarmUpdate}).",
@@ -49,7 +54,7 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
 
         // Step 1: Pin manifest digest on Proart from hub.aiursoft.com (when Proart is in scope).
         string? pinnedDigest = null;
-        if (proart != null && (wantsDockerHub || wantsCn))
+        if (proart != null && (wantsDockerHub || needsProartCnPuller))
         {
             var inspectPuller = wantsDockerHub ? EmergencyImageRolloutTargets.DockerHub : EmergencyImageRolloutTargets.Cn;
             var inspect = await context.CallMachineAsync(
@@ -64,20 +69,42 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
         var outcomes = new Dictionary<string, EmergencyImageRolloutNodeOutcome>(StringComparer.Ordinal);
         var needsVerification = false;
 
-        // Step 2: Parallel Proart puller_dockerhub and puller_cn.
+        // Step 2: Parallel Proart puller_dockerhub and puller_cn (shared once when both 'cn' and 'moog' are requested).
         var step2Tasks = new List<Task<(string Target, EmergencyImageRolloutNodeOutcome Outcome, bool NeedsVerify)>>();
         if (wantsDockerHub)
             step2Tasks.Add(RunPullerTargetAsync(context, EmergencyImageRolloutTargets.DockerHub, proart!, normalizedImage, "dockerhub", token));
-        if (wantsCn)
+        if (needsProartCnPuller)
             step2Tasks.Add(RunPullerTargetAsync(context, EmergencyImageRolloutTargets.Cn, proart!, normalizedImage, "cn", token));
 
+        EmergencyImageRolloutNodeOutcome? proartCnOutcome = null;
         if (step2Tasks.Count > 0)
         {
             foreach (var (target, outcome, targetNeedsVerify) in await Task.WhenAll(step2Tasks))
             {
-                outcomes[target] = outcome;
+                if (target == EmergencyImageRolloutTargets.Cn)
+                {
+                    proartCnOutcome = outcome;
+                    if (wantsCn)
+                        outcomes[EmergencyImageRolloutTargets.Cn] = outcome;
+                }
+                else
+                {
+                    outcomes[target] = outcome;
+                }
+
                 needsVerification |= targetNeedsVerify;
             }
+        }
+
+        if (wantsMoog && proartCnOutcome != null)
+        {
+            outcomes[EmergencyImageRolloutTargets.Moog] = new EmergencyImageRolloutNodeOutcome(
+                EmergencyImageRolloutTargets.Moog,
+                moog!.Id,
+                moog.Name,
+                proartCnOutcome.PullerStatus,
+                proartCnOutcome.Busy,
+                Message: proartCnOutcome.Message);
         }
 
         // Step 3: Downstream parallel Global & Hl pullers (each pulls independently from public Docker Hub).
@@ -141,6 +168,8 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
                 swarmNodes.Add((EmergencyImageRolloutTargets.Global, global));
             if (hl != null && outcomes.TryGetValue(EmergencyImageRolloutTargets.Hl, out var hOut) && hOut.PullerStatus == "Succeeded")
                 swarmNodes.Add((EmergencyImageRolloutTargets.Hl, hl));
+            if (moog != null && outcomes.TryGetValue(EmergencyImageRolloutTargets.Moog, out var mOut) && mOut.PullerStatus == "Succeeded")
+                swarmNodes.Add((EmergencyImageRolloutTargets.Moog, moog));
 
             if (swarmNodes.Count > 0)
             {
@@ -275,6 +304,7 @@ public sealed class EmergencyImageRolloutWorkflow : ClusterWorkflow<EmergencyIma
             EmergencyImageRolloutTargets.Hl => machines.Where(m =>
                 m.Name.Equals("hlart", StringComparison.OrdinalIgnoreCase) ||
                 m.Name.Equals("hl", StringComparison.OrdinalIgnoreCase)).ToList(),
+            EmergencyImageRolloutTargets.Moog => machines.Where(m => m.Name.Equals("moog-aiursoft", StringComparison.OrdinalIgnoreCase)).ToList(),
             _ => []
         };
 

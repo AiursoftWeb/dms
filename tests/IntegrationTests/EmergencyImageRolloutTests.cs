@@ -370,4 +370,171 @@ public class EmergencyImageRolloutTests : TestBase
         Assert.AreEqual("Skipped", result.Outcomes.Single(o => o.Target == "global").PullerStatus);
         Assert.AreEqual("Skipped", result.Outcomes.Single(o => o.Target == "hl").PullerStatus);
     }
+
+    [TestMethod]
+    public void PublicDockerHubWhitelistMatchesBoxForProart53ItemsAndExcludesPrivateImages()
+    {
+        Assert.AreEqual(53, EmergencyImageRolloutPolicy.PublicDockerHubWhitelist.Count);
+        foreach (var allowed in new[]
+        {
+            "aiursoft/agentbot:latest",
+            "aiursoft/aiurdrive:latest",
+            "aiursoft/badgeproxy:latest",
+            "aiursoft/gitmirrorserver:latest",
+            "aiursoft/lighthappier:latest",
+            "aiursoft/nopkg:latest",
+            "aiursoft/nugetninja:latest",
+            "aiursoft/pipelinewatchdog:latest",
+            "aiursoft/s360:latest",
+            "aiursoft/uistack:latest"
+        })
+        {
+            Assert.IsTrue(EmergencyImageRolloutPolicy.IsPublicDockerHubWhitelisted(allowed), $"Expected '{allowed}' to be whitelisted.");
+        }
+
+        foreach (var forbidden in new[]
+        {
+            "aiursoft/charter:latest",
+            "aiursoft/rms:latest",
+            "aiursoft/rms-scanner:latest",
+            "aiursoft/esrpsign:latest",
+            "aiursoft/fmc:latest",
+            "aiursoft/musicexam:latest",
+            "aiursoft/wechatexam:latest"
+        })
+        {
+            Assert.IsFalse(EmergencyImageRolloutPolicy.IsPublicDockerHubWhitelisted(forbidden), $"Expected '{forbidden}' to be excluded from public Docker Hub whitelist.");
+            Assert.Throws<ArgumentException>(() => new EmergencyImageRolloutInput(forbidden, [EmergencyImageRolloutTargets.DockerHub]).Validate());
+        }
+
+        new EmergencyImageRolloutInput("aiursoft/rms:latest", [EmergencyImageRolloutTargets.Moog]).Validate();
+        new EmergencyImageRolloutInput("aiursoft/rms-scanner:latest", [EmergencyImageRolloutTargets.Cn, EmergencyImageRolloutTargets.Moog]).Validate();
+    }
+
+    [TestMethod]
+    public void SwarmRolloutUpdateUriPreservesPreviousSpecRegistryAuth()
+    {
+        var uri = SwarmRolloutImageWorkflow.BuildUpdateServiceUri("svc-moog-rms", 42);
+        Assert.AreEqual("services/svc-moog-rms/update?version=42&registryAuthFrom=previous-spec", uri);
+    }
+
+    [TestMethod]
+    public async Task MoogTargetRunsProartPullerCnThenRollsOutMoogAiursoftForRms()
+    {
+        var setup = await ArrangeClusterAsync();
+        var moogId = await DatabaseAsync(async db =>
+        {
+            var moog = new Machine { Name = "moog-aiursoft", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
+            db.Machines.Add(moog);
+            await db.SaveChangesAsync();
+            return moog.Id;
+        });
+
+        LockboxRequest box;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
+            box = await service.SubmitAsync(setup.User, ClusterWorkflows.EmergencyImageRollout.Request(
+                new EmergencyImageRolloutInput("aiursoft/rms:latest", [EmergencyImageRolloutTargets.Moog], TriggerSwarmUpdate: true),
+                "Emergency push rms to moog-aiursoft",
+                allMachines: true));
+            box = await service.DecideAsync(setup.Approver, box.Id, true, "Approved");
+        }
+        var rootId = box.WorkflowId!.Value;
+
+        // Step 1: Proart pins digest via cn puller
+        var step1 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
+        Assert.AreEqual(MachineWorkflows.BoxPullerInspectDigest.Name, step1.Definition);
+        Assert.AreEqual(setup.Proart, step1.MachineId);
+        Assert.AreEqual("cn", MachineWorkflows.BoxPullerInspectDigest.ReadInput(step1.Input).Puller);
+        await CompleteChildAsync(step1.Id, RunState.Succeeded,
+            new BoxPullerInspectDigestResult("aiursoft/rms:latest", SampleDigest, SampleContainer, "cn"));
+
+        // Step 2: Proart runs puller_cn once
+        var step2 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
+        Assert.AreEqual(MachineWorkflows.PullerForceUpdate.Name, step2.Definition);
+        Assert.AreEqual(setup.Proart, step2.MachineId);
+        Assert.AreEqual("cn", MachineWorkflows.PullerForceUpdate.ReadInput(step2.Input).Puller);
+        await CompleteChildAsync(step2.Id, RunState.Succeeded,
+            new PullerForceUpdateResult("aiursoft/rms:latest", SampleContainer, "cn", "SingleImage"));
+
+        // Step 4: moog-aiursoft rolls out rms_app with ExpectedDigest
+        var step4 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
+        Assert.AreEqual(MachineWorkflows.SwarmRolloutImage.Name, step4.Definition);
+        Assert.AreEqual(moogId, step4.MachineId);
+        var swarmInput = MachineWorkflows.SwarmRolloutImage.ReadInput(step4.Input);
+        Assert.AreEqual("aiursoft/rms:latest", swarmInput.Image);
+        Assert.AreEqual(SampleDigest, swarmInput.ExpectedDigest);
+        await CompleteChildAsync(step4.Id, RunState.Succeeded,
+            new SwarmRolloutImageResult("aiursoft/rms:latest",
+            [
+                new SwarmRolloutServiceOutcome("rms_app", "svc-rms-app", SampleDigest, 1, 1, true, "Succeeded", "Converged.")
+            ]));
+
+        var parent = await WaitAsync(rootId, r => r.State.Terminal());
+        Assert.AreEqual(RunState.Succeeded, parent.State, parent.Result);
+        var result = ClusterWorkflows.EmergencyImageRollout.ReadResult(parent.Result);
+        Assert.AreEqual(SampleDigest, result.PinnedDigest);
+        Assert.AreEqual(1, result.Outcomes.Count);
+        var moogOutcome = result.Outcomes.Single();
+        Assert.AreEqual("moog", moogOutcome.Target);
+        Assert.AreEqual("moog-aiursoft", moogOutcome.MachineName);
+        Assert.AreEqual("Succeeded", moogOutcome.PullerStatus);
+        Assert.AreEqual("Succeeded", moogOutcome.SwarmStatus);
+    }
+
+    [TestMethod]
+    public async Task CnAndMoogTargetsShareSingleProartPullerCnThenRolloutBothNodes()
+    {
+        var setup = await ArrangeClusterAsync();
+        var moogId = await DatabaseAsync(async db =>
+        {
+            var moog = new Machine { Name = "moog-aiursoft", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
+            db.Machines.Add(moog);
+            await db.SaveChangesAsync();
+            return moog.Id;
+        });
+
+        LockboxRequest box;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
+            box = await service.SubmitAsync(setup.User, ClusterWorkflows.EmergencyImageRollout.Request(
+                new EmergencyImageRolloutInput("aiursoft/rms:latest", [EmergencyImageRolloutTargets.Cn, EmergencyImageRolloutTargets.Moog], TriggerSwarmUpdate: true),
+                "Rollout rms to cn and moog",
+                allMachines: true));
+            box = await service.DecideAsync(setup.Approver, box.Id, true, "Approved");
+        }
+        var rootId = box.WorkflowId!.Value;
+
+        var step1 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
+        await CompleteChildAsync(step1.Id, RunState.Succeeded,
+            new BoxPullerInspectDigestResult("aiursoft/rms:latest", SampleDigest, SampleContainer, "cn"));
+
+        // Proart puller_cn must run only ONCE even though both cn and moog are requested
+        var step2 = await WaitForQueuedChildrenAsync(rootId, 1);
+        Assert.AreEqual(1, step2.Count);
+        Assert.AreEqual(setup.Proart, step2[0].MachineId);
+        await CompleteChildAsync(step2[0].Id, RunState.Succeeded,
+            new PullerForceUpdateResult("aiursoft/rms:latest", SampleContainer, "cn", "SingleImage"));
+
+        // Both aiursoftcn-ningbo and moog-aiursoft roll out in parallel
+        var step4 = await WaitForQueuedChildrenAsync(rootId, 2);
+        CollectionAssert.AreEquivalent(new[] { setup.Ningbo, moogId }, step4.Select(c => c.MachineId!.Value).ToArray());
+        foreach (var child in step4)
+        {
+            await CompleteChildAsync(child.Id, RunState.Succeeded,
+                new SwarmRolloutImageResult("aiursoft/rms:latest",
+                [
+                    new SwarmRolloutServiceOutcome("rms_app", "svc-" + child.MachineId, SampleDigest, 1, 1, true, "Succeeded", "Converged.")
+                ]));
+        }
+
+        var parent = await WaitAsync(rootId, r => r.State.Terminal());
+        Assert.AreEqual(RunState.Succeeded, parent.State, parent.Result);
+        var result = ClusterWorkflows.EmergencyImageRollout.ReadResult(parent.Result);
+        Assert.AreEqual(2, result.Outcomes.Count);
+        Assert.AreEqual("Succeeded", result.Outcomes.Single(o => o.Target == "cn").SwarmStatus);
+        Assert.AreEqual("Succeeded", result.Outcomes.Single(o => o.Target == "moog").SwarmStatus);
+    }
 }
