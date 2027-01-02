@@ -85,7 +85,7 @@
     <value>Precedente</value>
   </data>
   <data name="Privileged workflow output is restricted to the requester and authorized approvers." xml:space="preserve">
-    <value>L'output del flusso di lavoro con privilegi è riservato al richiedente e agli approvatori autorizzati.</value>
+    <value>L&apos;output del flusso di lavoro con privilegi è riservato al richiedente e agli approvatori autorizzati.</value>
   </data>
   <data name="Raw execution result" xml:space="preserve">
     <value>Risultato di esecuzione grezzo</value>
