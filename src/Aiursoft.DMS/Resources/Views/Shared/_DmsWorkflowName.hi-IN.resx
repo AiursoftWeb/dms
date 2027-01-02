@@ -36,6 +36,9 @@
   <data name="Disable machine" xml:space="preserve">
     <value>मशीन अक्षम करें</value>
   </data>
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>आपातकालीन इमेज रोलआउट</value>
+  </data>
   <data name="Enable machine" xml:space="preserve">
     <value>मशीन सक्षम करें</value>
   </data>
@@ -154,7 +157,4 @@
     <value>systemd जर्नल लॉग खाली करें</value>
   </data>
 
-  <data name="Emergency image rollout" xml:space="preserve">
-    <value>आपातकालीन इमेज रोलआउट</value>
-  </data>
 </root>

@@ -36,6 +36,9 @@
   <data name="Disable machine" xml:space="preserve">
     <value>Machine uitschakelen</value>
   </data>
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Nooduitrol van image</value>
+  </data>
   <data name="Enable machine" xml:space="preserve">
     <value>Machine inschakelen</value>
   </data>
@@ -154,7 +157,4 @@
     <value>Verwijder ongebruikte systemd-journallogbestanden</value>
   </data>
 
-  <data name="Emergency image rollout" xml:space="preserve">
-    <value>Nooduitrol van image</value>
-  </data>
 </root>

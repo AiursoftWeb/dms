@@ -36,6 +36,9 @@
   <data name="Disable machine" xml:space="preserve">
     <value>Désactiver la machine</value>
   </data>
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Déploiement d&apos;urgence d&apos;image</value>
+  </data>
   <data name="Enable machine" xml:space="preserve">
     <value>Activer la machine</value>
   </data>
@@ -154,7 +157,4 @@
     <value>Vider les journaux systemd</value>
   </data>
 
-  <data name="Emergency image rollout" xml:space="preserve">
-    <value>Déploiement d'urgence d'image</value>
-  </data>
 </root>

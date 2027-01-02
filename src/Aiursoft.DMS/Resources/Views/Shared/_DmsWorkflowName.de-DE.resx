@@ -36,6 +36,9 @@
   <data name="Disable machine" xml:space="preserve">
     <value>Maschine deaktivieren</value>
   </data>
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Notfall-Image-Rollout</value>
+  </data>
   <data name="Enable machine" xml:space="preserve">
     <value>Maschine aktivieren</value>
   </data>
@@ -154,7 +157,4 @@
     <value>systemd-Journal-Logs leeren</value>
   </data>
 
-  <data name="Emergency image rollout" xml:space="preserve">
-    <value>Notfall-Image-Rollout</value>
-  </data>
 </root>

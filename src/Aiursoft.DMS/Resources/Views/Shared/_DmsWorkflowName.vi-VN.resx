@@ -36,6 +36,9 @@
   <data name="Disable machine" xml:space="preserve">
     <value>Vô hiệu hóa máy</value>
   </data>
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Triển khai khẩn cấp ảnh container</value>
+  </data>
   <data name="Enable machine" xml:space="preserve">
     <value>Bật máy</value>
   </data>
@@ -154,7 +157,4 @@
     <value>Dọn dẹp nhật ký journal của systemd</value>
   </data>
 
-  <data name="Emergency image rollout" xml:space="preserve">
-    <value>Triển khai khẩn cấp ảnh container</value>
-  </data>
 </root>
