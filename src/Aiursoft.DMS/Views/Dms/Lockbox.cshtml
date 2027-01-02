@@ -415,13 +415,25 @@
                                         continue;
                                     }
                                     <div>
-                                        <dt>@(item.Definition == WorkflowNames.PullerForceUpdate ? parameter.Name switch
+                                        <dt>@(item.Definition switch
                                         {
-                                            "Image" => @Localizer["Image"].Value,
-                                            "Puller" => @Localizer["Puller"].Value,
-                                            "ImageScope" => @Localizer["Image scope"].Value,
+                                            WorkflowNames.PullerForceUpdate => parameter.Name switch
+                                            {
+                                                "Image" => @Localizer["Image"].Value,
+                                                "Puller" => @Localizer["Puller"].Value,
+                                                "ImageScope" => @Localizer["Image scope"].Value,
+                                                _ => parameter.Name
+                                            },
+                                            WorkflowNames.EmergencyImageRollout => parameter.Name switch
+                                            {
+                                                "Image" => @Localizer["Image"].Value,
+                                                "SyncStages" => "SyncStages (serial stages, parallel within each stage)",
+                                                "RolloutMachineIds" => "RolloutMachineIds (parallel Swarm rollout after sync)",
+                                                "PinDigest" => "PinDigest (pin & verify remote sha256; default true)",
+                                                _ => parameter.Name
+                                            },
                                             _ => parameter.Name
-                                        } : parameter.Name)</dt>
+                                        })</dt>
                                         <dd><code>@LockboxSnapshot.Format(parameter.Value)</code></dd>
                                     </div>
                                 }
