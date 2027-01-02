@@ -92,7 +92,7 @@ public sealed class SwarmRolloutImageWorkflow(SwarmRolloutImageInput input, Agen
 
         await context.TraceAsync($"Triggering Swarm image rollout for {name} ({id}, version {previousVersion}, image '{currentImage}' -> '{targetSpecImage}', ForceUpdate {currentForceUpdate} -> {targetForceUpdate}).");
         token.ThrowIfCancellationRequested();
-        using var updateResponse = await http.PostAsJsonAsync($"services/{id}/update?version={previousVersion}", specNode, token);
+        using var updateResponse = await http.PostAsJsonAsync(BuildUpdateServiceUri(id, previousVersion), specNode, token);
         updateResponse.EnsureSuccessStatusCode();
 
         var deadline = DateTimeOffset.UtcNow.AddSeconds(input.TimeoutSeconds);
@@ -179,6 +179,9 @@ public sealed class SwarmRolloutImageWorkflow(SwarmRolloutImageInput input, Agen
         var specImage = service.GetProperty("Spec").GetProperty("TaskTemplate").GetProperty("ContainerSpec").GetProperty("Image").GetString();
         return ExtractDigest(specImage);
     }
+
+    internal static string BuildUpdateServiceUri(string serviceId, long previousVersion) =>
+        $"services/{Uri.EscapeDataString(serviceId)}/update?version={previousVersion}&registryAuthFrom=previous-spec";
 
     internal static string BuildTargetSpecImage(string currentServiceImage, string? expectedDigest)
     {

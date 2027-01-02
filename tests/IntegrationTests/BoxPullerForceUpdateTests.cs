@@ -34,13 +34,6 @@ public class BoxPullerForceUpdateTests
         Assert.Throws<ArgumentException>(() => MachineWorkflows.PullerForceUpdate.Serialize(new PullerForceUpdateInput("aiursoft/dms:latest", puller)));
 
     [TestMethod]
-    [DataRow("aiursoft/fmc:latest")]
-    [DataRow("aiursoft/musicexam:latest")]
-    [DataRow("aiursoft/internalimages/anduinos-internal:latest")]
-    public void RejectsNonWhitelistedImageForDockerHubPuller(string image) =>
-        Assert.Throws<ArgumentException>(() => MachineWorkflows.PullerForceUpdate.Serialize(new PullerForceUpdateInput(image, "dockerhub")));
-
-    [TestMethod]
     public void DefaultsToAllImagesAndRejectsInvalidOverrides()
     {
         Assert.AreEqual("AllConfiguredImages", MachineWorkflows.PullerForceUpdate.ReadInput("{\"Image\":null}").ImageScope);

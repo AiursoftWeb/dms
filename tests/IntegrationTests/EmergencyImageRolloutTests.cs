@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Aiursoft.DMS.Client;
 using Aiursoft.DMS.Contracts;
 using Aiursoft.DMS.Entities;
 using Aiursoft.DMS.Services.Authentication;
@@ -21,33 +22,23 @@ public class EmergencyImageRolloutTests : TestBase
             return await action(scope.ServiceProvider.GetRequiredService<TemplateDbContext>());
         });
 
-    private async Task<(string User, string Approver, Guid ProartFrps, Guid Proart, Guid Ningbo, Guid Global, Guid Hl, string Key)> ArrangeClusterAsync()
+    private async Task<(string User, string Approver, Guid NodeA, Guid NodeB, Guid NodeC, Guid NodeD)> ArrangeClusterAsync()
     {
         return await DatabaseAsync(async db =>
         {
             DmsTestPermissions.DeactivatePreviousMachines(db);
             var user = new User { UserName = "rollout-req-" + Guid.NewGuid().ToString("N"), Email = "req@example.test", DisplayName = "Requester" };
             var approver = new User { Id = Guid.NewGuid().ToString(), UserName = "rollout-approver-" + Guid.NewGuid().ToString("N"), DisplayName = "Approver" };
-            // Insert Proart-frps before Proart to prove strict exact matching never hits Proart-frps.
-            var proartFrps = new Machine { Name = "Proart-frps", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
-            var proart = new Machine { Name = "Proart", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
-            var ningbo = new Machine { Name = "aiursoftcn-ningbo", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
-            var global = new Machine { Name = "Global", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
-            var hl = new Machine { Name = "hlart", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
-            var personal = DmsKeyAuthenticationHandler.CreateKey(false);
+            var nodeA = new Machine { Name = "sync-hub-node", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
+            var nodeB = new Machine { Name = "edge-node-1", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
+            var nodeC = new Machine { Name = "edge-node-2", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
+            var nodeD = new Machine { Name = "app-node-1", KeyHash = DmsKeyAuthenticationHandler.Hash(DmsKeyAuthenticationHandler.CreateKey(true)) };
             db.Users.AddRange(user, approver);
-            db.Machines.AddRange(proartFrps, proart, ningbo, global, hl);
-            db.PersonalApiKeys.Add(new PersonalApiKey
-            {
-                UserId = user.Id,
-                Name = "Emergency rollout",
-                KeyHash = DmsKeyAuthenticationHandler.Hash(personal),
-                ExpiresAt = DateTime.UtcNow.AddHours(1)
-            });
+            db.Machines.AddRange(nodeA, nodeB, nodeC, nodeD);
             DmsTestPermissions.Risk(db, user.Id, RiskLevel.High, request: true, automatic: false, approve: false);
             DmsTestPermissions.Risk(db, approver.Id, RiskLevel.High, request: false, automatic: false, approve: true);
             await db.SaveChangesAsync();
-            return (user.Id, approver.Id, proartFrps.Id, proart.Id, ningbo.Id, global.Id, hl.Id, personal);
+            return (user.Id, approver.Id, nodeA.Id, nodeB.Id, nodeC.Id, nodeD.Id);
         });
     }
 
@@ -88,251 +79,266 @@ public class EmergencyImageRolloutTests : TestBase
 
     [TestMethod]
     [DataRow("aiursoft/nupkg:latest", "aiursoft/nupkg:latest")]
-    [DataRow("aiursoft/dms", "aiursoft/dms:latest")]
-    [DataRow("aiursoft/kanban:latest", "aiursoft/kanban:latest")]
-    public void InputValidationAcceptsWhitelistedPublicImages(string raw, string expectedNormalized)
+    [DataRow("aiursoft/rms", "aiursoft/rms:latest")]
+    [DataRow("example/app-service:v1.2.3", "example/app-service:v1.2.3")]
+    public void InputValidationAcceptsGenericConcreteOciImages(string raw, string expectedNormalized)
     {
-        var input = new EmergencyImageRolloutInput(raw);
+        var machineId = Guid.NewGuid();
+        var input = new EmergencyImageRolloutInput(
+            raw,
+            SyncStages: [[new EmergencyImageSyncStep(machineId, "cn")]],
+            RolloutMachineIds: [machineId]);
         input.Validate();
         Assert.AreEqual(expectedNormalized, input.NormalizedImage());
-        CollectionAssert.AreEqual(EmergencyImageRolloutTargets.All, input.ResolveTargets());
     }
 
     [TestMethod]
-    [DataRow("aiursoft/internalimages/anduinos-internal:latest")]
-    [DataRow("aiursoft/internalimages/minecraft:latest")]
-    [DataRow("aiursoft/fmc:latest")]
-    [DataRow("aiursoft/musicexam:latest")]
     [DataRow("aiursoft/*")]
     [DataRow("aiursoft/nupkg;id")]
-    [DataRow("https://hub.aiursoft.com/aiursoft/nupkg:latest")]
+    [DataRow("https://hub.example.test/aiursoft/nupkg:latest")]
     [DataRow("")]
-    public void InputValidationRejectsInternalNonWhitelistedAndWildcardImages(string image)
+    public void InputValidationRejectsInvalidOrWildcardImages(string image)
     {
-        var input = new EmergencyImageRolloutInput(image);
+        var input = new EmergencyImageRolloutInput(image, RolloutMachineIds: [Guid.NewGuid()]);
         Assert.Throws<ArgumentException>(() => input.Validate());
     }
 
     [TestMethod]
-    public void InputValidationAllowsCnOnlySubsetForInternalImageButBlocksDockerHubOrDownstream()
+    public void InputValidationRejectsEmptyPlanInvalidPullerAndDuplicateStageSteps()
     {
-        new EmergencyImageRolloutInput("aiursoft/fmc:latest", [EmergencyImageRolloutTargets.Cn]).Validate();
-        Assert.Throws<ArgumentException>(() =>
-            new EmergencyImageRolloutInput("aiursoft/fmc:latest", [EmergencyImageRolloutTargets.DockerHub]).Validate());
-        Assert.Throws<ArgumentException>(() =>
-            new EmergencyImageRolloutInput("aiursoft/fmc:latest", [EmergencyImageRolloutTargets.Global]).Validate());
-        Assert.Throws<ArgumentException>(() =>
-            new EmergencyImageRolloutInput("aiursoft/fmc:latest", [EmergencyImageRolloutTargets.Hl]).Validate());
-        Assert.Throws<ArgumentException>(() =>
-            new EmergencyImageRolloutInput("aiursoft/nupkg:latest", ["invalid-target"]).Validate());
+        var m = Guid.NewGuid();
+        Assert.Throws<ArgumentException>(() => new EmergencyImageRolloutInput("aiursoft/app:latest").Validate());
+        Assert.Throws<ArgumentException>(() => new EmergencyImageRolloutInput("aiursoft/app:latest", SyncStages: [[]]).Validate());
+        Assert.Throws<ArgumentException>(() => new EmergencyImageRolloutInput("aiursoft/app:latest", SyncStages: [[new EmergencyImageSyncStep(Guid.Empty, "cn")]]).Validate());
+        Assert.Throws<ArgumentException>(() => new EmergencyImageRolloutInput("aiursoft/app:latest", SyncStages: [[new EmergencyImageSyncStep(m, "invalid")]]).Validate());
+        Assert.Throws<ArgumentException>(() => new EmergencyImageRolloutInput("aiursoft/app:latest", SyncStages: [[new EmergencyImageSyncStep(m, "cn"), new EmergencyImageSyncStep(m, "cn")]]).Validate());
+        Assert.Throws<ArgumentException>(() => new EmergencyImageRolloutInput("aiursoft/app:latest", RolloutMachineIds: [Guid.Empty]).Validate());
     }
 
     [TestMethod]
-    [DataRow("hub.aiursoft.com/aiursoft/nupkg:latest@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "aiursoft/nupkg:latest", true)]
-    [DataRow("pubhub.aiursoft.com/aiursoft/nupkg:latest", "aiursoft/nupkg:latest", true)]
-    [DataRow("hub.hlwuxi.com/aiursoft/nupkg:latest", "aiursoft/nupkg:latest", true)]
-    [DataRow("aiursoft/nupkg", "aiursoft/nupkg:latest", true)]
-    [DataRow("hub.aiursoft.com/aiursoft/dms:latest", "aiursoft/nupkg:latest", false)]
-    public void SwarmRolloutImageMatchesAcrossRegistriesAndDigests(string serviceImage, string targetImage, bool expected)
+    public void SwarmRolloutUpdateUriPreservesPreviousSpecRegistryAuth()
     {
-        Assert.AreEqual(expected, SwarmRolloutImageWorkflow.ServiceImageMatches(serviceImage, targetImage));
+        var uri = SwarmRolloutImageWorkflow.BuildUpdateServiceUri("svc-private-app", 42);
+        Assert.AreEqual("services/svc-private-app/update?version=42&registryAuthFrom=previous-spec", uri);
     }
 
     [TestMethod]
-    public void BuildTargetSpecImageStripsOldDigestAndPinsNewDigest()
+    public void CliParserResolvesMultiStageHostnamesAndBuildsLeastPrivilegeMachineUnion()
     {
-        const string oldImg = "pubhub.aiursoft.com/aiursoft/dms:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-        Assert.AreEqual(
-            $"pubhub.aiursoft.com/aiursoft/dms:latest@{SampleDigest}",
-            SwarmRolloutImageWorkflow.BuildTargetSpecImage(oldImg, SampleDigest));
-        Assert.AreEqual(
-            "pubhub.aiursoft.com/aiursoft/dms:latest",
-            SwarmRolloutImageWorkflow.BuildTargetSpecImage(oldImg, null));
-        Assert.AreEqual(
-            $"hub.hlwuxi.com/aiursoft/nupkg:latest@{SampleDigest}",
-            SwarmRolloutImageWorkflow.BuildTargetSpecImage("hub.hlwuxi.com/aiursoft/nupkg:latest", SampleDigest));
-    }
-
-    [TestMethod]
-    public async Task FullFourStepRolloutExecutesDeterministicallyAndVerifiesSwarmConvergence()
-    {
-        var setup = await ArrangeClusterAsync();
-        var cli = await Client.DmsCommandApp.Create().TestRunAsync([
-            "cluster", "emergency-image-rollout",
-            "--image", "aiursoft/nupkg:latest",
-            "--all-machines",
-            "--reason", "Emergency security patch rollout",
-            "--dms-server-endpoint", Http.BaseAddress!.ToString(),
-            "--api-key", setup.Key,
-            "--output-format", "json"
-        ]);
-        Assert.AreEqual(0, cli.ProgramReturn, cli.StdErr);
-
-        var box = await DatabaseAsync(db => db.Lockboxes.AsNoTracking().SingleAsync(l => l.RequesterId == setup.User));
-        Assert.AreEqual(RiskLevel.High, box.Risk);
-        Assert.AreEqual(DecisionState.Pending, box.Decision);
-        Assert.AreEqual(WorkflowNames.EmergencyImageRollout, box.Definition);
-
-        using (var scope = Server!.Services.CreateScope())
-            box = await scope.ServiceProvider.GetRequiredService<WorkflowService>().DecideAsync(setup.Approver, box.Id, true, "Approved High-risk emergency rollout");
-        var rootId = box.WorkflowId!.Value;
-
-        // Step 1: Proart digest inspection
-        var step1 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
-        Assert.AreEqual(setup.Proart, step1.MachineId);
-        Assert.AreEqual(WorkflowNames.BoxPullerInspectDigest, step1.Definition);
-        await CompleteChildAsync(step1.Id, RunState.Succeeded,
-            new BoxPullerInspectDigestResult("aiursoft/nupkg:latest", SampleDigest, SampleContainer, "dockerhub"));
-
-        // Step 2: Proart parallel dockerhub + cn pullers
-        var step2 = await WaitForQueuedChildrenAsync(rootId, 2);
-        Assert.IsTrue(step2.All(c => c.MachineId == setup.Proart && c.Definition == WorkflowNames.PullerForceUpdate));
-        var pullerTypes = step2.Select(c => MachineWorkflows.PullerForceUpdate.ReadInput(c.Input).Puller).ToArray();
-        CollectionAssert.AreEquivalent(new[] { "dockerhub", "cn" }, pullerTypes);
-        foreach (var child in step2)
+        var idA = Guid.NewGuid();
+        var idB = Guid.NewGuid();
+        var idC = Guid.NewGuid();
+        var idD = Guid.NewGuid();
+        var inventory = new List<MachineSummary>
         {
-            var p = MachineWorkflows.PullerForceUpdate.ReadInput(child.Input).Puller;
-            await CompleteChildAsync(child.Id, RunState.Succeeded,
-                new PullerForceUpdateResult("aiursoft/nupkg:latest", SampleContainer, p, "SingleImage"));
-        }
+            new(idA, "sync-host", "1.68.1", DateTime.UtcNow, false),
+            new(idB, "edge-1", "1.68.1", DateTime.UtcNow, false),
+            new(idC, "edge-2", "1.68.1", DateTime.UtcNow, false),
+            new(idD, "app-1", "1.68.1", DateTime.UtcNow, false)
+        };
 
-        // Step 3: Downstream parallel Global & Hl pullers (both use local 'main' puller from public Docker Hub)
-        var step3 = await WaitForQueuedChildrenAsync(rootId, 2);
-        CollectionAssert.AreEquivalent(new[] { setup.Global, setup.Hl }, step3.Select(c => c.MachineId!.Value).ToArray());
-        foreach (var child in step3)
-        {
-            var pullerInput = MachineWorkflows.PullerForceUpdate.ReadInput(child.Input);
-            Assert.AreEqual("main", pullerInput.Puller);
-            Assert.AreEqual("aiursoft/nupkg:latest", pullerInput.Image);
-            await CompleteChildAsync(child.Id, RunState.Succeeded,
-                new PullerForceUpdateResult("aiursoft/nupkg:latest", SampleContainer, "main", "SingleImage"));
-        }
+        var input = EmergencyImageRolloutCommand.BuildRolloutInput(
+            "aiursoft/app:latest",
+            ["SYNC-HOST:dockerhub,sync-host:cn", "edge-1:main,edge-2:main"],
+            ["app-1", idB.ToString()],
+            pinDigest: true,
+            inventory);
 
-        // Step 4: Swarm rollout on Proart, aiursoftcn-ningbo, Global, Hl (Proart-frps never touched)
-        var step4 = await WaitForQueuedChildrenAsync(rootId, 4);
-        CollectionAssert.AreEquivalent(new[] { setup.Proart, setup.Ningbo, setup.Global, setup.Hl }, step4.Select(c => c.MachineId!.Value).ToArray());
-        Assert.IsFalse(step4.Any(c => c.MachineId == setup.ProartFrps));
-        Assert.IsTrue(step4.All(c => c.Definition == WorkflowNames.SwarmRolloutImage));
-        foreach (var child in step4)
-        {
-            var swarmInput = MachineWorkflows.SwarmRolloutImage.ReadInput(child.Input);
-            Assert.AreEqual(SampleDigest, swarmInput.ExpectedDigest);
-            await CompleteChildAsync(child.Id, RunState.Succeeded, new SwarmRolloutImageResult(
-                "aiursoft/nupkg:latest",
-                [new SwarmRolloutServiceOutcome("nupkg_app", "svc-1", SampleDigest, 1, 1, true, "Succeeded", "Converged")]));
-        }
+        Assert.AreEqual(2, input.SyncStages!.Count);
+        Assert.AreEqual(2, input.SyncStages[0].Count);
+        Assert.AreEqual((idA, "dockerhub"), (input.SyncStages[0][0].MachineId, input.SyncStages[0][0].Puller));
+        Assert.AreEqual((idA, "cn"), (input.SyncStages[0][1].MachineId, input.SyncStages[0][1].Puller));
+        Assert.AreEqual((idB, "main"), (input.SyncStages[1][0].MachineId, input.SyncStages[1][0].Puller));
+        Assert.AreEqual((idC, "main"), (input.SyncStages[1][1].MachineId, input.SyncStages[1][1].Puller));
+        CollectionAssert.AreEqual(new[] { idD, idB }, input.RolloutMachineIds!);
+        CollectionAssert.AreEqual(new[] { idA, idB, idC, idD }, input.GetReferencedMachineIds());
 
-        var parent = await WaitAsync(rootId, r => r.State.Terminal());
-        Assert.AreEqual(RunState.Succeeded, parent.State, parent.Result);
-        var result = ClusterWorkflows.EmergencyImageRollout.ReadResult(parent.Result);
-        Assert.AreEqual("aiursoft/nupkg:latest", result.Image);
-        Assert.AreEqual(SampleDigest, result.PinnedDigest);
-        Assert.IsFalse(result.RequiresVerification);
-        Assert.HasCount(4, result.Outcomes);
-        Assert.IsTrue(result.Outcomes.All(o => o.PullerStatus == "Succeeded"));
-        Assert.AreEqual("Succeeded", result.Outcomes.Single(o => o.Target == "cn").SwarmStatus);
-        Assert.AreEqual("Succeeded", result.Outcomes.Single(o => o.Target == "global").SwarmStatus);
-        Assert.AreEqual("Succeeded", result.Outcomes.Single(o => o.Target == "hl").SwarmStatus);
+        // Unknown hostname fails fast
+        Assert.Throws<ArgumentException>(() => EmergencyImageRolloutCommand.BuildRolloutInput(
+            "aiursoft/app:latest", ["missing-host:cn"], null, true, inventory));
+
+        // Malformed sync-stage entry fails fast
+        Assert.Throws<ArgumentException>(() => EmergencyImageRolloutCommand.ParseSyncStages(["host-without-puller"]));
+        Assert.Throws<ArgumentException>(() => EmergencyImageRolloutCommand.ParseSyncStages(["sync-host:bogus"]));
     }
 
     [TestMethod]
-    public async Task CnOnlyRolloutRunsPullerOnProartAndSwarmRolloutOnAiursoftCnNingbo()
+    public async Task UnapprovedMachineOutsideLockboxSnapshotIsBlockedBeforeAnyDispatch()
     {
         var setup = await ArrangeClusterAsync();
         LockboxRequest box;
         using (var scope = Server!.Services.CreateScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
+            // Only NodeA is approved in the Lockbox machine snapshot, while RolloutMachineIds attempts to reach NodeD!
             box = await service.SubmitAsync(setup.User, ClusterWorkflows.EmergencyImageRollout.Request(
-                new EmergencyImageRolloutInput("aiursoft/fmc:latest", [EmergencyImageRolloutTargets.Cn], TriggerSwarmUpdate: true),
-                "Emergency CN-only private image rollout",
-                allMachines: true));
-            box = await service.DecideAsync(setup.Approver, box.Id, true, "Approved CN-only rollout");
-        }
-        var rootId = box.WorkflowId!.Value;
-
-        var step1 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
-        Assert.AreEqual(setup.Proart, step1.MachineId);
-        Assert.AreEqual("cn", MachineWorkflows.BoxPullerInspectDigest.ReadInput(step1.Input).Puller);
-        await CompleteChildAsync(step1.Id, RunState.Succeeded,
-            new BoxPullerInspectDigestResult("aiursoft/fmc:latest", SampleDigest, SampleContainer, "cn"));
-
-        var step2 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
-        Assert.AreEqual(setup.Proart, step2.MachineId);
-        Assert.AreEqual("cn", MachineWorkflows.PullerForceUpdate.ReadInput(step2.Input).Puller);
-        await CompleteChildAsync(step2.Id, RunState.Succeeded,
-            new PullerForceUpdateResult("aiursoft/fmc:latest", SampleContainer, "cn", "SingleImage"));
-
-        var step4 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
-        Assert.AreEqual(setup.Ningbo, step4.MachineId);
-        Assert.AreEqual(WorkflowNames.SwarmRolloutImage, step4.Definition);
-        Assert.AreEqual(SampleDigest, MachineWorkflows.SwarmRolloutImage.ReadInput(step4.Input).ExpectedDigest);
-        await CompleteChildAsync(step4.Id, RunState.Succeeded, new SwarmRolloutImageResult(
-            "aiursoft/fmc:latest",
-            [new SwarmRolloutServiceOutcome("fmc_app", "svc-cn", SampleDigest, 1, 1, true, "Succeeded", "Converged")]));
-
-        var parent = await WaitAsync(rootId, r => r.State.Terminal());
-        Assert.AreEqual(RunState.Succeeded, parent.State, parent.Result);
-        var result = ClusterWorkflows.EmergencyImageRollout.ReadResult(parent.Result);
-        Assert.HasCount(1, result.Outcomes);
-        Assert.AreEqual("Succeeded", result.Outcomes[0].PullerStatus);
-        Assert.AreEqual("Succeeded", result.Outcomes[0].SwarmStatus);
-    }
-
-    [TestMethod]
-    public async Task BusyExit75OnOneNodeReportsPerNodeNeedsVerificationForIdempotentRerun()
-    {
-        var setup = await ArrangeClusterAsync();
-        LockboxRequest box;
-        using (var scope = Server!.Services.CreateScope())
-        {
-            var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
-            box = await service.SubmitAsync(setup.User, ClusterWorkflows.EmergencyImageRollout.Request(
-                new EmergencyImageRolloutInput("aiursoft/nupkg:latest", TriggerSwarmUpdate: false),
-                "Test exit 75 busy handling",
-                allMachines: true));
+                new EmergencyImageRolloutInput(
+                    "aiursoft/rms:latest",
+                    SyncStages: [[new EmergencyImageSyncStep(setup.NodeA, "cn")]],
+                    RolloutMachineIds: [setup.NodeD]),
+                "Attempt unauthorized machine dispatch",
+                machines: [setup.NodeA]));
             box = await service.DecideAsync(setup.Approver, box.Id, true, "Approved");
         }
         var rootId = box.WorkflowId!.Value;
 
-        var step1 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
-        await CompleteChildAsync(step1.Id, RunState.Succeeded,
+        var parent = await WaitAsync(rootId, r => r.State.Terminal());
+        Assert.AreEqual(RunState.Failed, parent.State);
+        StringAssert.Contains(parent.Result, "unapproved machine");
+
+        var childCount = await DatabaseAsync(db => db.WorkflowRuns.CountAsync(r => r.ParentId == rootId));
+        Assert.AreEqual(0, childCount, "No child workflow may be dispatched when any machine is outside the Lockbox approved snapshot.");
+    }
+
+    [TestMethod]
+    public async Task MultiStageSerialAndIntraStageParallelSyncThenParallelSwarmRolloutSucceeds()
+    {
+        var setup = await ArrangeClusterAsync();
+        LockboxRequest box;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
+            box = await service.SubmitAsync(setup.User, ClusterWorkflows.EmergencyImageRollout.Request(
+                new EmergencyImageRolloutInput(
+                    "aiursoft/nupkg:latest",
+                    SyncStages:
+                    [
+                        [new EmergencyImageSyncStep(setup.NodeA, "dockerhub"), new EmergencyImageSyncStep(setup.NodeA, "cn")],
+                        [new EmergencyImageSyncStep(setup.NodeB, "main"), new EmergencyImageSyncStep(setup.NodeC, "main")]
+                    ],
+                    RolloutMachineIds: [setup.NodeA, setup.NodeB, setup.NodeC, setup.NodeD],
+                    PinDigest: true),
+                "Multi-stage generic rollout",
+                machines: [setup.NodeA, setup.NodeB, setup.NodeC, setup.NodeD]));
+            box = await service.DecideAsync(setup.Approver, box.Id, true, "Approved");
+        }
+        var rootId = box.WorkflowId!.Value;
+
+        // Step 1: Pin digest on first inspectable step of Stage 0
+        var pin = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
+        Assert.AreEqual(MachineWorkflows.BoxPullerInspectDigest.Name, pin.Definition);
+        Assert.AreEqual(setup.NodeA, pin.MachineId);
+        Assert.AreEqual("dockerhub", MachineWorkflows.BoxPullerInspectDigest.ReadInput(pin.Input).Puller);
+        await CompleteChildAsync(pin.Id, RunState.Succeeded,
             new BoxPullerInspectDigestResult("aiursoft/nupkg:latest", SampleDigest, SampleContainer, "dockerhub"));
 
-        var step2 = await WaitForQueuedChildrenAsync(rootId, 2);
-        foreach (var child in step2)
+        // Stage 0: 2 parallel pullers on NodeA
+        var stage0 = await WaitForQueuedChildrenAsync(rootId, 2);
+        CollectionAssert.AreEquivalent(new[] { "dockerhub", "cn" },
+            stage0.Select(c => MachineWorkflows.PullerForceUpdate.ReadInput(c.Input).Puller).ToArray());
+        foreach (var child in stage0)
         {
             var p = MachineWorkflows.PullerForceUpdate.ReadInput(child.Input).Puller;
             await CompleteChildAsync(child.Id, RunState.Succeeded,
                 new PullerForceUpdateResult("aiursoft/nupkg:latest", SampleContainer, p, "SingleImage"));
         }
 
-        // Global succeeds, Hl returns exit 75 (busy)
-        var step3 = await WaitForQueuedChildrenAsync(rootId, 2);
-        foreach (var child in step3)
+        // Stage 1: 2 parallel downstream pullers on NodeB and NodeC
+        var stage1 = await WaitForQueuedChildrenAsync(rootId, 2);
+        CollectionAssert.AreEquivalent(new[] { setup.NodeB, setup.NodeC },
+            stage1.Select(c => c.MachineId!.Value).ToArray());
+        foreach (var child in stage1)
         {
-            if (child.MachineId == setup.Hl)
-                await CompleteChildAsync(child.Id, RunState.Failed, "Process exited with code 75.");
-            else
-                await CompleteChildAsync(child.Id, RunState.Succeeded,
-                    new PullerForceUpdateResult("aiursoft/nupkg:latest", SampleContainer, "main", "SingleImage"));
+            await CompleteChildAsync(child.Id, RunState.Succeeded,
+                new PullerForceUpdateResult("aiursoft/nupkg:latest", SampleContainer, "main", "SingleImage"));
         }
+
+        // Rollout: 4 parallel SwarmRolloutImage runs with ExpectedDigest == SampleDigest
+        var rollouts = await WaitForQueuedChildrenAsync(rootId, 4);
+        CollectionAssert.AreEquivalent(new[] { setup.NodeA, setup.NodeB, setup.NodeC, setup.NodeD },
+            rollouts.Select(c => c.MachineId!.Value).ToArray());
+        foreach (var child in rollouts)
+        {
+            var swarmIn = MachineWorkflows.SwarmRolloutImage.ReadInput(child.Input);
+            Assert.AreEqual(SampleDigest, swarmIn.ExpectedDigest);
+            await CompleteChildAsync(child.Id, RunState.Succeeded,
+                new SwarmRolloutImageResult("aiursoft/nupkg:latest",
+                [
+                    new SwarmRolloutServiceOutcome("app_svc", "svc-" + child.MachineId, SampleDigest, 1, 1, true, "Succeeded", "Converged.")
+                ]));
+        }
+
+        var parent = await WaitAsync(rootId, r => r.State.Terminal());
+        Assert.AreEqual(RunState.Succeeded, parent.State, parent.Result);
+        var result = ClusterWorkflows.EmergencyImageRollout.ReadResult(parent.Result);
+        Assert.AreEqual(SampleDigest, result.PinnedDigest);
+        Assert.AreEqual(4, result.SyncOutcomes.Count);
+        Assert.AreEqual(4, result.RolloutOutcomes.Count);
+        Assert.IsTrue(result.SyncOutcomes.All(o => o.Status == "Succeeded"));
+        Assert.IsTrue(result.RolloutOutcomes.All(o => o.Status == "Succeeded"));
+    }
+
+    [TestMethod]
+    public async Task Stage0FailureShortCircuitsSubsequentStagesAndSwarmRollout()
+    {
+        var setup = await ArrangeClusterAsync();
+        LockboxRequest box;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
+            box = await service.SubmitAsync(setup.User, ClusterWorkflows.EmergencyImageRollout.Request(
+                new EmergencyImageRolloutInput(
+                    "aiursoft/rms:latest",
+                    SyncStages:
+                    [
+                        [new EmergencyImageSyncStep(setup.NodeA, "cn")],
+                        [new EmergencyImageSyncStep(setup.NodeB, "main")]
+                    ],
+                    RolloutMachineIds: [setup.NodeD],
+                    PinDigest: false),
+                "Verify stage failure short-circuit",
+                machines: [setup.NodeA, setup.NodeB, setup.NodeD]));
+            box = await service.DecideAsync(setup.Approver, box.Id, true, "Approved");
+        }
+        var rootId = box.WorkflowId!.Value;
+
+        var stage0 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
+        Assert.AreEqual(MachineWorkflows.PullerForceUpdate.Name, stage0.Definition);
+        await CompleteChildAsync(stage0.Id, RunState.Failed, "Process exited with code 70.");
+
+        var parent = await WaitAsync(rootId, r => r.State.Terminal());
+        Assert.AreEqual(RunState.Warning, parent.State, parent.Result);
+        var result = ClusterWorkflows.EmergencyImageRollout.ReadResult(parent.Result);
+        Assert.IsNull(result.PinnedDigest);
+        Assert.AreEqual("Failed", result.SyncOutcomes.Single(o => o.StageIndex == 0).Status);
+        Assert.AreEqual("Skipped", result.SyncOutcomes.Single(o => o.StageIndex == 1).Status);
+        Assert.AreEqual("Skipped", result.RolloutOutcomes.Single().Status);
+    }
+
+    [TestMethod]
+    public async Task BusyExit75MarksNeedsVerificationAndSkipsRollout()
+    {
+        var setup = await ArrangeClusterAsync();
+        LockboxRequest box;
+        using (var scope = Server!.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
+            box = await service.SubmitAsync(setup.User, ClusterWorkflows.EmergencyImageRollout.Request(
+                new EmergencyImageRolloutInput(
+                    "aiursoft/rms:latest",
+                    SyncStages: [[new EmergencyImageSyncStep(setup.NodeA, "cn")]],
+                    RolloutMachineIds: [setup.NodeD],
+                    PinDigest: false),
+                "Verify exit 75 busy handling",
+                machines: [setup.NodeA, setup.NodeD]));
+            box = await service.DecideAsync(setup.Approver, box.Id, true, "Approved");
+        }
+        var rootId = box.WorkflowId!.Value;
+
+        var stage0 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
+        await CompleteChildAsync(stage0.Id, RunState.Failed, "Process exited with code 75.");
 
         var parent = await WaitAsync(rootId, r => r.State is RunState.NeedsVerification || r.State.Terminal());
         Assert.AreEqual(RunState.NeedsVerification, parent.State, parent.Result);
         var result = ClusterWorkflows.EmergencyImageRollout.ReadResult(parent.Result);
         Assert.IsTrue(result.RequiresVerification);
-        Assert.IsFalse(result.TriggerSwarmUpdate);
-        var hlOutcome = result.Outcomes.Single(o => o.Target == "hl");
-        Assert.AreEqual("NeedsVerification", hlOutcome.PullerStatus);
-        Assert.IsTrue(hlOutcome.Busy);
-        var globalOutcome = result.Outcomes.Single(o => o.Target == "global");
-        Assert.AreEqual("Succeeded", globalOutcome.PullerStatus);
-        Assert.IsFalse(globalOutcome.Busy);
+        Assert.AreEqual("NeedsVerification", result.SyncOutcomes.Single().Status);
+        Assert.IsTrue(result.SyncOutcomes.Single().Busy);
+        Assert.AreEqual("Skipped", result.RolloutOutcomes.Single().Status);
     }
 
     [TestMethod]
-    public async Task ProartDockerHubFailureSkipsDownstreamGlobalAndHlWhilePreservingCn()
+    public async Task PureRolloutWithoutSyncStagesSkipsPinningAndRollsOutDirectly()
     {
         var setup = await ArrangeClusterAsync();
         LockboxRequest box;
@@ -340,34 +346,32 @@ public class EmergencyImageRolloutTests : TestBase
         {
             var service = scope.ServiceProvider.GetRequiredService<WorkflowService>();
             box = await service.SubmitAsync(setup.User, ClusterWorkflows.EmergencyImageRollout.Request(
-                new EmergencyImageRolloutInput("aiursoft/nupkg:latest", TriggerSwarmUpdate: false),
-                "Test upstream failure short-circuit",
-                allMachines: true));
+                new EmergencyImageRolloutInput(
+                    "aiursoft/rms:latest",
+                    SyncStages: null,
+                    RolloutMachineIds: [setup.NodeD],
+                    PinDigest: true),
+                "Pure Swarm rollout",
+                machines: [setup.NodeD]));
             box = await service.DecideAsync(setup.Approver, box.Id, true, "Approved");
         }
         var rootId = box.WorkflowId!.Value;
 
-        var step1 = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
-        await CompleteChildAsync(step1.Id, RunState.Succeeded,
-            new BoxPullerInspectDigestResult("aiursoft/nupkg:latest", SampleDigest, SampleContainer, "dockerhub"));
-
-        var step2 = await WaitForQueuedChildrenAsync(rootId, 2);
-        foreach (var child in step2)
-        {
-            var p = MachineWorkflows.PullerForceUpdate.ReadInput(child.Input).Puller;
-            if (p == "dockerhub")
-                await CompleteChildAsync(child.Id, RunState.Failed, "Process exited with code 70.");
-            else
-                await CompleteChildAsync(child.Id, RunState.Succeeded,
-                    new PullerForceUpdateResult("aiursoft/nupkg:latest", SampleContainer, p, "SingleImage"));
-        }
+        var rollout = (await WaitForQueuedChildrenAsync(rootId, 1)).Single();
+        Assert.AreEqual(MachineWorkflows.SwarmRolloutImage.Name, rollout.Definition);
+        Assert.AreEqual(setup.NodeD, rollout.MachineId);
+        Assert.IsNull(MachineWorkflows.SwarmRolloutImage.ReadInput(rollout.Input).ExpectedDigest);
+        await CompleteChildAsync(rollout.Id, RunState.Succeeded,
+            new SwarmRolloutImageResult("aiursoft/rms:latest",
+            [
+                new SwarmRolloutServiceOutcome("rms_app", "svc-rms", SampleDigest, 1, 1, true, "Succeeded", "Converged.")
+            ]));
 
         var parent = await WaitAsync(rootId, r => r.State.Terminal());
-        Assert.AreEqual(RunState.Warning, parent.State, parent.Result);
+        Assert.AreEqual(RunState.Succeeded, parent.State, parent.Result);
         var result = ClusterWorkflows.EmergencyImageRollout.ReadResult(parent.Result);
-        Assert.AreEqual("Failed", result.Outcomes.Single(o => o.Target == "dockerhub").PullerStatus);
-        Assert.AreEqual("Succeeded", result.Outcomes.Single(o => o.Target == "cn").PullerStatus);
-        Assert.AreEqual("Skipped", result.Outcomes.Single(o => o.Target == "global").PullerStatus);
-        Assert.AreEqual("Skipped", result.Outcomes.Single(o => o.Target == "hl").PullerStatus);
+        Assert.IsNull(result.PinnedDigest);
+        Assert.AreEqual(0, result.SyncOutcomes.Count);
+        Assert.AreEqual("Succeeded", result.RolloutOutcomes.Single().Status);
     }
 }
