@@ -154,4 +154,7 @@
     <value>Svuota i log del journal di systemd</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Rollout di emergenza dell'immagine</value>
+  </data>
 </root>

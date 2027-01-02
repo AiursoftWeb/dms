@@ -154,4 +154,7 @@
     <value>Tyhjennä systemd-lokin tiedostot</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Hätätilanteen levykuvan julkaisu</value>
+  </data>
 </root>

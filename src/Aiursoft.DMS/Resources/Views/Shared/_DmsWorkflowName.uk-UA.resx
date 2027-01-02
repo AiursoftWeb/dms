@@ -154,4 +154,7 @@
     <value>Очистити журнали systemd</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Екстрене розгортання образу</value>
+  </data>
 </root>

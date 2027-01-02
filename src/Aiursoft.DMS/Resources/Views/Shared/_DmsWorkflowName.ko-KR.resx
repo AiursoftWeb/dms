@@ -154,4 +154,7 @@
     <value>systemd 저널 로그 정리</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>긴급 이미지 롤아웃</value>
+  </data>
 </root>

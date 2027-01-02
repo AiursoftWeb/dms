@@ -14,6 +14,8 @@ public static class WorkflowNames
     public const string Restart = "machine.systemctl.restart";
     public const string AgentUpgrade = "machine.agent.upgrade";
     public const string PullerForceUpdate = "machine.box.puller.force-update";
+    public const string BoxPullerInspectDigest = "machine.box.puller.inspect-digest";
+    public const string SwarmRolloutImage = "machine.swarm.rollout-image";
     public const string BoxAuditSecretExpiry = "machine.box.audit-secret-expiry";
     public const string ScheduledBoxSecretExpiryAudit = "machine.box.scheduled-secret-expiry-audit";
     public const string AuthentikAuditSecurityDrift = "machine.authentik.audit-security-drift";
@@ -29,6 +31,7 @@ public static class WorkflowNames
     public const string AddMachine = "cluster.add-machine";
     public const string DisableMachine = "cluster.disable-machine";
     public const string EnableMachine = "cluster.enable-machine";
+    public const string EmergencyImageRollout = "cluster.emergency-image-rollout";
     public const string Kill = "operation.kill-workflow";
     public const string Version = "2";
 

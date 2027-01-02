@@ -154,4 +154,7 @@
     <value>ล้างบันทึกข้อมูล systemd journal</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>การเผยแพร่อิมเมจฉุกเฉิน</value>
+  </data>
 </root>

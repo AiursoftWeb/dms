@@ -154,4 +154,7 @@
     <value>Purgar registros del journal de systemd</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Despliegue de emergencia de imagen</value>
+  </data>
 </root>

@@ -154,4 +154,7 @@
     <value>清理 systemd 日誌</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>映像應急直推部署</value>
+  </data>
 </root>

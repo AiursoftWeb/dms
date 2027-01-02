@@ -154,4 +154,7 @@
     <value>Fjern ubrugte systemd-journallogfiler</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Nødudrulning af containerbillede</value>
+  </data>
 </root>

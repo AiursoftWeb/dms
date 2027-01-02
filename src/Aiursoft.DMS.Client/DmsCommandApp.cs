@@ -32,6 +32,10 @@ public static partial class DmsCommandApp
         ]))
         .WithFeature(new Group("soap", "Inspect and compare saved SOAP contracts.", [SoapInspectCommand(), SoapDiffCommand()]))
         .WithFeature(new Group("xml", "Validate saved XML and check fields in responses.", [XmlValidateCommand(), XmlAssertCommand()]))
+        .WithFeature(new Group("cluster", "Run cluster-wide orchestrated operations across approved machines.",
+        [
+            EmergencyImageRolloutCommand()
+        ]))
         .WithFeature(new Group(MachineWorkflowCli.Machine, "List managed machines and run remote operations (Box deploy, Swarm/Docker, files, databases, SSH).",
         [
             StandardCommand("list",
@@ -539,13 +543,33 @@ public static partial class DmsCommandApp
         var image = new Option<string?>(MachineWorkflowCli.ImageOption)
             { Description = "One image; omit to refresh all images configured in the selected Puller." };
         var puller = new Option<string>(MachineWorkflowCli.PullerOption)
-            { Description = "Puller to refresh. Use main (default) or cn." };
+            { Description = "Puller to refresh. Use main (default), cn, or dockerhub." };
         return StandardCommand(MachineWorkflowCli.PullerForceUpdate.Name,
             "Force-refresh one mirrored image (or all images if --image is omitted) through the Box Puller.",
             MachineWorkflowCli.PullerForceUpdate.Definition,
             context => new PullerForceUpdateInput(context.GetValue(image), context.GetValue(puller) ?? "main"),
             image,
             puller);
+    }
+
+    private static ActionCommand EmergencyImageRolloutCommand()
+    {
+        var image = new Option<string>("--image")
+            { Description = "One concrete whitelisted image name with optional tag (e.g. aiursoft/nupkg:latest). Wildcards are prohibited.", Required = true };
+        var targets = new Option<string[]?>("--target")
+            { Description = "Target subset to roll out (dockerhub, cn, global, hl). Omit to roll out across all targets.", AllowMultipleArgumentsPerToken = true };
+        var triggerSwarm = new Option<bool>("--trigger-swarm-update")
+            { Description = "Trigger Docker Swarm rolling updates and verify digest/replica convergence after registry sync (default: true).", DefaultValueFactory = _ => true };
+        return StandardCommand("emergency-image-rollout",
+            "Pin digest on Proart, sync a single whitelisted image across Docker Hub/CN/Global/Hl, and optionally roll out Swarm services (High risk).",
+            ClusterWorkflows.EmergencyImageRollout,
+            context => new EmergencyImageRolloutInput(
+                context.GetValue(image)!,
+                context.GetValue(targets),
+                context.GetValue(triggerSwarm)),
+            image,
+            targets,
+            triggerSwarm);
     }
 
     private static ActionCommand DockerPsCommand()

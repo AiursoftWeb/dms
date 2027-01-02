@@ -118,6 +118,10 @@ public static class MachineWorkflows
     [WorkflowDisplay("Refresh images with Box Puller")]
     public static readonly MachineWorkflowDefinition<PullerForceUpdateInput, PullerForceUpdateResult> PullerForceUpdate = new(WorkflowNames.PullerForceUpdate, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(PullerForceUpdate)), "2", input => input.Validate(), PublicEntry: true);
     [WorkflowRisk(RiskLevel.Low)]
+    public static readonly MachineWorkflowDefinition<BoxPullerInspectDigestInput, BoxPullerInspectDigestResult> BoxPullerInspectDigest = new(WorkflowNames.BoxPullerInspectDigest, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxPullerInspectDigest)), "1", input => input.Validate(), PublicEntry: false);
+    [WorkflowRisk(RiskLevel.High)]
+    public static readonly MachineWorkflowDefinition<SwarmRolloutImageInput, SwarmRolloutImageResult> SwarmRolloutImage = new(WorkflowNames.SwarmRolloutImage, WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(SwarmRolloutImage)), "1", input => input.Validate(), PublicEntry: false);
+    [WorkflowRisk(RiskLevel.Low)]
     public static readonly MachineWorkflowDefinition<EmptyInput, BoxInspectionResult> BoxInspect = new("machine.box.inspect", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxInspect)), "1", PublicEntry: true);
     [WorkflowRisk(RiskLevel.Medium)]
     public static readonly MachineWorkflowDefinition<EmptyInput, BoxUpdateResult> BoxUpdateOnly = new("machine.box.update-only", WorkflowMetadata.Risk(typeof(MachineWorkflows), nameof(BoxUpdateOnly)), "1", PublicEntry: true);
@@ -216,6 +220,11 @@ public static class ClusterWorkflows
     public static readonly ClusterWorkflowDefinition<CancelWorkflowInput, CancelWorkflowResult> Cancel =
         new(WorkflowNames.Kill, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(Cancel)),
             ValidateInput: input => input.Validate(), PublicEntry: true);
+    [WorkflowRisk(RiskLevel.High)]
+    [WorkflowDisplay("Emergency image rollout")]
+    public static readonly ClusterWorkflowDefinition<EmergencyImageRolloutInput, EmergencyImageRolloutResult> EmergencyImageRollout =
+        new(WorkflowNames.EmergencyImageRollout, WorkflowMetadata.Risk(typeof(ClusterWorkflows), nameof(EmergencyImageRollout)),
+            "1", input => input.Validate(), SelectMachines: true, PublicEntry: true);
 }
 
 public sealed record AddMachineInput(string Name)

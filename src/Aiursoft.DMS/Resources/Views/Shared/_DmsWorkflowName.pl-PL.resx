@@ -154,4 +154,7 @@
     <value>Opróżnij dzienniki systemd journal</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Awaryjne wdrożenie obrazu</value>
+  </data>
 </root>

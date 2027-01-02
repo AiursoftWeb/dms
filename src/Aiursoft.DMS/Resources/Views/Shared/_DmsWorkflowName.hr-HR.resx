@@ -154,4 +154,7 @@
     <value>Isprazni systemd journal dnevničke zapise</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Hitno uvođenje slike</value>
+  </data>
 </root>

@@ -154,4 +154,7 @@
     <value>systemd जर्नल लॉग खाली करें</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>आपातकालीन इमेज रोलआउट</value>
+  </data>
 </root>

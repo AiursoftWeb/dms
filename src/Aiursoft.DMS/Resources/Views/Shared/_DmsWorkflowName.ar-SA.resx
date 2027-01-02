@@ -154,4 +154,7 @@
     <value>تنظيف سجلات systemd journal</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>نشر طارئ لصورة الحاوية</value>
+  </data>
 </root>

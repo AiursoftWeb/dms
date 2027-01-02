@@ -154,4 +154,7 @@
     <value>Εκκαθάριση καταγραφών ημερολογίου systemd</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Έκτακτη διάθεση εικόνας</value>
+  </data>
 </root>

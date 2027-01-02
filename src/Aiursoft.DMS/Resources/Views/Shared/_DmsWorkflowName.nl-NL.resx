@@ -154,4 +154,7 @@
     <value>Verwijder ongebruikte systemd-journallogbestanden</value>
   </data>
 
+  <data name="Emergency image rollout" xml:space="preserve">
+    <value>Nooduitrol van image</value>
+  </data>
 </root>
